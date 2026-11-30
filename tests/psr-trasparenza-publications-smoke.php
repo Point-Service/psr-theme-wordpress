@@ -72,6 +72,13 @@ function psr_at_async_list($term, $query_string) {
     }
 }
 
+// The isolated CI site has no Members plugin; simulate its public permission API.
+if (!function_exists('members_can_user_view_post')) {
+    function members_can_user_view_post($user_id, $post_id) {
+        return !in_array((int) $post_id, $GLOBALS['psr_at_denied_posts'] ?? [], true);
+    }
+}
+
 $admin = get_users(['role' => 'administrator', 'number' => 1])[0];
 wp_set_current_user($admin->ID);
 $editor = new WP_User(wp_insert_user([
@@ -144,6 +151,30 @@ wp_set_current_user(0);
 psr_at_check(psr_at_results(dci_at_section_query_args($exception)) === [$old], 'Section exception admits the old publication, excluding drafts and password-protected posts');
 psr_at_check(psr_at_results(dci_at_section_query_args($standard)) === [$recent, $keep], 'Ordinary section admits the boundary date and individual exception, independent of other assignments');
 psr_at_check(psr_at_results(dci_at_section_query_args($sibling)) === [], 'A parent exception does not change a subsection');
+psr_at_check(!dci_at_can_access_single_publication(get_post($archived))
+    && !dci_at_can_access_single_publication(get_post($draft))
+    && !dci_at_can_access_single_publication(get_post($password)), 'Direct access excludes ordinary archive, drafts and password-protected content');
+psr_at_check(dci_at_can_access_single_publication(get_post($old))
+    && dci_at_can_access_single_publication(get_post($keep))
+    && dci_at_can_access_single_publication(get_post($recent)), 'Direct access retains both publication exceptions and recent content');
+update_term_meta($exception->term_id, 'visualizza_elemento', '0');
+psr_at_check(dci_at_can_access_single_publication(get_post($old)), 'Hidden category remains directly usable');
+update_term_meta($exception->term_id, 'visualizza_elemento', '1');
+foreach (['1900', '202.6', ['2026']] as $invalid_year) {
+    $_GET = ['anno' => $invalid_year];
+    $invalid_args = dci_at_section_request_args($standard);
+    psr_at_check($invalid_args['dci_at_invalid_year'] && psr_at_results($invalid_args) === [], 'Invalid annual filter never widens the result set');
+}
+$_GET = ['anno' => '0'];
+psr_at_check(!dci_at_section_request_args($standard)['dci_at_invalid_year'], 'Explicit all-years selection remains available');
+$_GET = [];
+$GLOBALS['psr_at_denied_posts'] = [$recent];
+update_post_meta($recent, '_members_access_role', 'administrator');
+$filtered_members = new WP_Query(dci_at_section_query_args($standard) + ['fields'=>'ids','posts_per_page'=>1]);
+psr_at_check($filtered_members->posts === [$keep] && $filtered_members->found_posts === 1
+    && !dci_at_can_access_single_publication(get_post($recent)), 'Restricted content excluded before counting, paging and direct access');
+$GLOBALS['psr_at_denied_posts'] = [];
+delete_post_meta($recent, '_members_access_role');
 psr_at_check(dci_at_section_years($year_section) === [$start_year, $old_year]
     && !metadata_exists('post', $recent, DCI_AT_POST_REFERENCE_YEAR), 'Annual selector combines stored years and publication dates without writing fallback values');
 psr_at_check(in_array($old_year, dci_at_section_years($exception), true), 'An older publication year is selectable on a section with the exception');
@@ -165,6 +196,8 @@ psr_at_check(wp_list_pluck($main->posts, 'ID') === [$reference_old] && $main->fo
 [$global, $search_years] = psr_at_global_search(['at_search' => 'AT smoke ' . $token, 'at_year' => (string) $old_year]);
 psr_at_check(in_array($keep, $global, true) && in_array($old, $global, true) && !in_array($archived, $global, true)
     && in_array($old_year, $search_years, true), 'Global search supports older publication years only for visible exceptions');
+[$invalid_global] = psr_at_global_search(['at_search' => 'AT smoke ' . $token, 'at_year' => '202.6']);
+psr_at_check($invalid_global === [], 'Malformed global annual filter never returns unfiltered results');
 [$filtered, $search_years] = psr_at_global_search(['at_section' => (string) $year_section->term_id, 'at_year' => (string) $old_year]);
 psr_at_check(count($filtered) === 2 && in_array($reference_old, $filtered, true) && in_array($reference_second, $filtered, true)
     && $search_years === [$start_year, $old_year], 'Global search scoped to a section uses its reference year');
@@ -184,6 +217,7 @@ psr_at_check(!isset($routes['/wp/v2/elemento_trasparenza']) && !$box->prop('show
 
 wp_set_current_user($admin->ID);
 $archive_args = dci_at_section_query_args($standard);
+psr_at_check(dci_at_can_access_single_publication(get_post($archived)), 'Authorized archive reader retains direct access');
 psr_at_check(dci_at_section_shows_archive($archive_args), 'Administrator retains access to the archive');
 $archive_args['dci_at_publications'] = 'archive';
 psr_at_check(count(psr_at_results($archive_args)) === 2 && in_array($archived, psr_at_results($archive_args), true)
