@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.target == 'candidate' && '7875ffbc302188427e5677386012cfe959a6ef93' || github.sha }}
+          ref: ${{ matrix.target == 'candidate' && '44a5a1e5d63516b3f06715d87f815d4326576e46' || github.sha }}
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
