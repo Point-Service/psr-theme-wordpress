@@ -65,13 +65,14 @@ function dci_at_contextual_has_complex_political_workflow($resolution)
         return false;
     }
 
-    $section_name = dci_at_contextual_normalize_section_name($resolution['term']->name);
+    $term = $resolution['term'];
+    $section_name = dci_at_contextual_normalize_section_name($term->name);
 
     return in_array(
         $section_name,
         array('il-sindaco', 'giunta-comunale', 'consiglio-comunale'),
         true
-    );
+    ) && dci_at_is_mapped_section($term);
 }
 
 /**
@@ -145,7 +146,7 @@ function dci_at_contextual_resolve_section($term)
         ? dci_elemento_trasparenza_get_custom_type_terms()
         : array();
 
-    if (isset($custom_types[$term->name]) && is_array($custom_types[$term->name])) {
+    if (isset($custom_types[$term->name]) && dci_at_is_mapped_section($term)) {
         $post_type = isset($custom_types[$term->name]['post_type'])
             ? sanitize_key($custom_types[$term->name]['post_type'])
             : '';
@@ -357,11 +358,462 @@ function dci_at_contextual_get_manage_url($resolution)
         'dci_at_term' => absint($resolution['term']->term_id),
     );
 
-    if ('standard' === $resolution['mode']) {
-        $query_args['tipi_cat_amm_trasp'] = sanitize_title($resolution['term']->slug);
+    return add_query_arg($query_args, admin_url('edit.php'));
+}
+
+/** Conserva la compatibilità con i collegamenti precedenti basati sullo slug. */
+function dci_at_admin_list_term_id() {
+    if (isset($_GET['dci_at_term'])) {
+        return is_scalar($_GET['dci_at_term']) ? absint($_GET['dci_at_term']) : 0;
     }
 
-    return add_query_arg($query_args, admin_url('edit.php'));
+    $slug = $_GET['tipi_cat_amm_trasp'] ?? '';
+    $term = is_string($slug) && $slug !== '' ? get_term_by('slug', wp_unslash($slug), 'tipi_cat_amm_trasp') : null;
+    return $term instanceof WP_Term ? (int) $term->term_id : 0;
+}
+
+/**
+ * Parametro multiplo compatto, con compatibilità per gli URL precedenti.
+ * Un valore esplicito 0 equivale a tutte le categorie.
+ */
+function dci_at_admin_list_term_ids() {
+    if (!isset($_GET['dci_at_terms'])) {
+        $legacy = dci_at_admin_list_term_id();
+        return $legacy ? [$legacy] : [];
+    }
+    $raw = wp_unslash($_GET['dci_at_terms']);
+    $values = is_array($raw) ? $raw : explode(',', (string) $raw);
+    $ids = [];
+    foreach ($values as $value) {
+        if (is_scalar($value) && preg_match('/^[1-9][0-9]*$/D', (string) $value)) {
+            $id = absint($value);
+            if ($id > 0) {
+                $ids[$id] = $id;
+            }
+        }
+    }
+    return array_values($ids);
+}
+
+/** Valori GET dei filtri documento, validati anche senza JavaScript. */
+function dci_at_admin_document_filters() {
+    $read = static function ($key) {
+        return isset($_GET[$key]) && is_string($_GET[$key]) ? wp_unslash($_GET[$key]) : '';
+    };
+    $date = static function ($value) {
+        if (!preg_match('/^([1-9][0-9]{3})-([0-9]{2})-([0-9]{2})$/D', $value, $m)) {
+            return '';
+        }
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $value : '';
+    };
+    $year = static function ($value) {
+        return preg_match('/^[1-9][0-9]{3}$/D', $value) ? $value : '';
+    };
+    $author = $read('dci_at_author');
+    return [
+        'dci_at_from' => $date($read('dci_at_from')),
+        'dci_at_to' => $date($read('dci_at_to')),
+        'dci_at_year' => $year($read('dci_at_year')),
+        'dci_at_reference_year' => $year($read('dci_at_reference_year')),
+        'dci_at_author' => preg_match('/^[1-9][0-9]*$/D', $author) ? (string) absint($author) : '',
+    ];
+}
+
+/** Solo autori con elementi Trasparenza, senza caricare tutti gli utenti. */
+function dci_at_admin_document_authors() {
+    global $wpdb;
+    $type = get_post_type_object('elemento_trasparenza');
+    if (!$type) {
+        return [];
+    }
+    if (!current_user_can($type->cap->edit_others_posts)) {
+        $ids = [get_current_user_id()];
+    } else {
+        $ids = $wpdb->get_col($wpdb->prepare(
+            "SELECT DISTINCT post_author FROM {$wpdb->posts} WHERE post_type = %s AND post_status NOT IN ('auto-draft', 'inherit') AND post_author > 0",
+            'elemento_trasparenza'
+        ));
+    }
+    if (!$ids) {
+        return [];
+    }
+    return get_users(['include' => array_map('absint', $ids), 'fields' => ['ID', 'display_name'], 'orderby' => 'display_name', 'order' => 'ASC']);
+}
+
+/**
+ * Ordina alfabeticamente i fratelli e visita ogni ramo prima del successivo.
+ * Tutte le categorie restano selezionabili, incluse quelle di primo livello.
+ */
+function dci_at_get_admin_category_tree($terms) {
+    $by_id = [];
+    $children = [];
+    $entries = [];
+    $visited = [];
+
+    foreach ($terms as $term) {
+        $by_id[(int) $term->term_id] = $term;
+    }
+
+    foreach ($by_id as $id => $term) {
+        $parent = (int) $term->parent;
+        if ($parent === $id || !isset($by_id[$parent])) {
+            $parent = 0;
+        }
+        $children[$parent][] = $term;
+    }
+
+    $compare = static function ($a, $b) {
+        $order = strnatcasecmp(remove_accents($a->name), remove_accents($b->name));
+        return $order !== 0 ? $order : ((int) $a->term_id <=> (int) $b->term_id);
+    };
+    foreach ($children as &$siblings) {
+        usort($siblings, $compare);
+    }
+    unset($siblings);
+
+    $visit = static function ($term, $level, $parents) use (&$visit, &$entries, &$visited, $children) {
+        $id = (int) $term->term_id;
+        if (isset($visited[$id])) {
+            return;
+        }
+        $visited[$id] = true;
+        $path = array_merge($parents, [$term->name]);
+        $entries[] = [
+            'id'    => $id,
+            'name'  => $term->name,
+            'level' => $level,
+            'path'  => implode(' › ', $path),
+        ];
+        foreach ($children[$id] ?? [] as $child) {
+            $visit($child, $level + 1, $path);
+        }
+    };
+
+    foreach ($children[0] ?? [] as $root) {
+        $visit($root, 1, []);
+    }
+
+    // Evita di perdere termini anche in presenza di una gerarchia anomala.
+    $remaining = array_values($by_id);
+    usort($remaining, $compare);
+    foreach ($remaining as $term) {
+        $visit($term, 1, []);
+    }
+    return $entries;
+}
+
+add_action('restrict_manage_posts', 'dci_at_render_admin_category_filter', 10, 2);
+function dci_at_render_admin_category_filter($post_type, $which) {
+    if ($post_type !== 'elemento_trasparenza' || $which !== 'top') {
+        return;
+    }
+
+    $terms = get_terms(['taxonomy' => 'tipi_cat_amm_trasp', 'hide_empty' => false, 'orderby' => 'name']);
+    if (is_wp_error($terms)) {
+        return;
+    }
+
+    $selected = dci_at_admin_list_term_ids();
+    $document_filters = dci_at_admin_document_filters();
+    $authors = dci_at_admin_document_authors();
+    $entries = dci_at_get_admin_category_tree($terms);
+    $term_map = [];
+    $custom_types = function_exists('dci_elemento_trasparenza_get_custom_type_terms')
+        ? dci_elemento_trasparenza_get_custom_type_terms() : [];
+    $automatic_sections = function_exists('dci_trasparenza_internal_custom_sections_enabled')
+        && dci_trasparenza_internal_custom_sections_enabled();
+    $political_slugs = ['il-sindaco', 'sindaco', 'giunta-comunale', 'consiglio-comunale'];
+    $parent_ids = [];
+    foreach ($terms as $term) {
+        $term_map[(int) $term->term_id] = $term;
+        $parent_ids[(int) $term->parent] = true;
+    }
+    update_termmeta_cache(array_keys($term_map));
+    ?>
+    <label for="dci-at-list-term" class="screen-reader-text"><?php esc_html_e('Filtra per categoria Trasparenza', 'design_comuni_italia'); ?></label>
+    <select id="dci-at-list-term" name="dci_at_terms[]" multiple size="4">
+        <option value="0" <?php selected(empty($selected)); ?>><?php esc_html_e('Tutte le categorie Trasparenza', 'design_comuni_italia'); ?></option>
+        <?php foreach ($entries as $entry) {
+            $level = $entry['level'];
+            $term = $term_map[$entry['id']];
+            $visibility = (string) get_term_meta($entry['id'], 'visualizza_elemento', true);
+            // Stessa convenzione della colonna Visibilità della tassonomia.
+            $hidden = !in_array($visibility, ['', '1'], true);
+            $external = trim((string) get_term_meta($entry['id'], 'term_url', true)) !== '';
+            $political = $automatic_sections && (
+                in_array($term->slug, $political_slugs, true)
+                || in_array(sanitize_title($term->name), $political_slugs, true)
+            );
+            $custom = (isset($custom_types[$term->name]) || $political)
+                && function_exists('dci_at_is_mapped_section') && dci_at_is_mapped_section($term);
+
+            $classes = ['dci-at-filter-level--' . min($level, 5)];
+            $states = [];
+            if ($hidden) {
+                $classes[] = 'is-hidden-category';
+                $states['hidden'] = __('Nascosta', 'design_comuni_italia');
+            }
+            if ($custom) {
+                $classes[] = 'is-custom-category';
+                $states['custom'] = __('Personalizzata', 'design_comuni_italia');
+            }
+            if ($external) {
+                $classes[] = 'has-external-link';
+                $states['external'] = __('Collegamento esterno', 'design_comuni_italia');
+            }
+            $suffix = $states ? ' — ' . implode(', ', $states) : '';
+            $label = str_repeat("\u{00A0}", 4 * ($level - 1)) . $entry['name'] . $suffix;
+            ?>
+            <option class="<?php echo esc_attr(implode(' ', $classes)); ?>"
+                data-level="<?php echo esc_attr($level); ?>"
+                data-name="<?php echo esc_attr($entry['name']); ?>"
+                data-path="<?php echo esc_attr($entry['path']); ?>"
+                data-branch="<?php echo isset($parent_ids[$entry['id']]) ? '1' : '0'; ?>"
+                data-hidden="<?php echo esc_attr($states['hidden'] ?? ''); ?>"
+                data-custom="<?php echo esc_attr($states['custom'] ?? ''); ?>"
+                data-external="<?php echo esc_attr($states['external'] ?? ''); ?>"
+                title="<?php echo esc_attr($entry['path'] . $suffix); ?>"
+                value="<?php echo esc_attr($entry['id']); ?>" <?php selected(in_array($entry['id'], $selected, true)); ?>><?php echo esc_html($label); ?></option>
+        <?php } ?>
+    </select>
+    <?php foreach ($document_filters as $key => $value) : ?>
+        <input type="hidden" name="<?php echo esc_attr($key); ?>" value="<?php echo esc_attr($value); ?>" data-dci-document-filter>
+    <?php endforeach; ?>
+    <button type="button" class="button dci-at-modal-trigger" id="dci-at-modal-trigger" hidden>
+        <span class="dci-at-modal-trigger-icon" aria-hidden="true"></span>
+        <span id="dci-at-modal-trigger-label"><?php esc_html_e('Filtra voci di Trasparenza', 'design_comuni_italia'); ?></span>
+    </button>
+    <dialog id="dci-at-filter-dialog" class="dci-at-modal" aria-labelledby="dci-at-modal-title">
+        <header class="dci-at-modal-header">
+            <div class="dci-at-modal-heading-icon" data-icon="filter" aria-hidden="true"></div>
+            <div class="dci-at-modal-heading">
+                <h2 id="dci-at-modal-title">Filtra voci di Trasparenza</h2>
+                <p>Combina categorie, periodo, anno e autore degli elementi pubblicati.</p>
+            </div>
+            <button type="button" class="dci-at-modal-button" id="dci-at-modal-help"><span data-icon="info"></span> Guida ai filtri</button>
+            <button type="button" class="dci-at-modal-close" data-close aria-label="Chiudi"><span data-icon="close"></span></button>
+        </header>
+        <div class="dci-at-modal-guide" id="dci-at-modal-guide" hidden>Apri o chiudi i rami con le frecce. Seleziona le singole categorie con le caselle: una categoria padre non seleziona automaticamente le sottocategorie. I documenti saranno filtrati per almeno una delle categorie scelte. Senza selezione, vengono mostrate tutte le categorie.</div>
+        <div class="dci-at-modal-body">
+            <aside class="dci-at-modal-sidebar" aria-label="Filtri per stato e documento">
+                <div class="dci-at-modal-tabs">
+                    <button type="button" data-status="all" aria-pressed="true"><span data-icon="root"></span><span>Tutte le voci</span><strong data-count="all">0</strong></button>
+                    <button type="button" data-status="custom" aria-pressed="false"><span data-icon="custom"></span><span>Voci personalizzate</span><strong data-count="custom">0</strong></button>
+                    <button type="button" data-status="hidden" aria-pressed="false"><span data-icon="hidden"></span><span>Voci nascoste</span><strong data-count="hidden">0</strong></button>
+                    <button type="button" data-status="external" aria-pressed="false"><span data-icon="external"></span><span>Collegamenti esterni</span><strong data-count="external">0</strong></button>
+                </div>
+                <section class="dci-at-modal-summary" aria-label="Riepilogo risultati">
+                    <h3>Riepilogo risultati</h3>
+                    <div class="dci-at-modal-donut" aria-hidden="true"><div><strong id="dci-at-modal-found">0</strong><span>voci trovate</span></div></div>
+                    <div class="dci-at-modal-stat"><i class="stat-visible"></i>Visibili standard<strong data-summary="visible">0</strong></div>
+                    <div class="dci-at-modal-stat"><i class="stat-hidden"></i>Nascoste<strong data-summary="hidden">0</strong></div>
+                    <div class="dci-at-modal-stat"><i class="stat-custom"></i>Personalizzate visibili<strong data-summary="custom">0</strong></div>
+                </section>
+            </aside>
+            <section class="dci-at-modal-main" aria-label="Elenco categorie">
+                <details open class="dci-at-document-filters" id="dci-at-document-filters" data-today="<?php echo esc_attr(current_time('Y-m-d')); ?>">
+                    <summary><span>Periodo, anno e autore</span><strong id="dci-at-document-count">0 attivi</strong></summary>
+                    <div class="dci-at-document-grid">
+                    <label class="dci-at-document-field"><span>Periodo di pubblicazione</span>
+                        <select id="dci-at-document-period">
+                            <option value="custom">Intervallo personalizzato / tutti</option>
+                            <option value="today">Oggi</option>
+                            <option value="7">Ultimi 7 giorni</option>
+                            <option value="30">Ultimi 30 giorni</option>
+                            <option value="month">Mese corrente</option>
+                            <option value="year">Anno corrente</option>
+                        </select>
+                    </label>
+                    <div class="dci-at-document-dates">
+                        <label class="dci-at-document-field"><span>Dal</span><input type="date" id="dci-at-document-from" data-document-key="dci_at_from" value="<?php echo esc_attr($document_filters['dci_at_from']); ?>"></label>
+                        <label class="dci-at-document-field"><span>Al</span><input type="date" id="dci-at-document-to" data-document-key="dci_at_to" value="<?php echo esc_attr($document_filters['dci_at_to']); ?>"></label>
+                    </div>
+                    <label class="dci-at-document-field"><span>Anno di pubblicazione</span><input type="number" min="1000" max="9999" step="1" placeholder="Tutti gli anni" data-document-key="dci_at_year" value="<?php echo esc_attr($document_filters['dci_at_year']); ?>"></label>
+                    <?php if (defined('DCI_AT_POST_REFERENCE_YEAR')) : ?>
+                    <label class="dci-at-document-field"><span>Anno di riferimento</span><input type="number" min="1000" max="9999" step="1" placeholder="Tutti gli anni" data-document-key="dci_at_reference_year" value="<?php echo esc_attr($document_filters['dci_at_reference_year']); ?>"><small>Solo l'anno registrato nel campo dedicato.</small></label>
+                    <?php endif; ?>
+                    <label class="dci-at-document-field"><span>Autore</span>
+                        <select data-document-key="dci_at_author">
+                            <option value="">Tutti gli autori</option>
+                            <?php foreach ($authors as $author) : ?>
+                                <option value="<?php echo esc_attr($author->ID); ?>" <?php selected($document_filters['dci_at_author'], (string) $author->ID); ?>><?php echo esc_html($author->display_name . ' (#' . $author->ID . ')'); ?></option>
+                            <?php endforeach; ?>
+                            <?php if ($document_filters['dci_at_author'] && !in_array((int) $document_filters['dci_at_author'], array_map(static function ($author) { return (int) $author->ID; }, $authors), true)) : ?>
+                                <option value="<?php echo esc_attr($document_filters['dci_at_author']); ?>" selected>Autore ID <?php echo esc_html($document_filters['dci_at_author']); ?></option>
+                            <?php endif; ?>
+                        </select>
+                    </label>
+                    </div>
+                    <p id="dci-at-document-error" role="alert" hidden></p>
+                    <p class="dci-at-document-note">Il filtro mese nativo di WordPress resta combinabile. Reimposta filtri lo azzera.</p>
+                </details>
+                <div class="dci-at-modal-controls">
+                    <label class="dci-at-modal-search"><span data-icon="search"></span><span class="screen-reader-text">Cerca una voce</span><input id="dci-at-modal-search" type="search" placeholder="Cerca una voce (es. affidamento, bandi...)"></label>
+                    <label><span class="screen-reader-text">Stato</span><select id="dci-at-modal-status"><option value="all">Stato: Tutti</option><option value="visible">Visibili</option><option value="custom">Personalizzate</option><option value="hidden">Nascoste</option><option value="external">Collegamenti esterni</option></select></label>
+                    <label><span class="screen-reader-text">Ordina</span><select id="dci-at-modal-order"><option value="tree">Ordina: Gerarchico</option><option value="alpha">Ordina: Alfabetico</option></select></label>
+                </div>
+                <div id="dci-at-modal-results" class="dci-at-modal-results" aria-label="Categorie di Trasparenza"></div>
+                <p id="dci-at-modal-result-status" class="screen-reader-text" role="status"></p>
+            </section>
+        </div>
+        <footer class="dci-at-modal-footer">
+            <span id="dci-at-modal-selection-count" role="status"><strong>0</strong> voci selezionate</span>
+            <div class="dci-at-modal-actions">
+                <button type="button" class="dci-at-modal-button" id="dci-at-modal-reset"><span data-icon="reset"></span> Reimposta filtri</button>
+                <button type="button" class="dci-at-modal-button" data-close>Annulla</button>
+                <button type="button" class="dci-at-modal-button primary" id="dci-at-modal-apply"><span data-icon="check"></span> Applica filtri</button>
+            </div>
+        </footer>
+    </dialog>
+    <?php
+}
+
+/** Limita le decorazioni alla sola lista amministrativa degli Elementi Trasparenza. */
+function dci_at_is_admin_document_list() {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    return $screen && $screen->base === 'edit' && $screen->post_type === 'elemento_trasparenza';
+}
+
+add_filter('display_post_states', 'dci_at_admin_document_state', 10, 2);
+function dci_at_admin_document_state($states, $post) {
+    if (!dci_at_is_admin_document_list() || $post->post_type !== 'elemento_trasparenza') {
+        return $states;
+    }
+    if ($post->post_status === 'draft') {
+        // WordPress rende gli stati nella propria etichetta testuale in grassetto.
+        $states['draft'] = __('Bozza', 'design_comuni_italia');
+    }
+    // Raccogli l'anteprima quando WordPress rende il titolo della riga effettiva.
+    dci_at_admin_document_preview($post);
+    return $states;
+}
+
+/** Anteprima testuale Unicode della descrizione breve CMB2, senza HTML attivo. */
+function dci_at_admin_document_excerpt($value) {
+    if (!is_string($value) || $value === '') {
+        return '';
+    }
+    // Separa i blocchi HTML per non unire parole provenienti da paragrafi diversi.
+    $value = preg_replace('/<\/?(?:p|div|li|ul|ol|br|h[1-6]|blockquote)\b[^>]*>/i', ' ', $value);
+    $value = html_entity_decode(wp_strip_all_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = trim((string) preg_replace('/[\s\p{Z}]+/u', ' ', $value));
+    if ($value === '') {
+        return '';
+    }
+    if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+        return mb_strlen($value, 'UTF-8') > 100 ? mb_substr($value, 0, 100, 'UTF-8') . '...' : $value;
+    }
+    if (preg_match_all('/./us', $value, $characters) > 100) {
+        return implode('', array_slice($characters[0], 0, 100)) . '...';
+    }
+    return $value;
+}
+
+/**
+ * Memorizza le anteprime delle sole righe realmente renderizzate.
+ * La cache meta dei post evita query aggiuntive per ogni titolo.
+ */
+function dci_at_admin_document_preview($post = null) {
+    static $descriptions = [];
+    if ($post instanceof WP_Post && $post->post_type === 'elemento_trasparenza'
+        && !array_key_exists($post->ID, $descriptions)) {
+        $descriptions[$post->ID] = dci_at_admin_document_excerpt(
+            get_post_meta($post->ID, '_dci_elemento_trasparenza_descrizione_breve', true)
+        );
+    }
+    return $descriptions;
+}
+
+/** Dati delle righe effettive, disponibili prima degli script nel footer. */
+add_action('admin_footer', 'dci_at_admin_document_excerpt_data', 5);
+function dci_at_admin_document_excerpt_data() {
+    if (!dci_at_is_admin_document_list()) {
+        return;
+    }
+    $descriptions = array_filter(dci_at_admin_document_preview(), static function ($preview) {
+        return $preview !== '';
+    });
+    if ($descriptions) {
+        echo '<script type="application/json" id="dci-at-list-descriptions">' .
+            wp_json_encode((object) $descriptions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) .
+            '</script>';
+    }
+}
+
+/** Carica il filtro avanzato esclusivamente nell'elenco Elementi Trasparenza. */
+function dci_at_enqueue_admin_category_filter($hook_suffix) {
+    $screen = get_current_screen();
+    if ($hook_suffix !== 'edit.php' || !$screen || $screen->post_type !== 'elemento_trasparenza') {
+        return;
+    }
+    $base = get_template_directory();
+    $uri = get_template_directory_uri();
+    $css = '/inc/admin-css/trasparenza-filtro-modale.css';
+    $js = '/inc/admin-js/trasparenza-filtro-modale.js';
+    // La versione basata sul contenuto cambia anche se il deploy conserva i timestamp.
+    wp_enqueue_style('dci-at-filter-modal', $uri . $css, [], substr(hash_file('sha256', $base . $css), 0, 12));
+    wp_enqueue_script('dci-at-filter-modal', $uri . $js, [], substr(hash_file('sha256', $base . $js), 0, 12), true);
+}
+add_action('admin_enqueue_scripts', 'dci_at_enqueue_admin_category_filter', 30);
+
+add_action('pre_get_posts', 'dci_at_filter_admin_elements_by_category');
+function dci_at_filter_admin_elements_by_category($query) {
+    global $pagenow;
+    if (!is_admin() || $pagenow !== 'edit.php' || !$query->is_main_query() || $query->get('post_type') !== 'elemento_trasparenza') {
+        return;
+    }
+
+    $filters = dci_at_admin_document_filters();
+    $dates = [];
+    if ($filters['dci_at_year']) {
+        $dates[] = ['year' => (int) $filters['dci_at_year'], 'column' => 'post_date'];
+    }
+    if ($filters['dci_at_from'] && $filters['dci_at_to'] && $filters['dci_at_from'] > $filters['dci_at_to']) {
+        $query->set('post__in', [0]);
+    }
+    if ($filters['dci_at_from'] || $filters['dci_at_to']) {
+        $range = ['column' => 'post_date', 'inclusive' => true];
+        foreach (['dci_at_from' => 'after', 'dci_at_to' => 'before'] as $key => $bound) {
+            if ($filters[$key]) {
+                $parts = array_map('intval', explode('-', $filters[$key]));
+                $range[$bound] = ['year' => $parts[0], 'month' => $parts[1], 'day' => $parts[2]];
+            }
+        }
+        $dates[] = $range;
+    }
+    if ($dates) {
+        $existing_dates = $query->get('date_query');
+        if (is_array($existing_dates) && $existing_dates) {
+            $dates[] = $existing_dates;
+        }
+        $query->set('date_query', array_merge(['relation' => 'AND'], $dates));
+    }
+    if ($filters['dci_at_reference_year'] && defined('DCI_AT_POST_REFERENCE_YEAR')) {
+        $reference = ['key' => DCI_AT_POST_REFERENCE_YEAR, 'value' => $filters['dci_at_reference_year'], 'compare' => '='];
+        $existing_meta = $query->get('meta_query');
+        $query->set('meta_query', $existing_meta ? ['relation' => 'AND', $existing_meta, $reference] : [$reference]);
+    }
+    if ($filters['dci_at_author']) {
+        $author_id = (int) $filters['dci_at_author'];
+        $existing_authors = $query->get('author__in');
+        $allowed = $existing_authors ? array_intersect(array_map('intval', (array) $existing_authors), [$author_id]) : [$author_id];
+        $native_author = (int) $query->get('author');
+        if (!$allowed || ($native_author > 0 && $native_author !== $author_id)) {
+            $query->set('post__in', [0]);
+        } else {
+            $query->set('author__in', array_values($allowed));
+        }
+    }
+
+    $term_ids = dci_at_admin_list_term_ids();
+    $query->set('tipi_cat_amm_trasp', '');
+    if (!$term_ids) {
+        return;
+    }
+
+    $category = ['taxonomy' => 'tipi_cat_amm_trasp', 'field' => 'term_id', 'terms' => $term_ids, 'operator' => 'IN', 'include_children' => false];
+    $existing = $query->get('tax_query');
+    $query->set('tax_query', $existing ? ['relation' => 'AND', $existing, $category] : [$category]);
 }
 
 /**
@@ -704,6 +1156,7 @@ function dci_at_contextual_render_admin_context($post)
         data-dci-at-context="1"
         data-post-type="<?php echo esc_attr($post_type); ?>"
         data-term-slug="<?php echo esc_attr($context['term']->slug); ?>"
+        data-reference-year-required="<?php echo dci_at_section_flag($context['term'], DCI_AT_SECTION_REFERENCE_YEAR) ? '1' : '0'; ?>"
         data-section-value="<?php echo esc_attr($context['section_value']); ?>"
     >
         <p>
