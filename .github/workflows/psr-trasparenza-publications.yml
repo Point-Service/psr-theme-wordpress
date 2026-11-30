@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[at-candidate]') && '["current","candidate"]' || '["current"]') }}
+        target: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[piao-candidate]') && '["candidate"]' || '["current"]') }}
     services:
       mysql:
         image: mysql:8.0
@@ -48,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.target == 'candidate' && 'eb87b2e0788c407e0fd185389966ae953eda0f41' || github.sha }}
+          ref: ${{ matrix.target == 'candidate' && '7875ffbc302188427e5677386012cfe959a6ef93' || github.sha }}
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
@@ -79,8 +79,4 @@ jobs:
       - name: Exercise publication rules, permissions, annuality and pagination
         run: |
           set -euo pipefail
-          if [ "${{ matrix.target }}" = candidate ]; then
-            # Apply the same fixture-only WP-CLI scope correction to the pinned candidate.
-            sed -i '/^\$token = wp_generate_password(6, false);/i global $token;' tests/psr-trasparenza-publications-smoke.php
-          fi
           php /tmp/wp-cli.phar eval-file "$GITHUB_WORKSPACE/tests/psr-trasparenza-publications-smoke.php" --path=/tmp/psr-at-wordpress
