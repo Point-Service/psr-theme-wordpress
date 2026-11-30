@@ -25,11 +25,12 @@ add_action('after_switch_theme', 'dci_trasparenza_activation');
 
 /**
  * Aggiornamento una tantum per i siti già installati. Non esegue il reload
- * della struttura, non sposta categorie esistenti e non modifica documenti.
+ * della struttura e non modifica documenti. Correzione temporanea v2: riallinea
+ * soltanto un PIAO esistente privo di relazioni e sottocategorie.
  * Eseguito esclusivamente durante una normale visita amministrativa autorizzata.
  */
 function dci_at_piao_migration_option() {
-    return 'dci_at_piao_migration_20261130_v1';
+    return 'dci_at_piao_migration_20261130_v2';
 }
 
 function dci_at_piao_migration_terms() {
@@ -41,6 +42,18 @@ function dci_at_piao_migration_terms() {
     } finally {
         if ($priority !== false) { add_filter('terms_clauses', $callback, $priority, 3); }
     }
+}
+
+/** Verifica relazioni effettive, non il contatore (che esclude bozze e cestino). */
+function dci_at_piao_migration_is_empty(WP_Term $term) {
+    global $wpdb;
+    $empty = $wpdb->get_var($wpdb->prepare(
+        "SELECT CASE WHEN EXISTS (SELECT 1 FROM {$wpdb->term_relationships} WHERE term_taxonomy_id = %d)
+                    OR EXISTS (SELECT 1 FROM {$wpdb->term_taxonomy} WHERE taxonomy = %s AND parent = %d)
+                    THEN 0 ELSE 1 END",
+        (int) $term->term_taxonomy_id, 'tipi_cat_amm_trasp', (int) $term->term_id
+    ));
+    return $empty !== null && $wpdb->last_error === '' && (string) $empty === '1';
 }
 
 function dci_at_piao_migration_apply() {
@@ -71,13 +84,55 @@ function dci_at_piao_migration_apply() {
         // Nessuna deduzione in caso di struttura ambigua o categoria già esistente.
         if (count($parents) !== 1) { return 'missing_or_ambiguous_parent'; }
         $parent = $parents[0];
-        if ($matches) {
-            // Una categoria esistente (anche nascosta o con altra collocazione)
-            // viene conservata. Nessun nuovo duplicato, nessuna modifica a slug o metadati.
-            update_option($option, 'existing', false);
-            return 'existing';
-        }
         $name = 'Piano integrato di attività e organizzazione (PIAO)';
+        if ($matches) {
+            // Solo una corrispondenza univoca, senza elementi di alcuno stato
+            // e senza figli: non cancellare termini, non alterare documenti.
+            if (count($matches) !== 1 || !dci_at_piao_migration_is_empty($matches[0])) {
+                update_option($option, 'existing', false);
+                return 'existing';
+            }
+            $term = $matches[0];
+            $id = (int) $term->term_id;
+            $move = (int) $term->parent !== (int) $parent->term_id;
+            $rename = $term->name !== $name;
+            $show = (string) get_term_meta($id, 'visualizza_elemento', true) !== '1';
+            if (!$move && !$rename && !$show) {
+                update_option($option, 'existing', false);
+                return 'existing';
+            }
+            if ($move || $rename) {
+                // Il termine rimane lo stesso: conserva ID, slug e metadati.
+                $updated = wp_update_term($id, $taxonomy, [
+                    'name'=>$name, 'parent'=>(int) $parent->term_id, 'slug'=>$term->slug,
+                ]);
+                if (is_wp_error($updated) || (int) ($updated['term_id'] ?? 0) !== $id) {
+                    return 'repair_failed';
+                }
+            }
+            if ($move || !metadata_exists('term', $id, 'ordinamento')) {
+                $order = 0;
+                foreach ($terms as $sibling) {
+                    if ((int) $sibling->parent === (int) $parent->term_id && (int) $sibling->term_id !== $id) {
+                        $order = max($order, (int) get_term_meta($sibling->term_id, 'ordinamento', true));
+                    }
+                }
+                update_term_meta($id, 'ordinamento', $order + 1);
+            }
+            if ($show) { update_term_meta($id, 'visualizza_elemento', '1'); }
+            $repaired = get_term($id, $taxonomy);
+            if (is_wp_error($repaired) || !$repaired || (int) $repaired->parent !== (int) $parent->term_id
+                || $repaired->name !== $name || $repaired->slug !== $term->slug
+                || (string) get_term_meta($id, 'visualizza_elemento', true) !== '1'
+                || !metadata_exists('term', $id, 'ordinamento')) {
+                return 'repair_failed';
+            }
+            if (function_exists('dci_bump_async_template_parts_cache_version')) {
+                dci_bump_async_template_parts_cache_version();
+            }
+            update_option($option, 'repaired', false);
+            return 'repaired';
+        }
         $slug = dci_build_trasparenza_term_slug($name, $taxonomy, $parent->term_id);
         if (get_term_by('slug', $slug, $taxonomy)) { return 'slug_conflict'; }
         $order = 0;

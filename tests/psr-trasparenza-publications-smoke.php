@@ -273,6 +273,46 @@ update_term_meta($existing_id, 'visualizza_elemento', '0');
 psr_at_check(dci_at_piao_migration_apply() === 'existing'
     && (int) get_term($existing_id)->parent === (int) $standard->term_id
     && get_term_meta($existing_id, 'visualizza_elemento', true) === '0', 'PIAO migration does not duplicate or unhide an existing legacy category');
+// A non-published relationship also protects the legacy PIAO.
+wp_remove_object_terms($old, [$existing_id], 'tipi_cat_amm_trasp');
+$draft_piao = psr_at_post('draft PIAO', $old_year, [$existing_id], ['post_status'=>'draft']);
+delete_option($migration_option);
+psr_at_check(dci_at_piao_migration_apply() === 'existing'
+    && get_term_meta($existing_id, 'visualizza_elemento', true) === '0'
+    && has_term($existing_id, 'tipi_cat_amm_trasp', $draft_piao), 'Hidden legacy PIAO with a draft is never overwritten');
+wp_trash_post($draft_piao);
+delete_option($migration_option);
+psr_at_check(dci_at_piao_migration_apply() === 'existing'
+    && has_term($existing_id, 'tipi_cat_amm_trasp', $draft_piao), 'Trashed publication also protects the PIAO category');
+wp_delete_post($draft_piao, true);
+$child_piao = psr_at_term('Child PIAO ' . $token, $existing_id);
+delete_option($migration_option);
+psr_at_check(dci_at_piao_migration_apply() === 'existing'
+    && (int) get_term($child_piao->term_id)->parent === $existing_id, 'PIAO with child category remains untouched');
+wp_delete_term($child_piao->term_id, 'tipi_cat_amm_trasp');
+$duplicate_piao = psr_at_term('P.I.A.O.', $parent->term_id);
+delete_option($migration_option);
+psr_at_check(dci_at_piao_migration_apply() === 'existing'
+    && (int) get_term($existing_id)->parent === (int) $standard->term_id, 'Ambiguous PIAO matches are not rewritten');
+wp_delete_term($duplicate_piao->term_id, 'tipi_cat_amm_trasp');
+delete_option($migration_option);
+update_option('dci_at_piao_migration_20261130_v1', 'existing', false);
+$legacy_slug = get_term($existing_id)->slug;
+$legacy_meta = get_term_meta($existing_id);
+$parent_meta = get_term_meta($parent->term_id);
+$other_meta = get_term_meta($standard->term_id);
+psr_at_check(dci_at_piao_migration_apply() === 'repaired', 'V2 migration repairs empty legacy PIAO even after V1 completed');
+$fixed = get_term($existing_id, 'tipi_cat_amm_trasp');
+psr_at_check($fixed->name === $name && (int) $fixed->parent === (int) $parent->term_id
+    && $fixed->slug === $legacy_slug && get_term_meta($existing_id, 'visualizza_elemento', true) === '1',
+    'Repaired PIAO is visible in Disposizioni generali with the same ID and slug');
+$fixed_meta = get_term_meta($existing_id);
+unset($fixed_meta['visualizza_elemento'], $fixed_meta['ordinamento'], $legacy_meta['visualizza_elemento'], $legacy_meta['ordinamento']);
+psr_at_check($fixed_meta === $legacy_meta && get_term_meta($parent->term_id) === $parent_meta
+    && get_term_meta($standard->term_id) === $other_meta, 'Repair preserves unrelated category settings and metadata');
+psr_at_check(dci_at_piao_migration_apply() === 'done', 'Repair is one-time');
+delete_option($migration_option);
+psr_at_check(dci_at_piao_migration_apply() === 'existing', 'Correct empty PIAO remains unchanged on a fresh migration');
 wp_delete_term($existing_id, 'tipi_cat_amm_trasp');
 delete_option($migration_option);
 $before = get_terms(['taxonomy'=>'tipi_cat_amm_trasp','hide_empty'=>false,'parent'=>$parent->term_id]);
