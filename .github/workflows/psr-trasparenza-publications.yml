@@ -23,13 +23,9 @@ permissions:
 
 jobs:
   integration:
-    name: WordPress + MySQL (${{ matrix.target }})
+    name: WordPress + MySQL
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(github.event_name == 'push' && contains(github.event.head_commit.message, '[piao-candidate]') && '["candidate"]' || '["current"]') }}
     services:
       mysql:
         image: mysql:8.0
@@ -48,7 +44,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ matrix.target == 'candidate' && '44a5a1e5d63516b3f06715d87f815d4326576e46' || github.sha }}
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
