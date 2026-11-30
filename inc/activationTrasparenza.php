@@ -22,6 +22,97 @@ function dci_trasparenza_activation() {
     return $stats;
 }
 add_action('after_switch_theme', 'dci_trasparenza_activation');
+
+/**
+ * Aggiornamento una tantum per i siti già installati. Non esegue il reload
+ * della struttura, non sposta categorie esistenti e non modifica documenti.
+ * Eseguito esclusivamente durante una normale visita amministrativa autorizzata.
+ */
+function dci_at_piao_migration_option() {
+    return 'dci_at_piao_migration_20261130_v1';
+}
+
+function dci_at_piao_migration_terms() {
+    $callback = 'dci_filter_tipi_cat_amm_trasp_admin_terms';
+    $priority = has_filter('terms_clauses', $callback);
+    if ($priority !== false) { remove_filter('terms_clauses', $callback, $priority); }
+    try {
+        return get_terms(['taxonomy'=>'tipi_cat_amm_trasp', 'hide_empty'=>false]);
+    } finally {
+        if ($priority !== false) { add_filter('terms_clauses', $callback, $priority, 3); }
+    }
+}
+
+function dci_at_piao_migration_apply() {
+    $taxonomy = 'tipi_cat_amm_trasp';
+    $option = dci_at_piao_migration_option();
+    if (get_option($option, false)) { return 'done'; }
+    $tax = get_taxonomy($taxonomy);
+    if (!$tax || !current_user_can($tax->cap->manage_terms) || !current_user_can($tax->cap->edit_terms)) {
+        return 'unauthorized';
+    }
+    if (!function_exists('psr_auth_lock') || !function_exists('psr_auth_unlock')) { return 'unavailable'; }
+    $lock = psr_auth_lock('dci_at_piao_migration_20261130_v1', 0);
+    if (!$lock) { return 'busy'; }
+    try {
+        if (get_option($option, false)) { return 'done'; }
+        $terms = dci_at_piao_migration_terms();
+        if (is_wp_error($terms) || !is_array($terms)) { return 'unavailable'; }
+        $parents = [];
+        $matches = [];
+        foreach ($terms as $term) {
+            $name = sanitize_title(remove_accents($term->name));
+            $name = str_replace('-e-di-organizzazione', '-e-organizzazione', $name);
+            if ((int) $term->parent === 0 && $name === 'disposizioni-generali') { $parents[] = $term; }
+            if (in_array($name, ['piao','p-i-a-o','piano-integrato-di-attivita-e-organizzazione','piano-integrato-di-attivita-e-organizzazione-piao'], true)) {
+                $matches[] = $term;
+            }
+        }
+        // Nessuna deduzione in caso di struttura ambigua o categoria già esistente.
+        if (count($parents) !== 1) { return 'missing_or_ambiguous_parent'; }
+        $parent = $parents[0];
+        if ($matches) {
+            // Una categoria esistente (anche nascosta o con altra collocazione)
+            // viene conservata. Nessun nuovo duplicato, nessuna modifica a slug o metadati.
+            update_option($option, 'existing', false);
+            return 'existing';
+        }
+        $name = 'Piano integrato di attività e organizzazione (PIAO)';
+        $slug = dci_build_trasparenza_term_slug($name, $taxonomy, $parent->term_id);
+        if (get_term_by('slug', $slug, $taxonomy)) { return 'slug_conflict'; }
+        $order = 0;
+        foreach ($terms as $term) {
+            if ((int) $term->parent === (int) $parent->term_id) {
+                $order = max($order, (int) get_term_meta($term->term_id, 'ordinamento', true));
+            }
+        }
+        // In coda alle sottovoci esistenti: non riscrive il loro ordinamento.
+        $result = wp_insert_term($name, $taxonomy, ['parent'=>(int) $parent->term_id, 'slug'=>$slug]);
+        if (is_wp_error($result) || empty($result['term_id'])) { return 'insert_failed'; }
+        $id = (int) $result['term_id'];
+        // WordPress puo' restituire un termine inserito contemporaneamente.
+        // add_term_meta con unique evita di sovrascrivere valori già configurati.
+        add_term_meta($id, 'ordinamento', $order + 1, true);
+        add_term_meta($id, 'visualizza_elemento', '1', true);
+        if ((string) get_term_meta($id, 'visualizza_elemento', true) !== '1'
+            || !metadata_exists('term', $id, 'ordinamento')) {
+            return 'metadata_failed';
+        }
+        update_option($option, 'inserted', false);
+        return 'inserted';
+    } finally {
+        psr_auth_unlock($lock);
+    }
+}
+
+function dci_at_piao_migration_admin() {
+    if (!is_admin() || wp_doing_ajax() || !is_user_logged_in()
+        || strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET'
+        || (defined('WP_CLI') && WP_CLI)) { return; }
+    dci_at_piao_migration_apply();
+}
+add_action('admin_init', 'dci_at_piao_migration_admin', 30);
+
 //dci_reload_trasparenza_option_page('themes.php', 'dci_trasparenza_activation');
 
 /**

@@ -260,6 +260,40 @@ psr_at_check($registered_piao && $registered_piao->term_id === $piao->term_id
     && has_term($piao->term_id, 'tipi_cat_amm_trasp', $old)
     && !get_term_by('name', 'PIAO', 'tipi_cat_amm_trasp'), 'Two structure reloads reuse the existing PIAO and preserve its publications');
 
+// Migration on an existing site, with real WP term tables and existing publications.
+$migration_option = dci_at_piao_migration_option();
+delete_option($migration_option);
+$existing_id = (int) $registered_piao->term_id;
+$existing_meta = get_term_meta($existing_id);
+psr_at_check(dci_at_piao_migration_apply() === 'existing' && get_term_meta($existing_id) === $existing_meta
+    && has_term($existing_id, 'tipi_cat_amm_trasp', $old), 'PIAO migration leaves an existing category and document untouched');
+delete_option($migration_option);
+wp_update_term($existing_id, 'tipi_cat_amm_trasp', ['name'=>'PIAO', 'parent'=>$standard->term_id]);
+update_term_meta($existing_id, 'visualizza_elemento', '0');
+psr_at_check(dci_at_piao_migration_apply() === 'existing'
+    && (int) get_term($existing_id)->parent === (int) $standard->term_id
+    && get_term_meta($existing_id, 'visualizza_elemento', true) === '0', 'PIAO migration does not duplicate or unhide an existing legacy category');
+wp_delete_term($existing_id, 'tipi_cat_amm_trasp');
+delete_option($migration_option);
+$before = get_terms(['taxonomy'=>'tipi_cat_amm_trasp','hide_empty'=>false,'parent'=>$parent->term_id]);
+$before_meta = [];
+foreach ($before as $term) { $before_meta[$term->term_id] = get_term_meta($term->term_id); }
+wp_set_current_user(0);
+psr_at_check(dci_at_piao_migration_apply() === 'unauthorized' && !get_option($migration_option), 'Anonymous request cannot start migration');
+wp_set_current_user($editor->ID);
+psr_at_check(dci_at_piao_migration_apply() === 'unauthorized' && !get_option($migration_option), 'Ordinary editor cannot start migration');
+wp_set_current_user($admin->ID);
+psr_at_check(dci_at_piao_migration_apply() === 'inserted', 'Missing PIAO inserted automatically by targeted migration');
+$migrated = dci_find_trasparenza_term_by_name($name, 'tipi_cat_amm_trasp', $parent->term_id);
+psr_at_check($migrated instanceof WP_Term && get_term_meta($migrated->term_id, 'visualizza_elemento', true) === '1'
+    && metadata_exists('term', $migrated->term_id, 'ordinamento'), 'New PIAO is a visible direct child of Disposizioni generali');
+$unchanged = true;
+foreach ($before_meta as $id=>$meta) { $unchanged = $unchanged && get_term_meta($id) === $meta; }
+psr_at_check($unchanged && count(get_terms(['taxonomy'=>'tipi_cat_amm_trasp','hide_empty'=>false,'parent'=>$parent->term_id])) === count($before)+1, 'Only PIAO was inserted, no other category metadata changed');
+psr_at_check(dci_at_piao_migration_apply() === 'done'
+    && (int) dci_find_trasparenza_term_by_name($name, 'tipi_cat_amm_trasp', $parent->term_id)->term_id === (int) $migrated->term_id, 'Migration is idempotent and preserves the same term ID');
+psr_at_check(has_action('admin_init', 'dci_at_piao_migration_admin') === 30, 'Automatic migration registered on admin_init');
+
 $acts_term = get_term_by('name', 'Atti di concessione', 'tipi_cat_amm_trasp');
 $dedicated = psr_at_post('dedicated old', $old_year, [], ['post_type' => 'atto_concessione']);
 $main->queried_object = $acts_term;

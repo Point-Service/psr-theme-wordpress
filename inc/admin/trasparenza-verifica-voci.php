@@ -46,6 +46,10 @@ function dci_at_lookup_matches($terms, $needle) {
             ?: strcmp(dci_at_lookup_normalize($a['path']), dci_at_lookup_normalize($b['path']))
             ?: ((int) $a['term']->term_id <=> (int) $b['term']->term_id);
     });
+    if (strpos($needle, '>') !== false) {
+        $exact_paths = array_values(array_filter($matches, static function ($match) { return $match['exact']; }));
+        if ($exact_paths) { return $exact_paths; }
+    }
     return $matches;
 }
 
