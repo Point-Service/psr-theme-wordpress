@@ -79,4 +79,8 @@ jobs:
       - name: Exercise publication rules, permissions, annuality and pagination
         run: |
           set -euo pipefail
+          if [ "${{ matrix.target }}" = candidate ]; then
+            # Apply the same fixture-only WP-CLI scope correction to the pinned candidate.
+            sed -i '/^\$token = wp_generate_password(6, false);/i global $token;' tests/psr-trasparenza-publications-smoke.php
+          fi
           php /tmp/wp-cli.phar eval-file "$GITHUB_WORKSPACE/tests/psr-trasparenza-publications-smoke.php" --path=/tmp/psr-at-wordpress

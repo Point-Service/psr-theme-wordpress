@@ -82,6 +82,8 @@ $editor = new WP_User(wp_insert_user([
 $editor->add_cap('edit_elementi_trasparenza');
 $editor->add_cap('edit_published_elementi_trasparenza');
 
+// WP-CLI eval-file executes within a method, not the global scope.
+global $token;
 $token = wp_generate_password(6, false);
 $standard = psr_at_term('Standard ' . $token);
 $exception = psr_at_term('Eccezione ' . $token, $standard->term_id);
