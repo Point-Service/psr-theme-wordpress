@@ -104,6 +104,28 @@ $_POST = [];
 psr_at_check(dci_at_section_flag($exception, DCI_AT_SECTION_KEEP)
     && dci_at_section_flag($year_section, DCI_AT_SECTION_REFERENCE_YEAR), 'Both term fields are saved through WordPress term editing');
 
+// Read-only lookup must find empty and hidden terms, without creating or changing any.
+$lookup_count_before = wp_count_terms(['taxonomy'=>'tipi_cat_amm_trasp','hide_empty'=>false]);
+$lookup_priority_before = has_filter('terms_clauses','dci_filter_tipi_cat_amm_trasp_admin_terms');
+$lookup = dci_at_lookup_matches(dci_at_lookup_all_terms(), $exception->name);
+psr_at_check(count($lookup) === 1 && $lookup[0]['exact'] && (int) $lookup[0]['term']->term_id === (int) $exception->term_id, 'Exact lookup finds empty category');
+$lookup_path = dci_at_lookup_matches(dci_at_lookup_all_terms(), $standard->name . ' > ' . $exception->name);
+psr_at_check(count($lookup_path) === 1 && $lookup_path[0]['exact'], 'Lookup resolves hierarchical path');
+psr_at_check(dci_at_lookup_matches(dci_at_lookup_all_terms(), 'nonexistent-' . $token) === [], 'Lookup reports missing category');
+update_term_meta($exception->term_id, 'visualizza_elemento', '0');
+$_GET = ['dci_at_lookup'=>$exception->name];
+ob_start(); dci_at_render_existing_term_lookup(); $lookup_html = ob_get_clean();
+psr_at_check(strpos($lookup_html, 'Nascosta') !== false && strpos($lookup_html, 'Apri voce') !== false
+    && get_term_meta($exception->term_id, 'visualizza_elemento', true) === '0', 'Lookup displays hidden category without changing it');
+wp_set_current_user(0);
+ob_start(); dci_at_render_existing_term_lookup(); $lookup_denied = ob_get_clean();
+psr_at_check($lookup_denied === '', 'Lookup requires category management permission');
+wp_set_current_user($admin->ID);
+update_term_meta($exception->term_id, 'visualizza_elemento', '1');
+$_GET = [];
+psr_at_check(wp_count_terms(['taxonomy'=>'tipi_cat_amm_trasp','hide_empty'=>false]) === $lookup_count_before
+    && has_filter('terms_clauses','dci_filter_tipi_cat_amm_trasp_admin_terms') === $lookup_priority_before, 'Lookup does not create terms or leave filters modified');
+
 $start_year = dci_at_public_start_year();
 $old_year = $start_year - 2;
 $current_year = $start_year + 5;
