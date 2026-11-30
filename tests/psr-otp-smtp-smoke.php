@@ -75,6 +75,15 @@ function esc_url($v){return esc_html($v);}
 check(!function_exists('psr_otp_smtp_admin_bar_badge'),'no SMTP admin bar callback');
 check(psr_otp_smtp_badge_visible(),'active center badge for ID 1');
 check(strpos(psr_otp_smtp_center_badge(),'SMTP personalizzato attivo')!==false && strpos(psr_otp_smtp_center_badge(),'#psr-otp-smtp-config')!==false,'active center link');
+$valid_record=psr_otp_smtp_record();
+foreach (array(array(),array('enabled'=>false),array('enabled'=>true)) as $missing_record) {
+    $GLOBALS['mock_option']=$missing_record;
+    check(psr_otp_smtp_badge_data()['label']==='SMTP personalizzato da configurare' && !psr_otp_smtp_ui_status()['active'],'missing password never shows active');
+}
+$GLOBALS['mock_option']=$broken;
+check(psr_otp_smtp_badge_data()['label']==='Configurazione SMTP da verificare' && !psr_otp_smtp_ui_status()['active'],'unreadable password never shows active');
+check(psr_otp_smtp_for_user(2) && !psr_otp_smtp_for_user(1),'UI check does not alter fail-closed routing');
+$GLOBALS['mock_option']=$valid_record;
 $GLOBALS['uid']=2;
 check(psr_otp_smtp_center_badge()==='','center link hidden for other administrators');
 $GLOBALS['uid']=1;
@@ -83,7 +92,7 @@ check(!psr_otp_smtp_badge_visible(),'badge hidden on public pages');
 $GLOBALS['mock_admin']=true;
 $inactive=psr_otp_smtp_record(); $inactive['enabled']=false;
 check(psr_otp_smtp_store($inactive) && psr_otp_smtp_badge_visible(),'disabled SMTP shows configuration link');
-check(strpos(psr_otp_smtp_center_badge(),'Personalizza e attiva SMTP')!==false && strpos(psr_otp_smtp_center_badge(),'#psr-otp-smtp-config')!==false,'inactive center link');
+check(strpos(psr_otp_smtp_center_badge(),'SMTP personalizzato non attivo')!==false && strpos(psr_otp_smtp_center_badge(),'#psr-otp-smtp-config')!==false,'inactive center link');
 $inactive['enabled']=true;
 check(psr_otp_smtp_store($inactive),'restore enabled state');
 define('PSR_OTP_SMTP_ENABLED',false);
@@ -104,4 +113,4 @@ check(psr_otp_smtp_classify_failure(array(), 'SMTP Error: Could not connect to S
 
 function is_admin(){return $GLOBALS['mock_admin'] ?? true;}
 /* Emergency override must show the inactive state, never an active label. */
-check(psr_otp_smtp_badge_visible() && psr_otp_smtp_badge_data()['label']==='Personalizza e attiva SMTP','override shows inactive configuration link');
+check(psr_otp_smtp_badge_visible() && psr_otp_smtp_badge_data()['label']==='SMTP personalizzato non attivo','override shows inactive configuration link');

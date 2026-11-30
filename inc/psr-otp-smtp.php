@@ -244,7 +244,8 @@ function psr_otp_smtp_admin_panel() {
     if (!psr_otp_smtp_owner()) { return; }
     $record = psr_otp_smtp_record();
     $stored = !empty($record['encrypted']);
-    $active = psr_otp_smtp_enabled();
+    $status = psr_otp_smtp_ui_status($record);
+    $active = $status['active'];
     $override = defined('PSR_OTP_SMTP_ENABLED') && PSR_OTP_SMTP_ENABLED === false;
     $key = psr_otp_smtp_site_key();
     $ready = $key !== false;
@@ -255,7 +256,12 @@ function psr_otp_smtp_admin_panel() {
     if (is_string($result) && preg_match('/\A(?:saved|disabled|tested|enabled|missing|crypto|storage|psr_otp_smtp_[a-z0-9_]{1,64})\z/D',$result)) {
         echo '<div role="status" class="notice notice-' . (in_array($result,array('saved','disabled','tested','enabled'),true)?'success':'error') . ' inline"><p>' . esc_html(psr_otp_smtp_result_message($result)) . '</p></div>';
     }
-    echo '<p><strong>Trasporto altri utenti:</strong> ' . ($active?'SMTP dedicato Aruba':'Sistema precedente WordPress') . ' · <strong>Password:</strong> ' . ($stored?'Cifrata nel database':'Non configurata') . '</p>';
+    $transport = $active ? 'SMTP dedicato Aruba' : ($status['requested'] ? 'SMTP dedicato non disponibile' : 'Sistema precedente WordPress');
+    $password_state = $status['state'] === 'invalid' ? 'Non decifrabile o non valida' : ($stored ? 'Cifrata nel database' : 'Non configurata');
+    echo '<p><strong>Trasporto altri utenti:</strong> ' . esc_html($transport) . ' · <strong>Password:</strong> ' . esc_html($password_state) . '</p>';
+    if ($status['requested'] && !$active) {
+        echo '<div class="notice notice-error inline"><p>Attivazione richiesta ma configurazione SMTP mancante o non valida. Gli OTP degli altri utenti potrebbero non essere inviati. Disattiva il check e salva per ripristinare il trasporto standard, oppure configura e verifica la password SMTP.</p></div>';
+    }
     if ($override) { echo '<div class="notice notice-warning inline"><p>Disattivazione di emergenza imposta da wp-config.php.</p></div>'; }
     if (!$ready) { echo '<div class="notice notice-error inline"><p>Chiavi di sicurezza o estensione sodium non disponibili. Non attivare SMTP.</p></div>'; }
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '" autocomplete="off">';
@@ -265,10 +271,25 @@ function psr_otp_smtp_admin_panel() {
         echo '<div><label>' . esc_html($label) . '</label><p><strong>' . esc_html($value) . '</strong></p></div>';
     }
     echo '</div><p><label for="psr-smtp-password"><strong>Password SMTP</strong></label><br><input id="psr-smtp-password" type="password" name="psr_smtp_password" maxlength="1024" autocomplete="new-password" style="width:min(100%,360px)" placeholder="' . ($stored?'Lascia vuoto per mantenere la password':'Inserisci la password della casella') . '"></p>';
-    echo '<p><label><input type="checkbox" name="psr_smtp_enabled" value="1" ' . checked(!empty($record['enabled']),true,false) . '> Utilizza SMTP dedicato per gli OTP degli altri utenti (ID 1 sempre escluso)</label></p>';
+    echo '<p><label><input type="checkbox" name="psr_smtp_enabled" value="1" ' . checked(($record['enabled'] ?? false) === true,true,false) . '> Utilizza SMTP dedicato per gli OTP degli altri utenti (ID 1 sempre escluso)</label></p>';
     echo '<p class="psrc-muted">Prima salva la password senza attivare, invia una prova e controlla la posta. L’attivazione esegue un ulteriore test SMTP. Il test non contiene codici OTP e arriva soltanto all’indirizzo protetto ID 1; i veri OTP di ID 1 non usano mai questo SMTP. Attendi 30 secondi tra i test.</p>';
     echo '<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="psrc-btn" name="smtp_operation" value="save">Salva impostazioni</button><button type="submit" class="psrc-btn secondary" name="smtp_operation" value="test">Invia email di prova</button></div></form>';
     echo '<p class="psrc-muted">In caso di blocco puoi ripristinare il vecchio trasporto da Plesk File Manager inserendo <code>define(&#39;PSR_OTP_SMTP_ENABLED&#39;, false);</code> in wp-config.php. Non disabilita gli OTP.</p></div>';
+}
+
+/** Local UI status only; never change OTP routing or initiate a network test. */
+function psr_otp_smtp_ui_status($record = null) {
+    $record = $record === null ? psr_otp_smtp_record() : $record;
+    $requested = psr_otp_smtp_enabled();
+    if (empty($record['encrypted'])) {
+        return array('state'=>'missing','requested'=>$requested,'active'=>false);
+    }
+    $settings = psr_otp_smtp_load($record);
+    if (is_wp_error($settings)) {
+        return array('state'=>'invalid','requested'=>$requested,'active'=>false);
+    }
+    sodium_memzero($settings['password']);
+    return array('state'=>$requested?'active':'disabled','requested'=>$requested,'active'=>$requested);
 }
 
 /** Owner-only navigation, with explicit configured transport state. */
@@ -276,11 +297,20 @@ function psr_otp_smtp_badge_visible() {
     return is_admin() && psr_otp_smtp_owner();
 }
 function psr_otp_smtp_badge_data() {
-    $active = psr_otp_smtp_enabled();
-    $label = $active ? 'SMTP personalizzato attivo' : 'Personalizza e attiva SMTP';
-    $hint = $active ? 'SMTP personalizzato attivo per gli altri utenti; apri configurazione.' : 'Invio standard WordPress/Plesk; apri configurazione SMTP.';
+    $status = psr_otp_smtp_ui_status();
+    $active = $status['active'];
+    $warning = $status['state'] === 'invalid' || ($status['requested'] && !$active);
+    $labels = array(
+        'missing'=>'SMTP personalizzato da configurare',
+        'invalid'=>'Configurazione SMTP da verificare',
+        'disabled'=>'SMTP personalizzato non attivo',
+        'active'=>'SMTP personalizzato attivo',
+    );
+    $label = $labels[$status['state']];
+    $hint = $active ? 'Configurazione locale valida e attivata per gli altri utenti; la consegna va verificata con un test.' :
+        ($status['requested'] ? 'Attivazione richiesta ma configurazione non valida; verifica le impostazioni.' : 'Invio standard WordPress/Plesk; apri configurazione SMTP.');
     return array('label'=>$label,'hint'=>$hint,'url'=>admin_url('admin.php?page=psr-security-center&tab=otp').'#psr-otp-smtp-config',
-        'background'=>$active?'#174e3a':'#414b56','foreground'=>$active?'#d5fce7':'#f0f4f8','border'=>$active?'#80d6ae':'#aeb9c5');
+        'background'=>$active?'#174e3a':($warning?'#694b17':'#414b56'),'foreground'=>$active?'#d5fce7':($warning?'#fff1c7':'#f0f4f8'),'border'=>$active?'#80d6ae':($warning?'#e7c77b':'#aeb9c5'));
 }
 function psr_otp_smtp_center_badge() {
     if (!psr_otp_smtp_badge_visible()) { return ''; }
