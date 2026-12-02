@@ -403,7 +403,6 @@ function dci_webapp_mobile_page() {
           <?php endif; ?>
         </section>
       </div>
-      <p class="wa-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>La verifica dell’identità avviene su WordPress. AppComuni accetta soltanto ticket temporanei, associati all’ente e utilizzabili una sola volta. Non è necessario configurare un PIN.</span></p>
     </div>
     <?php
 }
