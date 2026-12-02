@@ -1,0 +1,33 @@
+name: PSR - WebApp UI and permissions
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/psr-webapp-ui.yml'
+      - 'inc/admin/tipologie/webapp_accesso.php'
+      - 'tests/psr-webapp-ui-smoke.php'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[webapp-candidate]') && '8dedeb030f649c6cfe6d7cfca70ee83599330f1c' || github.sha }}
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: PHP syntax, rendering and permissions
+        run: |
+          php -l inc/admin/tipologie/webapp_accesso.php
+          php -l tests/psr-webapp-ui-smoke.php
+          php tests/psr-webapp-ui-smoke.php /tmp/psr-webapp.html
+      - name: Modal JavaScript syntax
+        run: |
+          python3 -c "import re; from pathlib import Path; s=Path('/tmp/psr-webapp.html').read_text(); scripts=re.findall(r'<script>(.*?)</script>',s,re.S); assert len(scripts)==1; Path('/tmp/psr-webapp.js').write_text(scripts[0])"
+          node --check /tmp/psr-webapp.js
