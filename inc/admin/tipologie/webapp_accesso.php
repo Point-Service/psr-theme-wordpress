@@ -338,7 +338,7 @@ function dci_webapp_mobile_page() {
       <div class="wa-grid">
         <section class="wa-card" aria-labelledby="wa-access-title">
           <div class="wa-card-head"><div class="wa-icon"><span class="dashicons dashicons-external" aria-hidden="true"></span></div><div><h2 id="wa-access-title">Accesso al pannello</h2><p><?php echo esc_html($site_name); ?></p></div></div>
-          <p><?php echo $can_edit ? 'Puoi consultare e amministrare le impostazioni della WebApp.' : 'Puoi consultare tutte le sezioni. Le modifiche sono riservate all’amministratore principale.'; ?></p>
+          <p><?php echo $can_edit ? 'Puoi consultare e amministrare le impostazioni della WebApp.' : 'Puoi accedere al pannello della WebApp.'; ?></p>
           <div class="wa-access-status"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><span>Abilitazione WordPress presente. Nessun PIN aggiuntivo richiesto.</span></div>
           <?php if ($valid): ?>
             <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" target="_blank" rel="noopener noreferrer">
@@ -348,19 +348,19 @@ function dci_webapp_mobile_page() {
             </form>
             <p class="wa-hint">Il pannello si apre in una nuova scheda. Il collegamento è valido una sola volta.</p>
           <?php else: ?>
-            <div class="wa-warning">Indirizzo WebApp non configurato o non valido. L’amministratore ID 1 deve impostare un indirizzo HTTPS corretto.</div>
+            <div class="wa-warning">Indirizzo WebApp non configurato o non valido. Contatta il referente del servizio.</div>
           <?php endif; ?>
           <div class="wa-meta"><span class="dashicons dashicons-lock" aria-hidden="true"></span>Sessione WebApp separata e con durata limitata.</div>
         </section>
         <section class="wa-card" aria-labelledby="wa-right-title">
           <div class="wa-card-head"><div class="wa-icon"><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span></div>
-            <div><h2 id="wa-right-title"><?php echo $can_edit ? 'Configurazione collegamento' : 'Permessi di accesso'; ?></h2><p><?php echo $can_edit ? 'Riservata all’amministratore WordPress ID 1' : 'Il tuo profilo è autorizzato alla consultazione'; ?></p></div>
+            <div><h2 id="wa-right-title"><?php echo $can_edit ? 'Configurazione collegamento' : 'Permessi di accesso'; ?></h2><p><?php echo $can_edit ? 'Gestisci l’indirizzo della WebApp' : 'Il tuo profilo è autorizzato alla consultazione'; ?></p></div>
           </div>
           <?php if ($can_edit): ?>
             <div class="wa-connection"><span class="dashicons <?php echo $valid ? 'dashicons-yes-alt' : 'dashicons-warning'; ?>" aria-hidden="true"></span><div><strong><?php echo $valid ? 'Collegamento configurato' : 'Collegamento da configurare'; ?></strong><small><?php echo $valid ? esc_html(wp_parse_url($valid['url'], PHP_URL_HOST)) : 'Imposta l’indirizzo HTTPS del pannello.'; ?></small></div></div>
             <button type="button" class="button wa-configure" id="psr-wa-configure" aria-haspopup="dialog" aria-controls="psr-wa-dialog" hidden><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php echo $valid ? 'Modifica collegamento' : 'Configura collegamento'; ?></button>
             <dialog class="wa-dialog" id="psr-wa-dialog" aria-labelledby="psr-wa-dialog-title" open>
-              <div class="wa-dialog-head"><div class="wa-icon"><span class="dashicons dashicons-admin-links" aria-hidden="true"></span></div><div><h2 id="psr-wa-dialog-title">Configura collegamento</h2><p>Impostazioni riservate all’amministratore principale.</p></div></div>
+              <div class="wa-dialog-head"><div class="wa-icon"><span class="dashicons dashicons-admin-links" aria-hidden="true"></span></div><div><h2 id="psr-wa-dialog-title">Configura collegamento</h2></div></div>
             <form method="post" action="<?php echo esc_url(admin_url('options.php')); ?>" class="wa-setting">
               <?php settings_fields('dci_webapp_mobile_group'); ?>
               <label for="psr_webapp_url">URL sicuro del pannello (HTTPS)</label>
@@ -394,7 +394,7 @@ function dci_webapp_mobile_page() {
                 dialog.addEventListener('close', function () { if (!dialog.open) { trigger.focus(); } });
             }());
             </script>
-            <p class="wa-footnote">L’indirizzo è modificabile soltanto dall’utente ID 1. Non cambiare URL se l’integrazione è già funzionante.</p>
+            <p class="wa-footnote">Modifica l’indirizzo solo se necessario.</p>
           <?php else: ?>
             <div class="wa-row"><span class="dashicons dashicons-yes" aria-hidden="true"></span>Permesso di accesso attivo</div>
             <div class="wa-row"><span class="dashicons dashicons-visibility" aria-hidden="true"></span>Consultazione delle informazioni</div>
