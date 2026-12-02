@@ -301,6 +301,10 @@ function dci_webapp_mobile_page() {
       .psr-wa .wa-configure,.psr-wa .wa-dialog-actions .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px!important;font-weight:700!important;font-size:14px!important;line-height:1.4!important;border-radius:10px!important;white-space:normal;text-align:center}
       .psr-wa .wa-configure{background:#fff!important;border:1px solid #b5cbe6!important;color:#205599!important}
       .psr-wa .wa-configure:hover{background:#edf5ff!important}
+      /* Allinea i pittogrammi al centro ottico del testo, anche con lo stile admin globale. */
+      .psr-wa .button.wa-open,.psr-wa .button.wa-configure,.psr-wa .wa-dialog-actions .button{display:inline-flex!important;align-items:center!important;justify-content:center;gap:8px;line-height:1.4!important}
+      .psr-wa .button.wa-open > .dashicons,.psr-wa .button.wa-configure > .dashicons,.psr-wa .wa-dialog-actions .button > .dashicons{display:inline-flex!important;align-items:center;justify-content:center;align-self:center;flex:0 0 18px;width:18px!important;height:18px!important;font-size:18px!important;line-height:1!important;vertical-align:middle!important;margin:0!important;padding:0!important;position:static!important;float:none!important;transform:none!important}
+      .psr-wa .button.wa-open > .dashicons:before,.psr-wa .button.wa-configure > .dashicons:before,.psr-wa .wa-dialog-actions .button > .dashicons:before{display:block;position:static!important;font-size:inherit!important;line-height:1!important;margin:0!important;padding:0!important;transform:none!important}
       .psr-wa .wa-dialog-actions .button-primary{background:#1859bd!important;border-color:#1859bd!important;color:#fff!important}
       .psr-wa .wa-dialog-actions .button-primary:hover{background:#15458f!important}
       .psr-wa button:focus-visible,.psr-wa input:focus-visible{outline:2px solid #2362be;outline-offset:3px}
