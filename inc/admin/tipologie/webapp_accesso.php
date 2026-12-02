@@ -272,12 +272,64 @@ function dci_webapp_mobile_page() {
       .psr-wa .wa-hero .updated a,
       .psr-wa .wa-hero .error a {color:#164a8c!important;text-decoration:underline}
       @media(prefers-reduced-motion:reduce){.psr-wa .wa-open{transition:none}}
+      /* PSR WebApp: restyling locale, nessuna dipendenza esterna. */
+      .psr-wa{max-width:1480px;--wa-blue:#1859bd}
+      .psr-wa [hidden]{display:none!important}
+      .psr-wa .wa-hero{isolation:isolate;padding:32px 36px;background:radial-gradient(ellipse at 86% 0%,#238bce 0%,transparent 46%),linear-gradient(115deg,#10345c,#124c88 60%,#176ab6);box-shadow:0 10px 24px rgba(22,65,112,.15)}
+      .psr-wa .wa-hero:after{z-index:-1;right:-110px;top:auto;bottom:-260px;width:580px;height:370px;background:rgba(91,189,239,.22);transform:rotate(-25deg);box-shadow:none}
+      .psr-wa .wa-hero-copy{position:relative;max-width:calc(100% - 180px)}
+      .psr-wa .wa-hero .wa-title{font-size:clamp(26px,2.4vw,36px);font-weight:750;line-height:1.2;margin:12px 0 10px;color:#fff!important}
+      .psr-wa .wa-eyebrow{font-size:12px;letter-spacing:1.1px}
+      .psr-wa .wa-phone{position:absolute;right:52px;top:50%;transform:translateY(-50%) rotate(10deg);width:104px;height:174px;border:3px solid rgba(204,239,255,.82);border-radius:23px;background:linear-gradient(150deg,rgba(160,226,255,.28),rgba(4,42,99,.25));box-shadow:0 14px 35px rgba(4,31,76,.28),inset 0 0 0 4px rgba(255,255,255,.07);display:grid;grid-template-columns:repeat(2,1fr);align-content:center;gap:8px;padding:17px;pointer-events:none}
+      .psr-wa .wa-phone:before{content:"";position:absolute;left:36%;top:9px;width:28%;height:4px;border-radius:6px;background:#aee3fd}
+      .psr-wa .wa-phone span{height:28px;border-radius:8px;background:linear-gradient(140deg,#b2e8ff,#438fe0);box-shadow:0 3px 8px #12487c55}
+      .psr-wa .wa-phone span:nth-child(2n){opacity:.7}
+      .psr-wa .wa-stamp{display:inline-flex;align-items:center;gap:6px;font-size:12px}
+      .psr-wa .wa-stamp .dashicons{width:16px;height:16px;font-size:16px}
+      .psr-wa .wa-grid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;margin-top:22px}
+      .psr-wa .wa-card{box-shadow:0 5px 20px rgba(23,54,87,.06)}
+      .psr-wa .wa-card-head{padding-bottom:16px;border-bottom:1px solid #e8eef5}
+      .psr-wa .wa-icon{background:linear-gradient(145deg,#edf5ff,#dbe9fb);color:#205ca7}
+      .psr-wa .wa-card h2{font-size:21px}
+      .psr-wa .wa-card p{font-size:14px;color:#526b83}
+      .psr-wa .wa-card-head p{margin:3px 0 0}
+      .psr-wa .wa-open{background:linear-gradient(110deg,#246bd5,#174caf)!important;border-color:#1c55b5!important}
+      .psr-wa .wa-connection{display:flex;align-items:flex-start;gap:10px;background:#f4f8fc;border:1px solid #e0e9f2;border-radius:12px;padding:14px;margin:16px 0}
+      .psr-wa .wa-connection .dashicons{flex:0 0 20px;color:#4779b1}
+      .psr-wa .wa-connection strong{display:block;color:#173b60;font-size:14px}
+      .psr-wa .wa-connection small{display:block;color:#526b83;margin-top:3px;overflow-wrap:anywhere;line-height:1.55}
+      .psr-wa .wa-configure,.psr-wa .wa-dialog-actions .button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 18px!important;font-weight:700!important;font-size:14px!important;line-height:1.4!important;border-radius:10px!important;white-space:normal;text-align:center}
+      .psr-wa .wa-configure{background:#fff!important;border:1px solid #b5cbe6!important;color:#205599!important}
+      .psr-wa .wa-configure:hover{background:#edf5ff!important}
+      .psr-wa .wa-dialog-actions .button-primary{background:#1859bd!important;border-color:#1859bd!important;color:#fff!important}
+      .psr-wa .wa-dialog-actions .button-primary:hover{background:#15458f!important}
+      .psr-wa button:focus-visible,.psr-wa input:focus-visible{outline:2px solid #2362be;outline-offset:3px}
+      .psr-wa .wa-dialog{color:var(--wa-ink);background:#fff;border:1px solid #dce6f0;border-radius:18px;padding:20px;width:100%;max-width:100%;margin:16px 0 0;position:static}
+      .psr-wa .wa-dialog:not([open]){display:none}
+      .psr-wa .wa-dialog:modal{position:fixed;inset:0;margin:auto;width:590px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;padding:28px;box-shadow:0 24px 80px #102f5e40}
+      .psr-wa .wa-dialog::backdrop{background:rgba(12,30,51,.55)}
+      .psr-wa .wa-dialog-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+      .psr-wa .wa-dialog-head h2{font-size:21px}
+      .psr-wa .wa-dialog .wa-setting{margin-top:16px}
+      .psr-wa .wa-dialog-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:9px;margin-top:20px}
+      .psr-wa .wa-dialog-actions .button{margin:0}
+      .psr-wa .wa-note{display:flex;align-items:flex-start;gap:12px;background:#eaf3ff}
+      .psr-wa .wa-note .dashicons{flex:0 0 20px;color:#2464b1}
+      .psr-wa .notice,.psr-wa .updated,.psr-wa .error,.psr-wa .update-nag{margin:0 0 16px!important;border-radius:9px}
+      @media(max-width:1050px){.psr-wa .wa-grid{grid-template-columns:1fr}}
+      @media(max-width:700px){.psr-wa .wa-hero{padding:24px 20px}.psr-wa .wa-hero-copy{max-width:none}.psr-wa .wa-phone{display:none}.psr-wa .wa-dialog:modal{padding:21px}.psr-wa .wa-dialog-actions>*{flex:1}}
       </style>
+      <h1 class="screen-reader-text">Gestione WebApp mobile</h1>
+      <hr class="wp-header-end">
+      <?php if ($can_edit) { settings_errors(DCI_WEBAPP_OPT); } ?>
       <section class="wa-hero" aria-label="Gestione WebApp comunale">
+        <div class="wa-phone" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="wa-hero-copy">
         <div class="wa-eyebrow"><span class="dashicons dashicons-shield-alt" aria-hidden="true"></span> Servizi digitali comunali</div>
-        <h1>Gestione WebApp mobile</h1>
+        <h2 class="wa-title" aria-hidden="true">Gestione WebApp mobile</h2>
         <p>Accedi al pannello dedicato alla WebApp del Comune, in modo protetto e senza credenziali aggiuntive.</p>
-        <div class="wa-stamps"><span class="wa-stamp">Accesso WordPress verificato</span><span class="wa-stamp">Ticket temporaneo monouso</span><span class="wa-stamp"><?php echo $can_edit ? 'Amministratore' : 'Consultazione'; ?></span></div>
+        <div class="wa-stamps"><span class="wa-stamp"><span class="dashicons dashicons-shield-alt" aria-hidden="true"></span>Accesso WordPress verificato</span><span class="wa-stamp"><span class="dashicons dashicons-clock" aria-hidden="true"></span>Ticket temporaneo monouso</span><span class="wa-stamp"><span class="dashicons dashicons-admin-users" aria-hidden="true"></span><?php echo $can_edit ? 'Amministratore' : 'Consultazione'; ?></span></div>
+        </div>
       </section>
       <div class="wa-grid">
         <section class="wa-card" aria-labelledby="wa-access-title">
@@ -301,12 +353,43 @@ function dci_webapp_mobile_page() {
             <div><h2 id="wa-right-title"><?php echo $can_edit ? 'Configurazione collegamento' : 'Permessi di accesso'; ?></h2><p><?php echo $can_edit ? 'Riservata all’amministratore WordPress ID 1' : 'Il tuo profilo è autorizzato alla consultazione'; ?></p></div>
           </div>
           <?php if ($can_edit): ?>
+            <div class="wa-connection"><span class="dashicons <?php echo $valid ? 'dashicons-yes-alt' : 'dashicons-warning'; ?>" aria-hidden="true"></span><div><strong><?php echo $valid ? 'Collegamento configurato' : 'Collegamento da configurare'; ?></strong><small><?php echo $valid ? esc_html(wp_parse_url($valid['url'], PHP_URL_HOST)) : 'Imposta l’indirizzo HTTPS del pannello.'; ?></small></div></div>
+            <button type="button" class="button wa-configure" id="psr-wa-configure" aria-haspopup="dialog" aria-controls="psr-wa-dialog" hidden><span class="dashicons dashicons-admin-generic" aria-hidden="true"></span><?php echo $valid ? 'Modifica collegamento' : 'Configura collegamento'; ?></button>
+            <dialog class="wa-dialog" id="psr-wa-dialog" aria-labelledby="psr-wa-dialog-title" open>
+              <div class="wa-dialog-head"><div class="wa-icon"><span class="dashicons dashicons-admin-links" aria-hidden="true"></span></div><div><h2 id="psr-wa-dialog-title">Configura collegamento</h2><p>Impostazioni riservate all’amministratore principale.</p></div></div>
             <form method="post" action="<?php echo esc_url(admin_url('options.php')); ?>" class="wa-setting">
               <?php settings_fields('dci_webapp_mobile_group'); ?>
               <label for="psr_webapp_url">URL sicuro del pannello (HTTPS)</label>
               <input type="url" id="psr_webapp_url" name="<?php echo esc_attr(DCI_WEBAPP_OPT); ?>" value="<?php echo esc_attr($url); ?>" required placeholder="https://www.webapp.servizipa.cloud/appcomuni/pannello_admin.asp?Ente=codice">
-              <?php submit_button('Salva collegamento', 'secondary', 'submit', false); ?>
+              <p class="wa-footnote">Usa l’indirizzo HTTPS completo, incluso il codice Ente.</p>
+              <div class="wa-dialog-actions">
+                <button type="button" id="psr-wa-cancel" class="button" hidden>Annulla</button>
+                <?php submit_button('Salva collegamento', 'primary', 'submit', false); ?>
+              </div>
             </form>
+            </dialog>
+            <script>
+            (function () {
+                'use strict';
+                var dialog = document.getElementById('psr-wa-dialog');
+                var trigger = document.getElementById('psr-wa-configure');
+                var cancel = document.getElementById('psr-wa-cancel');
+                if (!dialog || !trigger || !cancel || typeof dialog.showModal !== 'function' || typeof dialog.close !== 'function') { return; }
+                var form = dialog.querySelector('form');
+                var field = document.getElementById('psr_webapp_url');
+                dialog.close();
+                trigger.hidden = false;
+                cancel.hidden = false;
+                trigger.addEventListener('click', function () {
+                    if (dialog.open) { return; }
+                    form.reset();
+                    dialog.showModal();
+                    if (field) { field.focus(); }
+                });
+                cancel.addEventListener('click', function () { dialog.close(); });
+                dialog.addEventListener('close', function () { if (!dialog.open) { trigger.focus(); } });
+            }());
+            </script>
             <p class="wa-footnote">L’indirizzo è modificabile soltanto dall’utente ID 1. Non cambiare URL se l’integrazione è già funzionante.</p>
           <?php else: ?>
             <div class="wa-row"><span class="dashicons dashicons-yes" aria-hidden="true"></span>Permesso di accesso attivo</div>
@@ -316,7 +399,7 @@ function dci_webapp_mobile_page() {
           <?php endif; ?>
         </section>
       </div>
-      <p class="wa-note">La verifica dell’identità avviene su WordPress. AppComuni accetta soltanto ticket temporanei, associati all’ente e utilizzabili una sola volta. Non è necessario configurare un PIN.</p>
+      <p class="wa-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>La verifica dell’identità avviene su WordPress. AppComuni accetta soltanto ticket temporanei, associati all’ente e utilizzabili una sola volta. Non è necessario configurare un PIN.</span></p>
     </div>
     <?php
 }
