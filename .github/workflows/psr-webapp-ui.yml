@@ -6,21 +6,39 @@ on:
       - '.github/workflows/psr-webapp-ui.yml'
       - 'inc/admin/tipologie/webapp_accesso.php'
       - 'tests/psr-webapp-ui-smoke.php'
+      - 'inc/webapp-browser-binding.php'
+      - 'tests/psr-webapp-binding-smoke.php'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wp
+          MYSQL_PASSWORD: wp
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[webapp-candidate]') && '8dedeb030f649c6cfe6d7cfca70ee83599330f1c' || github.sha }}
+          ref: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[webapp-candidate]') && '920104c7672b7bf93fb516c26ba832b1b5253362' || github.sha }}
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
+          extensions: mysqli,mbstring,curl,zip,sodium
           coverage: none
       - name: PHP syntax, rendering and permissions
         run: |
@@ -31,3 +49,16 @@ jobs:
         run: |
           python3 -c "import re; from pathlib import Path; s=Path('/tmp/psr-webapp.html').read_text(); scripts=re.findall(r'<script>(.*?)</script>',s,re.S); assert len(scripts)==1; Path('/tmp/psr-webapp.js').write_text(scripts[0])"
           node --check /tmp/psr-webapp.js
+      - name: WordPress and MySQL browser binding integration
+        if: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[webapp-candidate]') }}
+        run: |
+          set -euo pipefail
+          php -l inc/webapp-browser-binding.php
+          php -l tests/psr-webapp-binding-smoke.php
+          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
+          php /tmp/wp-cli.phar core download --path=/tmp/psr-bind-wp --skip-content
+          php /tmp/wp-cli.phar config create --path=/tmp/psr-bind-wp --dbname=wordpress --dbuser=wp --dbpass=wp --dbhost=127.0.0.1:3306
+          php /tmp/wp-cli.phar core install --path=/tmp/psr-bind-wp --url=http://localhost --title=PSR-WebApp-Test --admin_user=ci_admin --admin_password=ci_dummy_password_only --admin_email=ci@example.invalid
+          ln -s "$GITHUB_WORKSPACE" /tmp/psr-bind-wp/wp-content/themes/psr-theme-wordpress
+          php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-bind-wp
+          php /tmp/wp-cli.phar eval-file "$GITHUB_WORKSPACE/tests/psr-webapp-binding-smoke.php" --path=/tmp/psr-bind-wp
