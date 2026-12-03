@@ -7,6 +7,10 @@
  */
 
 function dci_enqueue_dci_assistence_script()  {
+    $psr_civic_css = get_template_directory() . '/assets/css/psr-civic-forms.css';
+    if (is_readable($psr_civic_css)) {
+        wp_enqueue_style('psr-civic-forms', get_template_directory_uri() . '/assets/css/psr-civic-forms.css', array('dci-wp-style'), filemtime($psr_civic_css));
+    }
     wp_enqueue_script( 'dci-utils', get_template_directory_uri() . '/assets/js/utils.js', array(), false, true);
 
     $script_path = get_template_directory() . '/assets/js/assistenza.js';
@@ -27,7 +31,7 @@ add_action( 'wp_enqueue_scripts', 'dci_enqueue_dci_assistence_script' );
 
 get_header();
 ?>
-<main>
+<main class="psr-civic-service psr-civic-assistance">
     <?php
         while ( have_posts() ) :
             the_post();

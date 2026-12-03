@@ -104,3 +104,47 @@
  .psr-civic-service .psr-case-panel{padding:.9rem 1rem}
  .psr-civic-service .psr-case-panel-header h2{font-size:1.2rem}
 }
+
+/* Richiesta assistenza: stesso linguaggio grafico, nessuna modifica al percorso JS. */
+.psr-civic-assistance #assistance-form-steps .cmp-hero{
+  margin:0 0 1.15rem;border:1px solid var(--psr-form-edge);
+  border-inline-start:5px solid var(--psr-form-accent);
+  border-radius:15px;background:#fff;padding:clamp(1.15rem,3vw,2rem);
+  box-shadow:0 6px 24px rgba(30,58,87,.07)
+}
+.psr-civic-assistance .cmp-hero .it-hero-wrapper{min-height:0!important;background:transparent!important}
+.psr-civic-assistance .cmp-hero .it-hero-text-wrapper{padding:0!important}
+.psr-civic-assistance .cmp-hero .hero-title{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.2;letter-spacing:-.02em;margin:0 0 .45rem!important}
+.psr-civic-assistance .cmp-hero .hero-text{max-width:65ch;color:var(--psr-form-text);font-size:1.05rem;line-height:1.6}
+.psr-civic-assistance #assistance-privacy{
+  border:1px solid var(--psr-form-edge);border-radius:16px;background:#fff;
+  padding:clamp(1.15rem,3vw,2rem);box-shadow:0 5px 20px rgba(30,58,87,.055);margin:0 0 .75rem
+}
+.psr-civic-assistance #assistance-privacy>.row>.col-12{padding-bottom:0!important}
+.psr-civic-assistance #assistance-privacy h2{color:var(--psr-form-text);font-size:clamp(1.4rem,2.4vw,1.8rem)}
+.psr-civic-assistance #assistance-privacy .form-check{background:var(--psr-form-subtle);border:1px solid var(--psr-form-edge);border-radius:10px;padding:1rem;margin-bottom:0!important}
+.psr-civic-assistance .report-side-navigation .progress{height:4px!important;min-height:0!important;margin:0!important;overflow:hidden}
+.psr-civic-assistance .report-side-navigation .progress-bar{height:100%!important}
+.psr-civic-assistance .report-side-navigation .accordion-item{border:0!important;box-shadow:none!important}
+.psr-civic-assistance .report-side-navigation .accordion-body{padding:.35rem .65rem}
+.psr-civic-assistance .report-side-navigation .nav-link{padding:.65rem .5rem}
+.psr-civic-assistance .report-side-navigation .nav-link .title-medium{font-size:.95rem;line-height:1.35}
+.psr-civic-assistance .page-step .select-wrapper{margin-top:.7rem}
+.psr-civic-assistance .page-step .select-wrapper label{position:static!important;display:block;font-weight:650;font-size:.95rem;line-height:1.4;margin:0 0 .4rem;padding:0!important;transform:none!important}
+.psr-civic-assistance .page-step .select-wrapper select:disabled{background:#edf1f5;color:#526477;opacity:1;cursor:not-allowed}
+.psr-civic-assistance #description{min-height:132px}
+.psr-civic-assistance #assistance-success .alert{border-radius:12px}
+@media(max-width:991.98px){
+ /* L'indice ripete il nome dell'unica sezione di ogni passaggio: rimane il riepilogo di avanzamento sopra. */
+ .psr-civic-assistance .report-side-navigation{display:none!important}
+ .psr-civic-assistance .report-progress-navigation{padding-bottom:.55rem;margin-bottom:.75rem}
+ .psr-civic-assistance .iscrizioni-header .title-xsmall{margin:.5rem 0 0!important;font-size:.85rem;line-height:1.45}
+ .psr-civic-assistance .report-form-layout .section-wrapper{padding-left:calc(var(--bs-gutter-x,1.5rem)*.5);padding-right:calc(var(--bs-gutter-x,1.5rem)*.5)}
+}
+@media(max-width:767px){
+ .psr-civic-assistance #assistance-form-steps .cmp-hero,.psr-civic-assistance #assistance-privacy{padding:1rem}
+ .psr-civic-assistance .page-step .cmp-card>.card{padding:1.05rem!important}
+ .psr-civic-assistance .page-step .form-wrapper{padding:0!important}
+ .psr-civic-assistance .page-step .select-wrapper{margin-top:.45rem}
+ .psr-civic-assistance .page-step .select-wrapper select{font-size:16px}
+}

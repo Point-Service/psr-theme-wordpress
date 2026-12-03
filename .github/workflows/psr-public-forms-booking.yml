@@ -18,6 +18,7 @@ on:
       - "assets/js/segnalazione.js"
       - "page-templates/segnala-disservizio.php"
       - "page-templates/prenota-appuntamento.php"
+      - "page-templates/assistenza.php"
       - "assets/css/psr-civic-forms.css"
       - "tests/psr-case-*"
   workflow_dispatch:
@@ -50,6 +51,7 @@ jobs:
             php tests/psr-otp-smtp-smoke.php
             php -l page-templates/segnala-disservizio.php
             php -l page-templates/prenota-appuntamento.php
+            php -l page-templates/assistenza.php
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js
             node --check assets/js/segnalazione.js
@@ -110,6 +112,10 @@ jobs:
             template="${spec#*:}"
             php /tmp/wp-cli.phar eval "\$id=wp_insert_post(array('post_type'=>'page','post_status'=>'publish','post_title'=>'PSR CI ${slug}','post_name'=>'psr-ci-${slug}')); if (is_wp_error(\$id) || !\$id) { throw new Exception('Page creation failed'); } update_post_meta(\$id,'_wp_page_template','${template}');" --path=/tmp/psr-wordpress
             curl -fsS --max-time 15 "http://127.0.0.1:8765/?pagename=psr-ci-${slug}" -o "/tmp/psr-${slug}.html"
+            if [ "$slug" = "assistenza" ]; then
+              grep -q 'psr-civic-assistance' "/tmp/psr-${slug}.html"
+              grep -q 'psr-civic-forms.css' "/tmp/psr-${slug}.html"
+            fi
             test -s "/tmp/psr-${slug}.html"
             if grep -qE "critical error|Fatal error|Uncaught Error" "/tmp/psr-${slug}.html"; then
               echo "Page ${slug} has a fatal error"; exit 1
