@@ -16,12 +16,13 @@ const assert=require('node:assert/strict');
         const url='http://127.0.0.1:8765/?pagename=psr-ci-'+spec.slug;
         await page.goto(url,{waitUntil:'domcontentloaded',timeout:45000});
         const styled=await page.locator('main.psr-service-'+spec.kind).count()>0;
-        if(!styled){assert.equal(spec.kind,'booking');continue;}
+        assert.ok(styled,'style scope missing '+spec.kind);
         await page.waitForFunction(()=>getComputedStyle(document.querySelector('main.psr-service-form')).getPropertyValue('--psr-form-radius').trim()==='14px');
         const next=page.locator('.section-wrapper .btn-next-step');
         await next.waitFor({state:'visible'});
         assert.equal(await next.isDisabled(),true);
-        await page.locator(spec.privacy).check({force:true});
+        await page.locator('label[for="'+spec.privacy.slice(1)+'"]').click();
+        assert.equal(await page.locator(spec.privacy).isChecked(),true);
         await page.waitForFunction(()=>!document.querySelector('.section-wrapper .btn-next-step').disabled);
         await next.click();
         await page.locator('.section-wrapper [data-steps="2"].active').waitFor({state:'visible'});

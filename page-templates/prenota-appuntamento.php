@@ -23,6 +23,10 @@ if (!empty($prenota_appuntamento)) {
 
 
 function dci_enqueue_dci_booking_script()  {
+    $psr_form_style = get_template_directory() . '/assets/css/psr-service-forms.css';
+    if (is_readable($psr_form_style)) {
+        wp_enqueue_style('psr-service-forms', get_template_directory_uri() . '/assets/css/psr-service-forms.css', array(), filemtime($psr_form_style));
+    }
     $booking_script_path = get_template_directory() . '/assets/js/booking.js';
     $booking_script_version = file_exists($booking_script_path) ? filemtime($booking_script_path) : null;
     wp_enqueue_script( 'dci-booking', get_template_directory_uri() . '/assets/js/booking.js', array(), $booking_script_version, true);
@@ -34,7 +38,7 @@ add_action( 'wp_enqueue_scripts', 'dci_enqueue_dci_booking_script' );
 get_header();
 
 ?>
-	<main>
+	<main class="psr-service-form psr-service-booking">
 		<?php
 		while ( have_posts() ) :
 			the_post();
