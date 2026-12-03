@@ -212,31 +212,53 @@
       if(generation===sessionGeneration)setVerified('');return verified;
     });
   }
-  var type=el('report-type'), assistanceGpsAnchor=assistance?el('psr-assistance-gps'):null;
+  var type=el('report-type'), place=el('luogo-disservizio'), assistanceGpsAnchor=assistance?el('psr-assistance-gps'):null;
+  var manualLat=null,manualLng=null,manualBox=null;
   var gpsBox=null,gpsStatus=null,gpsGet=null,gpsRemove=null,gpsSummary=null;
   var mobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
-  function gpsAllowed(){return !!(cfg.gps&&!booking&&(assistance?assistanceGpsAnchor:(type&&Array.isArray(cfg.gpsTypes)&&cfg.gpsTypes.indexOf(type.value)!==-1)));}
+  function gpsAllowed(){return !!(cfg.gps&&!booking&&(assistance?assistanceGpsAnchor:((place&&place.value==='altro')||(type&&Array.isArray(cfg.gpsTypes)&&cfg.gpsTypes.indexOf(type.value)!==-1))));}
+  function coordLabel(){return coords.source==='manual'?'Coordinate inserite manualmente: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6):'Posizione GPS inclusa: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6)+' · precisione circa '+Math.round(coords.accuracy)+' m';}
   function updateGps(){
     if(!gpsBox)return;gpsBox.hidden=!gpsAllowed();gpsRemove.hidden=!coords;
     if(gpsSummary){
       gpsSummary.hidden=!coords;
-      gpsSummary.textContent=coords?'Posizione GPS inclusa: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6)+' · precisione circa '+Math.round(coords.accuracy)+' m':'';
+      gpsSummary.textContent=coords?coordLabel():'';
     }
   }
   function removeGps(){
-    gpsGeneration++;coords=null;if(gpsStatus)gpsStatus.textContent='';if(gpsGet)gpsGet.disabled=false;updateGps();
+    gpsGeneration++;coords=null;if(gpsStatus)gpsStatus.textContent='';if(gpsGet)gpsGet.disabled=false;if(manualLat)manualLat.value='';if(manualLng)manualLng.value='';updateGps();
   }
-  if(mobile&&window.isSecureContext&&navigator.geolocation&&!booking&&(type||assistanceGpsAnchor)&&cfg.gps){
+  if(!booking&&(type||assistanceGpsAnchor)&&cfg.gps){
     gpsBox=node('div','psr-case-auth mb-4');gpsBox.appendChild(node('h3','psr-case-small-title',assistance?'Posizione utile alla richiesta (facoltativa)':'Posizione del disservizio (facoltativa)'));
     gpsBox.appendChild(node('p','small mb-2','Se è utile e ti trovi nel luogo del problema, puoi autorizzare il rilevamento della posizione. Le coordinate vengono acquisite una sola volta, inviate con la pratica e consultate dagli operatori autorizzati, anche tramite un servizio di mappe esterno. Puoi proseguire senza GPS.'));
     gpsStatus=node('p','small mb-2');gpsStatus.setAttribute('role','status');
     gpsGet=button('Usa la mia posizione','btn-outline-primary');gpsRemove=button('Rimuovi posizione','btn-link');
-    gpsBox.appendChild(gpsStatus);gpsBox.appendChild(gpsGet);gpsBox.appendChild(gpsRemove);
+    gpsBox.appendChild(gpsStatus);
+    if(mobile&&window.isSecureContext&&navigator.geolocation)gpsBox.appendChild(gpsGet);
+    manualBox=node('div','psr-coordinate-fields mt-3');
+    manualBox.appendChild(node('p','small mb-2','In alternativa, inserisci latitudine e longitudine (ad esempio da una mappa).'));
+    function coordinateField(id,label,placeholder){
+      var wrap=node('div','mb-2'),lab=node('label','small d-block',label),input=node('input','form-control');
+      lab.htmlFor=id;input.id=id;input.type='text';input.inputMode='decimal';input.maxLength=24;input.placeholder=placeholder;input.autocomplete='off';
+      wrap.appendChild(lab);wrap.appendChild(input);manualBox.appendChild(wrap);return input;
+    }
+    manualLat=coordinateField('psr-manual-lat','Latitudine','37.123456');
+    manualLng=coordinateField('psr-manual-lng','Longitudine','15.123456');
+    var apply=button('Aggiungi coordinate','btn-outline-primary');
+    manualBox.appendChild(apply);gpsBox.appendChild(manualBox);gpsBox.appendChild(gpsRemove);
+    function parseCoordinate(raw,limit){var v=raw.trim().replace(',','.');if(!/^[+-]?\d+(?:\.\d+)?$/.test(v))return null;var n=Number(v);return Number.isFinite(n)&&Math.abs(n)<=limit?n:null;}
+    [manualLat,manualLng].forEach(function(input){input.addEventListener('input',function(){gpsGeneration++;coords=null;gpsGet.disabled=false;gpsStatus.textContent='Premi Aggiungi coordinate per includerle nella pratica.';updateGps();});});
+    apply.addEventListener('click',function(){
+      if(!gpsAllowed())return;
+      var lat=parseCoordinate(manualLat.value,90),lng=parseCoordinate(manualLng.value,180);
+      if(lat===null||lng===null){gpsStatus.textContent='Inserisci coordinate valide: latitudine da -90 a 90, longitudine da -180 a 180.';return;}
+      gpsGeneration++;gpsGet.disabled=false;coords={lat:lat,lng:lng,source:'manual'};gpsStatus.textContent=coordLabel();updateGps();
+    });
     if(assistanceGpsAnchor){assistanceGpsAnchor.appendChild(gpsBox);}else{type.parentNode.parentNode.insertBefore(gpsBox,type.parentNode.nextSibling);}
     gpsSummary=node('p','psr-case-gps-summary small mb-2');
     var review=el(assistance?'review-description':'review-location-details');if(review)review.parentNode.appendChild(gpsSummary);
     gpsGet.addEventListener('click',function(){
-      if(!gpsAllowed())return;var g=++gpsGeneration;coords=null;gpsGet.disabled=true;gpsStatus.textContent='Rilevamento della posizione…';updateGps();
+      if(!gpsAllowed()||!navigator.geolocation)return;var g=++gpsGeneration;coords=null;manualLat.value='';manualLng.value='';gpsGet.disabled=true;gpsStatus.textContent='Rilevamento della posizione…';updateGps();
       navigator.geolocation.getCurrentPosition(function(pos){
         if(g!==gpsGeneration||!gpsAllowed())return;gpsGet.disabled=false;
         var c=pos.coords;
@@ -250,7 +272,7 @@
     });
     gpsRemove.addEventListener('click',removeGps);
     if(type)type.addEventListener('change',removeGps);
-    var place=el('luogo-disservizio');if(place)place.addEventListener('change',removeGps);
+    if(place)place.addEventListener('change',removeGps);
     if(assistance){['category','service'].forEach(function(id){var field=el(id);if(field)field.addEventListener('change',removeGps);});}
     updateGps();
   }
@@ -260,7 +282,9 @@
     appendGPS:function(body){
       if(coords&&gpsAllowed()){
         body.append('psr_gps_consent','1');
-        body.append('psr_gps_lat',coords.lat.toFixed(6));body.append('psr_gps_lng',coords.lng.toFixed(6));body.append('psr_gps_accuracy',String(Math.round(coords.accuracy)));
+        body.append('psr_gps_lat',coords.lat.toFixed(6));body.append('psr_gps_lng',coords.lng.toFixed(6));
+        if(coords.source==='manual')body.append('psr_gps_source','manual');
+        else body.append('psr_gps_accuracy',String(Math.round(coords.accuracy)));
       }
     },
     checkSession:checkSession,

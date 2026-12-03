@@ -152,7 +152,6 @@ $luoghi = get_posts(array(
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-pdf-button">Allega PDF</button>
                             <?php endif; ?>
                         </div>
-                        <input type="file" id="report-camera" accept="image/*" capture="environment" hidden>
                         <input type="file" id="report-gallery" accept="image/*" multiple hidden>
                         <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
                         <input type="file" id="report-pdf" accept=".pdf,application/pdf" hidden>

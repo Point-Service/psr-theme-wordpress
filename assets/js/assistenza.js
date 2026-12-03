@@ -454,14 +454,20 @@
     });
   }
 
-  var camera = getEl('report-camera');
   var gallery = getEl('report-gallery');
   var cameraButton = getEl('report-camera-button');
   var galleryButton = getEl('report-gallery-button');
-  if (camera && cameraButton) {
-    cameraButton.hidden = !(('ontouchstart' in window) || navigator.maxTouchPoints > 0);
-    cameraButton.addEventListener('click', function () { if (!photoBusy && !submitting) camera.click(); });
-    camera.addEventListener('change', pickPhotos);
+  if (cameraButton) {
+    cameraButton.hidden = !(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches));
+    cameraButton.addEventListener('click', function () {
+      if (photoBusy || submitting || photos.length>=3) return;
+      if (typeof window.psrCapturePhoto!=='function') { renderPhotos('Fotocamera non disponibile. Ricarica la pagina.'); return; }
+      photoBusy=true; renderPhotos('Apertura fotocamera…');
+      window.psrCapturePhoto().then(function(blob){
+        photoBusy=false;
+        if(blob)pickPhotos({target:{files:[blob],value:''}});else renderPhotos();
+      }).catch(function(error){photoBusy=false;renderPhotos(error.message||'Fotocamera non disponibile.');});
+    });
   }
   if (gallery && galleryButton) {
     galleryButton.addEventListener('click', function () { if (!photoBusy && !submitting) gallery.click(); });

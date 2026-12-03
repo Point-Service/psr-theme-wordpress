@@ -21,7 +21,7 @@ function psr_public_guard_limits() {
             'action'=>80, 'title'=>300, 'nome'=>160, 'cognome'=>160,
             'email'=>254, 'telefono'=>60, 'categoria_servizio'=>32,
             'servizio'=>500, 'dettagli'=>6000, 'privacyChecked'=>8,
-            'psr_gps_consent'=>1, 'psr_gps_lat'=>30, 'psr_gps_lng'=>30, 'psr_gps_accuracy'=>30,
+            'psr_gps_consent'=>1, 'psr_gps_lat'=>30, 'psr_gps_lng'=>30, 'psr_gps_accuracy'=>30, 'psr_gps_source'=>8,
         )),
         'save_appuntamento' => array('max' => 25, 'fields' => array(
             'action'=>80, 'name'=>160, 'surname'=>160, 'email'=>254,
@@ -33,7 +33,7 @@ function psr_public_guard_limits() {
             'cognome'=>160, 'email'=>254, 'telefono'=>60, 'luogo_id'=>80,
             'luogo'=>500, 'riferimento_luogo'=>500, 'tipologia'=>500,
             'motivo'=>600, 'dettagli'=>8000, 'privacy'=>8,
-            'psr_gps_consent'=>1, 'psr_gps_lat'=>30, 'psr_gps_lng'=>30, 'psr_gps_accuracy'=>30,
+            'psr_gps_consent'=>1, 'psr_gps_lat'=>30, 'psr_gps_lng'=>30, 'psr_gps_accuracy'=>30, 'psr_gps_source'=>8,
         )),
     );
 }

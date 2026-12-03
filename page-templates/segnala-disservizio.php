@@ -13,11 +13,17 @@ function dci_enqueue_segnalazione_disservizio_script()  {
     if (is_readable($psr_civic_css)) {
         wp_enqueue_style('psr-civic-forms', get_template_directory_uri() . '/assets/css/psr-civic-forms.css', array('dci-wp-style'), filemtime($psr_civic_css));
     }
+    $camera_script = get_template_directory() . '/assets/js/psr-camera.js';
+    $camera_deps = array();
+    if (is_readable($camera_script)) {
+        wp_enqueue_script('psr-camera', get_template_directory_uri() . '/assets/js/psr-camera.js', array(), filemtime($camera_script), true);
+        $camera_deps[] = 'psr-camera';
+    }
     $script_path = get_template_directory() . '/assets/js/segnalazione.js';
     wp_enqueue_script(
         'dci-segnalazione',
         get_template_directory_uri() . '/assets/js/segnalazione.js',
-        array(),
+        $camera_deps,
         file_exists($script_path) ? filemtime($script_path) : null,
         true
     );

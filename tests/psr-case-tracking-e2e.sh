@@ -11,6 +11,8 @@ grep -q 'psr-case-tracking.js' /tmp/case-active-page.html
 grep -q 'psr-case-tracking.css' /tmp/case-active-page.html
 echo 'PASS: active report page renders tracking UI and responsive assets'
 grep -q 'psr-civic-forms.css' /tmp/case-active-page.html
+grep -q 'psr-camera.js' /tmp/case-active-page.html
+grep -q 'id="report-camera-button"' /tmp/case-active-page.html
 curl -fsS --max-time 15 'http://127.0.0.1:8765/?pagename=psr-ci-prenotazione' -o /tmp/case-booking-page.html
 grep -q 'psr-civic-forms.css' /tmp/case-booking-page.html
 grep -q 'psr-civic-booking' /tmp/case-booking-page.html
@@ -186,11 +188,12 @@ grep -q 'Le mie richieste di assistenza' /tmp/case-assistance-page.html
 grep -q 'psr-case-tracking.js' /tmp/case-assistance-page.html
 grep -q 'id="report-photo-section"' /tmp/case-assistance-page.html
 grep -q 'id="psr-assistance-gps"' /tmp/case-assistance-page.html
+grep -q 'psr-camera.js' /tmp/case-assistance-page.html
 category=$("${wp[@]}" eval '$t=wp_insert_term("Categoria CI assistenza","categorie_servizio"); if(is_wp_error($t)){throw new Exception($t->get_error_message());} echo $t["term_id"];')
 assist=(--data-urlencode 'action=save_richiesta_assistenza' --data-urlencode 'nome=Giulia' --data-urlencode 'cognome=Rossi' --data-urlencode "email=$email" --data-urlencode "categoria_servizio=$category" --data-urlencode 'servizio=Assistenza CI' --data-urlencode 'dettagli=Richiesta assistenza CI' --data-urlencode 'privacyChecked=1')
 status=$(curl -sS -o /tmp/assist-denied.json -w '%{http_code}' "${common[@]}" "${assist[@]}")
 test "$status" = 403
-status=$(curl -sS -o /tmp/assist-submitted.json -w '%{http_code}' -X POST "$url" --cookie "$session" -F "nonce=$nonce" -F 'action=save_richiesta_assistenza' -F 'nome=Giulia' -F 'cognome=Rossi' -F "email=$email" -F "categoria_servizio=$category" -F 'servizio=Assistenza CI' -F 'dettagli=Richiesta assistenza CI' -F 'privacyChecked=1' -F 'psr_gps_consent=1' -F 'psr_gps_lat=37.2' -F 'psr_gps_lng=15.3' -F 'psr_gps_accuracy=20' -F 'report_photo_count=2' -F 'report_photo_0=@/tmp/psr-ci-case.jpg;type=image/jpeg' -F 'report_photo_1=@/tmp/psr-ci-citizen.pdf;type=application/pdf')
+status=$(curl -sS -o /tmp/assist-submitted.json -w '%{http_code}' -X POST "$url" --cookie "$session" -F "nonce=$nonce" -F 'action=save_richiesta_assistenza' -F 'nome=Giulia' -F 'cognome=Rossi' -F "email=$email" -F "categoria_servizio=$category" -F 'servizio=Assistenza CI' -F 'dettagli=Richiesta assistenza CI' -F 'privacyChecked=1' -F 'psr_gps_consent=1' -F 'psr_gps_lat=37.2' -F 'psr_gps_lng=15.3' -F 'psr_gps_source=manual' -F 'report_photo_count=2' -F 'report_photo_0=@/tmp/psr-ci-case.jpg;type=image/jpeg' -F 'report_photo_1=@/tmp/psr-ci-citizen.pdf;type=application/pdf')
 test "$status" = 200
 python3 - <<'PY'
 import json, os
@@ -199,7 +202,7 @@ assert d['success'] and d['receipt_sent'] and d['title'].startswith('ASS-')
 open('/tmp/assist-id','w').write(str(d['richiesta_assistenza']['id']))
 r=json.load(open('/tmp/psr-ci-receipt.json'))
 assert 'Richiesta assistenza CI' in r['message'] and 'Consulta le mie richieste' in r['message']
-assert '37.2' in r['message'] and '15.3' in r['message']
+assert '37.2' in r['message'] and '15.3' in r['message'] and 'coordinate inserite manualmente' in r['message']
 assert len(r['copies'])==2 and all(not os.path.exists(f['path']) for f in r['copies'])
 PY
 assist_id=$(cat /tmp/assist-id)

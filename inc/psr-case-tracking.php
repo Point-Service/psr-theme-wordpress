@@ -229,15 +229,19 @@ function psr_case_gps_types() {
     return array('Danneggiamento luogo pubblico','Illuminazione pubblica non funzionante','Buche o dissesto stradale','Segnaletica stradale danneggiata o mancante','Semaforo non funzionante','Rifiuti abbandonati o mancata raccolta','Verde pubblico e alberature','Arredo urbano danneggiato','Barriere architettoniche o problemi di accessibilità','Perdita d’acqua o problema alla rete idrica','Fognatura o caditoia ostruita','Animali vaganti o problematiche igienico-sanitarie');
 }
 function psr_case_coordinates($params,$type) {
-    if (!psr_case_options()['gps'] || ($type!=='richiesta_assistenza' && !in_array($type,psr_case_gps_types(),true)) || ($params['psr_gps_consent']??'')!=='1') { return null; }
+    if (!psr_case_options()['gps'] || ($type!=='richiesta_assistenza' && ($params['luogo_id']??'')!=='altro' && !in_array($type,psr_case_gps_types(),true)) || ($params['psr_gps_consent']??'')!=='1') { return null; }
+    $source=$params['psr_gps_source']??'gps';
+    if (!in_array($source,array('gps','manual'),true)) { return null; }
     $v=array();
-    foreach (array('lat'=>90,'lng'=>180,'accuracy'=>100000) as $k=>$max) {
+    $limits=$source==='manual'?array('lat'=>90,'lng'=>180):array('lat'=>90,'lng'=>180,'accuracy'=>100000);
+    foreach ($limits as $k=>$max) {
         $raw=$params['psr_gps_'.$k]??null;
         if (!is_string($raw) || strlen($raw)>30 || !is_numeric($raw)) { return null; }
         $n=(float)$raw;
         if (!is_finite($n) || abs($n)>$max || ($k==='accuracy' && $n<0)) { return null; }
         $v[$k]=round($n,$k==='accuracy'?0:6);
     }
+    if ($source==='manual') { $v['source']='manual'; $v['accuracy']=null; }
     return $v;
 }
 function psr_case_submission_context($email,$params,$type) {
@@ -264,7 +268,7 @@ function psr_case_receipt($context,$ticket,$params=array(),$photos=array()) {
     if (!is_array($context) || !$context['verified'] || !psr_case_options()['receipt']) { return null; }
     if (function_exists('psr_case_mail_copy_receipt')) {
         if (!empty($context['gps']) && is_array($context['gps'])) {
-            $params['gps']=$context['gps']['lat'].', '.$context['gps']['lng'].' (precisione circa '.$context['gps']['accuracy'].' m)';
+            $params['gps']=$context['gps']['lat'].', '.$context['gps']['lng'].(($context['gps']['source']??'')==='manual'?' (coordinate inserite manualmente)':' (precisione circa '.$context['gps']['accuracy'].' m)');
         }
         return psr_case_mail_copy_receipt($context['email'],$ticket,$params,$photos);
     }

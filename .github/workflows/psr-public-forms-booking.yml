@@ -9,6 +9,7 @@ on:
       - "qa/psr-civic-forms-receipt"
       - "qa/psr-civic-desktop-20261203"
       - "qa/psr-case-gps-20261203"
+      - "qa/psr-camera-coordinates-20261203"
       - "qa/psr-case-mail-20261203"
     paths:
       - "inc/psr-public-request-guard.php"
@@ -20,6 +21,9 @@ on:
       - "assets/js/psr-case-tracking.js"
       - "assets/js/segnalazione.js"
       - "assets/js/assistenza.js"
+      - "assets/js/psr-camera.js"
+      - "assets/css/psr-case-tracking.css"
+      - "template-parts/segnalazione/content.php"
       - "inc/psr-report-photos.php"
       - "page-templates/segnala-disservizio.php"
       - "page-templates/prenota-appuntamento.php"
@@ -71,6 +75,8 @@ jobs:
             node --check assets/js/psr-case-tracking.js
             node --check assets/js/segnalazione.js
             node --check assets/js/assistenza.js
+            node --check assets/js/psr-camera.js
+            php -l template-parts/segnalazione/content.php
             php -l inc/psr-report-photos.php
           fi
 

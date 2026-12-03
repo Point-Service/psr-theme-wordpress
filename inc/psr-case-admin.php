@@ -11,7 +11,9 @@ function psr_case_admin_gps($id) {
     if (!psr_case_admin_allowed($id)) { return null; }
     $gps=json_decode(psr_case_meta($id,'_psr_case_gps'),true);
     if (!is_array($gps)) { return null; }
-    foreach (array('lat'=>90,'lng'=>180,'accuracy'=>100000) as $key=>$limit) {
+    $manual=($gps['source']??'')==='manual';
+    if ($manual && (!array_key_exists('accuracy',$gps) || $gps['accuracy']!==null)) { return null; }
+    foreach ($manual?array('lat'=>90,'lng'=>180):array('lat'=>90,'lng'=>180,'accuracy'=>100000) as $key=>$limit) {
         $n=$gps[$key]??null;
         if ((!is_int($n) && !is_float($n)) || !is_finite((float)$n) || abs($n)>$limit || ($key==='accuracy' && $n<0)) { return null; }
     }
@@ -21,7 +23,7 @@ function psr_case_admin_gps($id) {
 function psr_case_admin_gps_html($id) {
     $gps=psr_case_admin_gps($id);
     if (!$gps) { return ''; }
-    return '<div style="border:1px solid #dcdcde;border-radius:8px;padding:12px;margin:12px 0"><p style="margin-top:0"><strong>Posizione indicata dal cittadino</strong><br>'.esc_html(number_format($gps['lat'],6,'.','').', '.number_format($gps['lng'],6,'.','')).'<br>Precisione stimata: '.esc_html((string)round($gps['accuracy'])).' m. Posizione non certificata.</p><a class="button button-secondary" href="'.esc_url($gps['url']).'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Apri in Google Maps</a><p class="description" style="margin-bottom:0">Aprendo la mappa, le sole coordinate vengono trasmesse a Google.</p></div>';
+    return '<div style="border:1px solid #dcdcde;border-radius:8px;padding:12px;margin:12px 0"><p style="margin-top:0"><strong>Posizione indicata dal cittadino</strong><br>'.esc_html(number_format($gps['lat'],6,'.','').', '.number_format($gps['lng'],6,'.','')).'<br>'.(($gps['source']??'')==='manual'?'Coordinate inserite manualmente. Precisione non disponibile.':'Precisione stimata: '.esc_html((string)round($gps['accuracy'])).' m.').' Posizione non certificata.</p><a class="button button-secondary" href="'.esc_url($gps['url']).'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Apri in Google Maps</a><p class="description" style="margin-bottom:0">Aprendo la mappa, le sole coordinate vengono trasmesse a Google.</p></div>';
 }
 function psr_case_admin_url($id) {
     return add_query_arg(array('post_type'=>psr_case_type($id)?:'segnala_disservizio','page'=>'psr-case-manage','report_id'=>(int)$id),admin_url('edit.php'));

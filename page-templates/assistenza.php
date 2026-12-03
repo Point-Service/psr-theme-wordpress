@@ -13,11 +13,17 @@ function dci_enqueue_dci_assistence_script()  {
     }
     wp_enqueue_script( 'dci-utils', get_template_directory_uri() . '/assets/js/utils.js', array(), false, true);
 
+    $camera_script = get_template_directory() . '/assets/js/psr-camera.js';
+    $camera_deps = array();
+    if (is_readable($camera_script)) {
+        wp_enqueue_script('psr-camera', get_template_directory_uri() . '/assets/js/psr-camera.js', array(), filemtime($camera_script), true);
+        $camera_deps[] = 'psr-camera';
+    }
     $script_path = get_template_directory() . '/assets/js/assistenza.js';
     wp_enqueue_script(
         'dci-assistenza',
         get_template_directory_uri() . '/assets/js/assistenza.js',
-        array(),
+        $camera_deps,
         file_exists($script_path) ? filemtime($script_path) : null,
         true
     );
@@ -321,7 +327,6 @@ get_header();
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-pdf-button">Allega PDF</button>
                             <?php endif; ?>
                         </div>
-                        <input type="file" id="report-camera" accept="image/*" capture="environment" hidden>
                         <input type="file" id="report-gallery" accept="image/*" multiple hidden>
                         <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
                         <input type="file" id="report-pdf" accept=".pdf,application/pdf" hidden>
