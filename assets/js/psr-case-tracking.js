@@ -212,7 +212,7 @@
       if(generation===sessionGeneration)setVerified('');return verified;
     });
   }
-  var type=el('report-type'), place=el('luogo-disservizio'), assistanceGpsAnchor=assistance?el('psr-assistance-gps'):null;
+  var type=el('report-type'), place=el('luogo-disservizio'), reportGpsAnchor=el('psr-report-gps'), assistanceGpsAnchor=assistance?el('psr-assistance-gps'):null;
   var manualLat=null,manualLng=null,manualBox=null;
   var gpsBox=null,gpsStatus=null,gpsGet=null,gpsRemove=null,gpsSummary=null;
   var mobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
@@ -254,7 +254,7 @@
       if(lat===null||lng===null){gpsStatus.textContent='Inserisci coordinate valide: latitudine da -90 a 90, longitudine da -180 a 180.';return;}
       gpsGeneration++;gpsGet.disabled=false;coords={lat:lat,lng:lng,source:'manual'};gpsStatus.textContent=coordLabel();updateGps();
     });
-    if(assistanceGpsAnchor){assistanceGpsAnchor.appendChild(gpsBox);}else{type.parentNode.parentNode.insertBefore(gpsBox,type.parentNode.nextSibling);}
+    if(assistanceGpsAnchor){assistanceGpsAnchor.appendChild(gpsBox);}else if(reportGpsAnchor){reportGpsAnchor.appendChild(gpsBox);}else if(place){place.parentNode.parentNode.appendChild(gpsBox);}
     gpsSummary=node('p','psr-case-gps-summary small mb-2');
     var review=el(assistance?'review-description':'review-location-details');if(review)review.parentNode.appendChild(gpsSummary);
     gpsGet.addEventListener('click',function(){
@@ -271,7 +271,8 @@
       },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
     });
     gpsRemove.addEventListener('click',removeGps);
-    if(type)type.addEventListener('change',removeGps);
+    // Il luogo resta lo stesso quando si sceglie la tipologia dopo aver indicato le coordinate.
+    if(type)type.addEventListener('change',function(){if(!gpsAllowed())removeGps();else updateGps();});
     if(place)place.addEventListener('change',removeGps);
     if(assistance){['category','service'].forEach(function(id){var field=el(id);if(field)field.addEventListener('change',removeGps);});}
     updateGps();

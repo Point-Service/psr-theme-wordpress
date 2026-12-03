@@ -13,6 +13,11 @@ echo 'PASS: active report page renders tracking UI and responsive assets'
 grep -q 'psr-civic-forms.css' /tmp/case-active-page.html
 grep -q 'psr-camera.js' /tmp/case-active-page.html
 grep -q 'id="report-camera-button"' /tmp/case-active-page.html
+python3 - <<'PY'
+from pathlib import Path
+s=Path('/tmp/case-active-page.html').read_text()
+assert s.index('id="luogo-disservizio"') < s.index('id="psr-report-gps"') < s.index('id="report-type"')
+PY
 curl -fsS --max-time 15 'http://127.0.0.1:8765/?pagename=psr-ci-prenotazione' -o /tmp/case-booking-page.html
 grep -q 'psr-civic-forms.css' /tmp/case-booking-page.html
 grep -q 'psr-civic-booking' /tmp/case-booking-page.html

@@ -545,3 +545,5 @@
 .psr-camera-video{display:block;width:100%;max-height:58vh;object-fit:contain;background:#17212b;border-radius:8px;aspect-ratio:4/3}
 .psr-camera-controls{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.85rem}
 .psr-camera-controls .btn{flex:1;min-height:44px}
+
+.psr-camera-dialog [hidden]{display:none!important}.psr-camera-status{overflow-wrap:anywhere}#psr-report-gps:not(:empty){margin-top:1rem}#psr-report-gps .psr-case-auth{margin-bottom:0!important}

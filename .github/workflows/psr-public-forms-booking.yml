@@ -76,6 +76,7 @@ jobs:
             node --check assets/js/segnalazione.js
             node --check assets/js/assistenza.js
             node --check assets/js/psr-camera.js
+            node tests/psr-case-camera-smoke.js
             php -l template-parts/segnalazione/content.php
             php -l inc/psr-report-photos.php
           fi

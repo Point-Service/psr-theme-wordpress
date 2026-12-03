@@ -85,6 +85,7 @@ $luoghi = get_posts(array(
                         <input type="text" class="form-control" id="location-details" name="location-details" maxlength="160">
                         <span class="form-text cmp-input__text">Facoltativo. Può aiutare a individuare con precisione il problema.</span>
                     </div>
+                    <div id="psr-report-gps"></div>
                 </div>
             </div>
         </div>
