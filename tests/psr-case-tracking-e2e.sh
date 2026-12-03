@@ -63,7 +63,7 @@ PY
 id=$(cat /tmp/case-id)
 "${wp[@]}" eval "\$gps=json_decode(psr_case_meta($id,'_psr_case_gps'),true); if(!is_array(\$gps)||\$gps['lat']!=37.1||\$gps['lng']!=15.1) {throw new Exception('GPS not saved');}"
 # Actual admin workflow handler, through WP-CLI with an authorized admin and valid nonce.
-"${wp[@]}" eval "wp_set_current_user(1); \$_SERVER['REQUEST_METHOD']='POST'; \$_POST=array('report_id'=>'$id','state'=>'working','priority'=>'normal','office'=>'0','event_id'=>bin2hex(random_bytes(16)),'public_message'=>'Aggiornamento CI per cittadino','internal_note'=>'NOTA_INTERNA_CI_NON_PUBBLICA','notify'=>'1','_wpnonce'=>wp_create_nonce('psr_case_save_'.$id)); \$_REQUEST=\$_POST; psr_case_save_admin();"
+"${wp[@]}" eval "wp_set_current_user(1); \$_SERVER['REQUEST_METHOD']='POST'; \$_POST=array('report_id'=>'$id','state'=>'working','priority'=>'normal','office'=>'0','event_id'=>bin2hex(random_bytes(16)),'public_message'=>'Aggiornamento CI per cittadino','internal_note'=>'NOTA_INTERNA_CI_NON_PUBBLICA','notify'=>'1','_wpnonce'=>wp_create_nonce('psr_case_save_$id')); \$_REQUEST=\$_POST; psr_case_save_admin();"
 status=$(curl -sS -o /tmp/case-list-updated.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')
 test "$status" = 200
 python3 - <<'PY'
