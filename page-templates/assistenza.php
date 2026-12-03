@@ -316,10 +316,8 @@ get_header();
                         <p class="text-paragraph-small mb-3">Puoi allegare fino a 3 file, scattando foto direttamente o scegliendole dalla galleria. <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>È consentito anche un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <div class="psr-native-camera" id="report-camera-box" hidden>
-                                <label for="report-camera" class="btn btn-primary btn-sm psr-camera-trigger">
-                                    <span id="report-camera-label">Scatta foto</span>
-                                    <input type="file" accept="image/*" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" />
-                                </label>
+                                <button type="button" class="btn btn-primary btn-sm psr-camera-trigger" id="report-camera-button"><span id="report-camera-label">Scatta foto</span></button>
+                                <input type="file" accept="image/jpeg" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" hidden />
                             </div>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-gallery-button">Scegli immagini</button>
                             <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>

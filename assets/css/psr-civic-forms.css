@@ -548,11 +548,7 @@
 
 .psr-camera-dialog [hidden]{display:none!important}.psr-camera-status{overflow-wrap:anywhere}#psr-report-gps:not(:empty){margin-top:1rem}#psr-report-gps .psr-case-auth{margin-bottom:0!important}
 
-/* Il tocco raggiunge direttamente il campo nativo sovrapposto, senza click JavaScript. */
-.psr-civic-service .psr-native-camera[hidden]{display:none!important}
+/* Scatto singolo JPEG: pulsante esplicito, attivazione sincrona del campo nativo. */
+.psr-civic-service .psr-native-camera[hidden],.psr-civic-service .psr-native-camera input[hidden]{display:none!important}
 .psr-civic-service .psr-native-camera{display:inline-flex;max-width:100%}
-.psr-civic-service .psr-camera-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin:0;min-height:44px;cursor:pointer}
-.psr-civic-service .psr-camera-trigger input[type=file]{display:block!important;position:absolute!important;inset:0!important;z-index:2!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer;clip:auto!important;clip-path:none!important;transform:none!important}
-.psr-civic-service .psr-camera-trigger:focus-within{outline:2px solid currentColor;outline-offset:3px}
-.psr-civic-service .psr-camera-trigger:has(input:disabled){opacity:.55;cursor:not-allowed}
-.psr-civic-service .psr-camera-trigger input:disabled{cursor:not-allowed}
+.psr-civic-service .psr-camera-trigger{display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:44px}

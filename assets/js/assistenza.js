@@ -19,6 +19,7 @@
     var status = getEl('report-photo-status');
     var previews = getEl('report-photo-previews');
     var camera = getEl('report-camera');
+    var cameraButton = getEl('report-camera-button');
     var gallery = getEl('report-gallery-button');
     var pdfButton = getEl('report-pdf-button');
     if (!previews || !status) return;
@@ -58,6 +59,7 @@
     });
     status.textContent = message || (photos.length ? photos.length + '/3 allegati pronti per l’invio.' : 'Nessun allegato selezionato.');
     if (camera) camera.disabled = photoBusy || submitting || photos.length >= 3;
+    if (cameraButton) cameraButton.disabled = photoBusy || submitting || photos.length >= 3;
     if (gallery) gallery.disabled = photoBusy || submitting || photos.length >= 3;
     if (pdfButton) pdfButton.disabled = photoBusy || submitting || photos.length >= 3 || photos.some(function (b) { return b.type === 'application/pdf'; });
     updateNextState();
@@ -457,10 +459,16 @@
   var gallery = getEl('report-gallery');
   var camera = getEl('report-camera');
   var cameraBox = getEl('report-camera-box');
+  var cameraButton = getEl('report-camera-button');
   var galleryButton = getEl('report-gallery-button');
   if (camera && cameraBox) {
     cameraBox.hidden = !(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches));
     camera.addEventListener('change', pickPhotos);
+    if (cameraButton) cameraButton.addEventListener('click', function () {
+      if (camera.disabled || photoBusy || submitting || photos.length >= 3) return;
+      camera.value = '';
+      camera.click();
+    });
   }
   if (gallery && galleryButton) {
     galleryButton.addEventListener('click', function () { if (!photoBusy && !submitting) gallery.click(); });

@@ -13,7 +13,7 @@ echo 'PASS: active report page renders tracking UI and responsive assets'
 grep -q 'psr-civic-forms.css' /tmp/case-active-page.html
 grep -q 'id="report-camera-box"' /tmp/case-active-page.html
 grep -Fq 'id="report-camera-label">Scatta foto</span>' /tmp/case-active-page.html
-grep -Fq 'accept="image/*" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" />' /tmp/case-active-page.html
+grep -Fq 'accept="image/jpeg" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" hidden />' /tmp/case-active-page.html
 if grep -q 'psr-camera.js' /tmp/case-active-page.html; then echo 'Unexpected getUserMedia script'; exit 1; fi
 python3 - <<'PY'
 from pathlib import Path
@@ -197,7 +197,7 @@ grep -q 'id="report-photo-section"' /tmp/case-assistance-page.html
 grep -q 'id="psr-assistance-gps"' /tmp/case-assistance-page.html
 grep -q 'id="report-camera-box"' /tmp/case-assistance-page.html
 grep -Fq 'id="report-camera-label">Scatta foto</span>' /tmp/case-assistance-page.html
-grep -Fq 'accept="image/*" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" />' /tmp/case-assistance-page.html
+grep -Fq 'accept="image/jpeg" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" hidden />' /tmp/case-assistance-page.html
 if grep -q 'psr-camera.js' /tmp/case-assistance-page.html; then echo 'Unexpected getUserMedia script'; exit 1; fi
 category=$("${wp[@]}" eval '$t=wp_insert_term("Categoria CI assistenza","categorie_servizio"); if(is_wp_error($t)){throw new Exception($t->get_error_message());} echo $t["term_id"];')
 assist=(--data-urlencode 'action=save_richiesta_assistenza' --data-urlencode 'nome=Giulia' --data-urlencode 'cognome=Rossi' --data-urlencode "email=$email" --data-urlencode "categoria_servizio=$category" --data-urlencode 'servizio=Assistenza CI' --data-urlencode 'dettagli=Richiesta assistenza CI' --data-urlencode 'privacyChecked=1')
