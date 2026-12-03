@@ -55,6 +55,7 @@ get_header();
                     <div class="row justify-content-center">
                         <div class="col-12 col-lg-10">
                             <div class="cmp-hero">
+                                <div class="booking-eyebrow"><svg class="icon" aria-hidden="true"><use href="#it-calendar"></use></svg> Servizi comunali online</div>
                                 <section class="it-hero-wrapper bg-white align-items-start">
                                     <div class="it-hero-text-wrapper pt-0 ps-0 pb-0">
                                         <h1 class="text-black hero-title" data-element="page-name">

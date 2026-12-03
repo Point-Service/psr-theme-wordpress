@@ -148,3 +148,99 @@
  .psr-civic-assistance .page-step .select-wrapper{margin-top:.45rem}
  .psr-civic-assistance .page-step .select-wrapper select{font-size:16px}
 }
+
+/* Prenota appuntamento — revisione dedicata, senza modifiche a booking.js. */
+.psr-civic-booking .booking-form-layout{--psr-booking-radius:14px}
+.psr-civic-booking #form-steps .cmp-hero{position:relative;background:var(--psr-form-subtle);border-radius:16px;border-inline-start:4px solid var(--psr-form-accent);padding:clamp(1rem,3vw,1.8rem)}
+.psr-civic-booking .booking-eyebrow{display:flex;align-items:center;gap:.45rem;color:var(--psr-form-text);font-size:.8rem;font-weight:650;letter-spacing:.045em;text-transform:uppercase;margin-bottom:.6rem}
+.psr-civic-booking .booking-eyebrow .icon{width:20px;height:20px;fill:var(--psr-form-accent)}
+.psr-civic-booking .booking-progress-navigation{padding-bottom:0;margin-bottom:1.2rem}
+.psr-civic-booking .cmp-info-progress:not(.d-none){display:flex!important;gap:.5rem}
+.psr-civic-booking .cmp-info-progress .info-progress-wrapper{padding:.75rem!important;border-radius:12px;box-shadow:none!important;min-height:88px;justify-content:center!important}
+.psr-civic-booking .cmp-info-progress .info-progress-body{flex-direction:column;align-items:flex-start!important;justify-content:center!important;padding:0!important;gap:.4rem}
+.psr-civic-booking .cmp-info-progress .title-medium{font-size:.82rem!important;line-height:1.25}
+.psr-civic-booking .booking-step-number{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e5edf4;color:#344d63;font-size:.8rem;font-weight:700;flex:none}
+.psr-civic-booking .step-active .booking-step-number{background:var(--psr-form-accent);color:#fff}
+.psr-civic-booking .completed .booking-step-number{background:#dceee2;color:#17633b}
+.psr-civic-booking .booking-step-number .icon{width:15px;height:15px;fill:currentColor}
+.psr-civic-booking .cmp-info-progress .step-active{border-color:var(--psr-form-accent);background:#f0f6fc;box-shadow:inset 0 -3px 0 var(--psr-form-accent)!important}
+.psr-civic-booking .booking-mobile-progress{height:5px;border-radius:999px;background:#dce6ef;overflow:hidden;margin:.6rem 0}
+.psr-civic-booking .booking-mobile-progress>span{display:block;height:100%;background:var(--psr-form-accent);border-radius:999px}
+.psr-civic-booking .booking-side-navigation .progress{height:4px!important;min-height:0!important;overflow:hidden;margin:0!important}
+.psr-civic-booking .booking-side-navigation .progress-bar{height:100%!important}
+.psr-civic-booking .booking-side-navigation .accordion-item{border:0!important;box-shadow:none!important}
+.psr-civic-booking .booking-side-navigation .accordion-body{padding:.35rem .65rem}
+.psr-civic-booking .booking-side-navigation .nav-link{padding:.65rem .5rem}
+.psr-civic-booking .booking-side-navigation .nav-link .title-medium{font-size:.95rem;line-height:1.4}
+.psr-civic-booking .booking-form-layout .section-wrapper{min-width:0}
+.psr-civic-booking .page-step .cmp-card{margin-bottom:1rem!important}
+.psr-civic-booking .page-step .cmp-card>.card>.card-header{margin-bottom:1rem!important}
+.psr-civic-booking .page-step .select-wrapper label.booking-field-label{position:static!important;display:block;font-weight:650;font-size:.95rem;line-height:1.4;margin:0 0 .45rem;padding:0!important;transform:none!important}
+.psr-civic-booking .page-step .select-wrapper select{width:100%;max-width:100%;min-height:50px}
+.psr-civic-booking #place-cards-wrapper{min-width:0;margin:0;padding:0;display:grid;gap:.7rem}
+.psr-civic-booking #place-cards-wrapper:not(:empty){margin-top:1rem}
+.psr-civic-booking #place-cards-wrapper .radio-card{border:1px solid var(--psr-form-edge)!important;border-radius:12px!important;background:#fff;box-shadow:none!important;margin:0!important;overflow:hidden}
+.psr-civic-booking #place-cards-wrapper .radio-card>.card{background:transparent!important;box-shadow:none!important;border:0!important;padding:1rem!important;margin:0!important}
+.psr-civic-booking #place-cards-wrapper .radio-card.has-border-green{border:2px solid var(--psr-form-accent)!important;background:#f0f6fc}
+.psr-civic-booking #place-cards-wrapper .radio-card:focus-within{outline:2px solid var(--psr-form-accent);outline-offset:2px}
+.psr-civic-booking #place-cards-wrapper .big-title{font-size:1.08rem;line-height:1.4;overflow-wrap:anywhere}
+.psr-civic-booking #place-cards-wrapper .info-wrapper{margin:.65rem 0 0;padding:0;overflow-wrap:anywhere}
+.psr-civic-booking #place-cards-wrapper .info-wrapper__label{font-size:.8rem;color:#526477}
+.psr-civic-booking #place-cards-wrapper .info-wrapper__value{margin:0;font-size:.95rem;line-height:1.45}
+.psr-civic-booking .booking-slot-hint{margin:.65rem 0 0;color:#465c70;font-size:.9rem;line-height:1.5}
+.psr-civic-booking #appointment-available .cmp-card-radio-list{margin-top:1rem!important}
+.psr-civic-booking #appointment-available .cmp-card-radio-list>.card{border:0!important;padding:0!important;box-shadow:none!important;background:transparent!important}
+.psr-civic-booking #radio-appointment{display:grid;gap:.5rem;min-width:0;padding:.15rem;max-height:420px;overflow-y:auto;scrollbar-width:thin}
+.psr-civic-booking #radio-appointment .radio-body{position:relative;border:1px solid var(--psr-form-edge)!important;border-radius:10px;min-height:54px;padding:.7rem .75rem;margin:0!important;background:#fff}
+.psr-civic-booking #radio-appointment .radio-body:focus-within{outline:2px solid var(--psr-form-accent);outline-offset:-2px}
+.psr-civic-booking #radio-appointment .radio-body:has(input:checked){border-color:var(--psr-form-accent)!important;background:#edf5fc;box-shadow:inset 0 0 0 1px var(--psr-form-accent)}
+.psr-civic-booking #radio-appointment .radio-body label{display:block;cursor:pointer;margin:0!important;min-height:32px;height:auto!important;line-height:1.45!important;font-size:1rem;overflow-wrap:anywhere;padding-block:.3rem}
+.psr-civic-booking #radio-appointment .radio-body input:checked+label{font-weight:700;color:var(--psr-form-text)}
+.psr-civic-booking #radio-appointment>p{margin:0!important;padding:1rem;background:var(--psr-form-subtle);border-radius:10px;color:#465c70}
+.psr-civic-booking #selected-place-card .cmp-info-summary{padding:0!important;margin:0!important}
+.psr-civic-booking #selected-place-card .card{border:0!important;box-shadow:none!important}
+.psr-civic-booking #booking-summary>h2{font-size:clamp(1.45rem,2.4vw,1.9rem);color:var(--psr-form-text)}
+.psr-civic-booking #booking-summary>.cmp-card>.card{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+.psr-civic-booking #booking-summary .cmp-info-summary{border:1px solid var(--psr-form-edge);border-radius:12px;padding:1rem!important;margin-bottom:.75rem!important}
+.psr-civic-booking #booking-summary .cmp-info-summary>.card{box-shadow:none!important;border:0!important;background:transparent!important}
+.psr-civic-booking #booking-summary .cmp-info-summary h3{font-size:1.08rem;margin:.5rem 0!important;line-height:1.4}
+.psr-civic-booking #booking-summary .booking-edit-step{min-height:44px;padding:.35rem .5rem!important;font-size:.9rem;white-space:normal}
+.psr-civic-booking #booking-summary .single-line-info,.psr-civic-booking #selected-place-card .single-line-info{gap:.5rem;padding:.65rem 0;overflow-wrap:anywhere}
+.psr-civic-booking #booking-summary .data-text{overflow-wrap:anywhere;min-width:0;white-space:normal}
+.psr-civic-booking #booking-summary .booking-review-multiline{white-space:pre-wrap}
+.psr-civic-booking .steppers-nav{border-top:1px solid var(--psr-form-edge);align-items:center;padding:1rem 0;gap:.65rem}
+.psr-civic-booking .steppers-nav .btn{min-height:48px;border-radius:10px}
+.psr-civic-booking .steppers-nav .saveBtn.invisible{display:none!important}
+.psr-civic-booking .steppers-nav .steppers-btn-prev{padding:.6rem .8rem!important;border:1px solid var(--psr-form-edge)}
+.psr-civic-booking #final-step .booking-confirmation-card{background:#f1f8f3;border:1px solid #c6dfcc;border-inline-start:4px solid #287442;border-radius:16px;padding:clamp(1rem,3vw,1.8rem);margin-bottom:1rem}
+.psr-civic-booking #final-step .booking-confirmation-card .it-hero-wrapper{background:transparent!important;min-height:0!important}
+.psr-civic-booking #final-step .booking-confirmation-card .it-hero-text-wrapper{padding:0!important}
+.psr-civic-booking #final-step .hero-title{font-size:clamp(1.6rem,3vw,2.15rem);line-height:1.25;margin:0}
+.psr-civic-booking #final-step .booking-confirmation-card .categoryicon-top{align-items:center;gap:.6rem}
+.psr-civic-booking #final-step .booking-confirmation-card .categoryicon-top .icon{flex:none;width:30px;height:30px}
+.psr-civic-booking #final-step .booking-confirmation-card .hero-text{font-size:1rem;line-height:1.6;margin-top:1rem;overflow-wrap:anywhere}
+.psr-civic-booking #final-step #date-recap,.psr-civic-booking #final-step #email-recap{display:block;font-size:1.05rem}
+.psr-civic-booking #final-step .booking-confirmation-details .cmp-card>.card,.psr-civic-booking #final-step .address-wrapper,.psr-civic-booking #final-step .cmp-icon-list{background:#fff!important;border:1px solid var(--psr-form-edge);border-radius:14px;padding:1.1rem!important;margin-bottom:1rem!important;box-shadow:none!important}
+.psr-civic-booking #final-step .booking-confirmation-details h2{font-size:1.3rem;line-height:1.4;margin-top:0!important;color:var(--psr-form-text)}
+.psr-civic-booking #final-step .booking-confirmation-details .cmp-card{margin-bottom:1rem!important}
+.psr-civic-booking #final-step .address-wrapper .card-teaser{border:0;box-shadow:none!important;padding:0}
+.psr-civic-booking #final-step .address-wrapper .cmp-card-img>div{width:100%}
+.psr-civic-booking #final-step .cmp-icon-list .list-item{min-height:44px}
+@media(max-width:991.98px){
+ .psr-civic-booking .booking-side-navigation{display:none!important}
+ .psr-civic-booking .booking-progress-navigation{margin-bottom:.75rem}
+ .psr-civic-booking .iscrizioni-header .step-title{margin:0!important;font-size:1.08rem;padding:.65rem .8rem}
+ .psr-civic-booking .iscrizioni-header .title-xsmall{margin:.4rem 0!important;line-height:1.45}
+}
+@media(max-width:575.98px){
+ .psr-civic-booking #form-steps .cmp-hero{padding:1rem}
+ .psr-civic-booking .page-step .cmp-card>.card{padding:1rem!important}
+ .psr-civic-booking #booking-summary>.cmp-card>.card{padding:0!important}
+ .psr-civic-booking .page-step select,.psr-civic-booking .page-step .form-control{font-size:16px!important}
+ .psr-civic-booking #radio-appointment{max-height:min(420px,55vh)}
+ .psr-civic-booking .steppers-nav{display:flex;flex-wrap:wrap}
+ .psr-civic-booking .steppers-nav .steppers-btn-confirm{flex:1;min-width:0}
+ .psr-civic-booking .steppers-nav .saveBtn.visible{order:3;flex-basis:100%}
+ .psr-civic-booking #booking-summary .single-line-info{display:block}
+ .psr-civic-booking #booking-summary .data-text{margin:.15rem 0 0}
+}

@@ -1,7 +1,7 @@
 <div class="container">
     <div class="row justify-content-center">
         <div class="col-12 col-lg-10">
-        <div class="cmp-hero">
+        <div class="cmp-hero booking-confirmation-card">
             <section class="it-hero-wrapper bg-white align-items-start">
             <div class="it-hero-text-wrapper pt-0 ps-0 pb-40">
                 <div class="categoryicon-top d-flex">
@@ -16,7 +16,7 @@
                 </div>
 
                 <p class="titillium hero-text">
-                L’appuntamento è fissato per<strong id="date-recap"></strong>
+                L’appuntamento è fissato per <strong id="date-recap"></strong>
                 <br /><br />Abbiamo inviato il riepilogo all’email:<br />
                 <strong id="email-recap"></strong>
                 </p>
@@ -29,7 +29,7 @@
 </div>
 
 <div class="container">
-    <div class="row mb-4 mt-lg-80">
+    <div class="row mb-4 mt-lg-4 booking-confirmation-details">
         <div class="d-none d-sm-none d-lg-block col-lg-3">
             <div class="cmp-navscroll sticky-top" aria-labelledby="accordion-title-one">
                 <nav class="navbar it-navscroll-wrapper navbar-expand-lg" aria-label="Indice della pagina" data-bs-navscroll>

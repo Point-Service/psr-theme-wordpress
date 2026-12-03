@@ -22,6 +22,8 @@ on:
       - "page-templates/prenota-appuntamento.php"
       - "page-templates/assistenza.php"
       - "assets/css/psr-civic-forms.css"
+      - "template-parts/prenotazione/**"
+      - "assets/js/booking.js"
       - "tests/psr-case-*"
   workflow_dispatch:
 
@@ -53,6 +55,10 @@ jobs:
             php tests/psr-otp-smtp-smoke.php
             php -l page-templates/segnala-disservizio.php
             php -l page-templates/prenota-appuntamento.php
+            php -l template-parts/prenotazione/tabs.php
+            php -l template-parts/prenotazione/content.php
+            php -l template-parts/prenotazione/final-step.php
+            node --check assets/js/booking.js
             php -l page-templates/assistenza.php
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js
@@ -118,6 +124,15 @@ jobs:
             curl -fsS --max-time 15 "http://127.0.0.1:8765/?pagename=psr-ci-${slug}" -o "/tmp/psr-${slug}.html"
             if [ "$slug" = "assistenza" ]; then
               grep -q 'psr-civic-assistance' "/tmp/psr-${slug}.html"
+              grep -q 'psr-civic-forms.css' "/tmp/psr-${slug}.html"
+            fi
+            if [ "$slug" = "prenotazione" ]; then
+              grep -q 'booking-mobile-progress' "/tmp/psr-${slug}.html"
+              grep -q 'booking-step-number' "/tmp/psr-${slug}.html"
+              grep -q 'booking-confirmation-card' "/tmp/psr-${slug}.html"
+              grep -q 'booking-slot-hint' "/tmp/psr-${slug}.html"
+              grep -q 'id="radio-appointment"' "/tmp/psr-${slug}.html"
+              grep -q 'id="office-choice"' "/tmp/psr-${slug}.html"
               grep -q 'psr-civic-forms.css' "/tmp/psr-${slug}.html"
             fi
             test -s "/tmp/psr-${slug}.html"

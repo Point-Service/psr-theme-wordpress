@@ -1,7 +1,7 @@
 <?php
 $booking_steps = array(
     1 => 'Privacy',
-    2 => 'Luogo',
+    2 => 'Ufficio e sede',
     3 => 'Data e orario',
     4 => 'Dettagli',
     5 => 'Richiedente',
@@ -19,14 +19,14 @@ $booking_steps = array(
                     $classes .= ' step-active';
                 }
                 ?>
-                <div class="<?php echo esc_attr($classes); ?>">
+                <div class="<?php echo esc_attr($classes); ?>"<?php if ($step === $active_step) { echo ' aria-current="step"'; } ?>>
                     <div class="info-progress-body d-flex justify-content-between align-self-end align-items-end w-100 py-3">
-                        <span class="d-block h-100 title-medium text-uppercase"><?php echo esc_html($label); ?></span>
-                        <?php if ($step < $active_step) { ?>
-                            <svg class="d-block icon icon-primary icon-sm" aria-hidden="true">
-                                <use href="#it-check"></use>
-                            </svg>
-                        <?php } ?>
+                        <span class="booking-step-number" aria-hidden="true">
+                            <?php if ($step < $active_step) { ?>
+                                <svg class="icon" aria-hidden="true"><use href="#it-check"></use></svg>
+                            <?php } else { echo esc_html($step); } ?>
+                        </span>
+                        <span class="d-block title-medium"><?php echo esc_html($label); ?></span>
                     </div>
                 </div>
             <?php } ?>
@@ -35,6 +35,9 @@ $booking_steps = array(
                     <span><?php echo esc_html($active_label); ?></span>
                     <span class="step"><?php echo esc_html($active_step); ?>/6</span>
                 </h2>
+                <div class="booking-mobile-progress" role="progressbar" aria-label="Avanzamento prenotazione" aria-valuemin="0" aria-valuemax="6" aria-valuenow="<?php echo esc_attr($active_step); ?>">
+                    <span style="width:<?php echo esc_attr(round($active_step / 6 * 100, 2)); ?>%"></span>
+                </div>
                 <?php if ($active_step < 6) { ?>
                     <p class="title-xsmall mt-40 mb-3">
                         I campi contraddistinti dal simbolo asterisco sono obbligatori

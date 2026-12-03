@@ -118,7 +118,7 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="select-wrapper p-0 select-partials">
-                        <label for="office-choice" class="visually-hidden">
+                        <label for="office-choice" class="booking-field-label">
                             Tipo di ufficio
                         </label>
                         <select id="office-choice" class="" required>
@@ -150,7 +150,7 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="select-wrapper p-0 mt-1 select-partials">
-                        <label for="appointment" class="visually-hidden">
+                        <label for="appointment" class="booking-field-label">
                             Seleziona un mese
                         </label>
                         <select id="appointment" class="">
@@ -162,12 +162,13 @@
                             } ?>
                         </select>
                     </div>
+                    <p class="booking-slot-hint">Scegli una data e un orario tra quelli disponibili.</p>
                     <div class="cmp-card-radio-list mt-4">
                         <div class="card p-3">
                             <div class="card-body p-0">
                                 <div class="form-check m-0" >
                                     <fieldset id="radio-appointment">
-                                        Nessunn appuntamento disponibile.
+                                        <p>Seleziona un mese per visualizzare gli appuntamenti disponibili.</p>
                                     </fieldset>
                                 </div>
                             </div>
@@ -205,7 +206,7 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="select-wrapper p-0 select-partials">
-                        <label for="motivo-appuntamento" class="visually-hidden">
+                        <label for="motivo-appuntamento" class="booking-field-label">
                             Motivo dell&#x27;appuntamento
                         </label>
                         <select id="motivo-appuntamento" class="" required>
