@@ -25,7 +25,7 @@ if (!empty($prenota_appuntamento)) {
 function dci_enqueue_dci_booking_script()  {
     $psr_civic_css = get_template_directory() . '/assets/css/psr-civic-forms.css';
     if (is_readable($psr_civic_css)) {
-        wp_enqueue_style('psr-civic-forms', get_template_directory_uri() . '/assets/css/psr-civic-forms.css', array(), filemtime($psr_civic_css));
+        wp_enqueue_style('psr-civic-forms', get_template_directory_uri() . '/assets/css/psr-civic-forms.css', array('dci-wp-style'), filemtime($psr_civic_css));
     }
     $booking_script_path = get_template_directory() . '/assets/js/booking.js';
     $booking_script_version = file_exists($booking_script_path) ? filemtime($booking_script_path) : null;

@@ -48,3 +48,59 @@
  .psr-civic-service .report-form-layout .steppers-btn-confirm{flex:1}
  .psr-civic-service .booking-form-layout .steppers-btn-confirm{margin-left:auto}
 }
+
+/* Prima schermata: la privacy non usa .cmp-card. Restyling anche all'ingresso del percorso. */
+.psr-civic-service #form-steps .cmp-hero{
+  border-inline-start:5px solid var(--psr-form-accent);
+  padding:clamp(1.15rem,3vw,2rem);
+  box-shadow:0 6px 24px rgba(30,58,87,.07)
+}
+.psr-civic-service #form-steps .cmp-hero .it-hero-text-wrapper{padding:0!important}
+.psr-civic-service #form-steps .cmp-hero .hero-text,
+.psr-civic-service #form-steps .booking-hero-description{margin-top:.65rem!important}
+.psr-civic-service .report-progress-navigation,
+.psr-civic-service .booking-progress-navigation{padding-bottom:.8rem;margin-bottom:1.35rem}
+.psr-civic-service .cmp-info-progress .step-active{
+  background:#eaf3fb;border-color:var(--psr-form-accent);
+  box-shadow:inset 0 -4px 0 var(--psr-form-accent)
+}
+.psr-civic-service .cmp-info-progress .step-active .title-medium{font-weight:700;color:var(--psr-form-text)}
+.psr-civic-service #report-privacy,
+.psr-civic-service #booking-privacy{
+  border:1px solid var(--psr-form-edge);
+  border-radius:16px;background:#fff;
+  padding:clamp(1.15rem,3vw,2rem);
+  box-shadow:0 5px 20px rgba(30,58,87,.055);
+  margin:0 0 .75rem;
+}
+.psr-civic-service #report-privacy>.row>.col-12,
+.psr-civic-service #booking-privacy>.row>.col-12{padding-bottom:0!important}
+.psr-civic-service #report-privacy h2,
+.psr-civic-service #booking-privacy h2{color:var(--psr-form-text);font-size:clamp(1.4rem,2.4vw,1.8rem);letter-spacing:-.015em}
+.psr-civic-service #report-privacy .report-privacy-description,
+.psr-civic-service #booking-privacy .booking-privacy-description{color:var(--psr-form-text);line-height:1.65;font-size:1rem}
+.psr-civic-service #report-privacy .form-check,
+.psr-civic-service #booking-privacy .form-check{
+  background:var(--psr-form-subtle);border:1px solid var(--psr-form-edge);
+  border-radius:10px;padding:1rem;margin-bottom:0!important;
+}
+.psr-civic-service #report-privacy .form-check label,
+.psr-civic-service #booking-privacy .form-check label{line-height:1.55;font-size:1rem}
+.psr-civic-service .report-privacy-link,
+.psr-civic-service .booking-privacy-link{min-height:48px;border-radius:9px;white-space:normal;max-width:100%}
+.psr-civic-service .psr-case-panel{
+  border-inline-start:5px solid var(--psr-form-accent);
+  background:#f3f8fc;padding:1.1rem 1.25rem;
+  box-shadow:0 4px 16px rgba(30,58,87,.055)
+}
+.psr-civic-service .psr-case-panel-header h2{font-size:1.3rem;letter-spacing:-.01em;margin-bottom:.3rem}
+.psr-civic-service .psr-case-panel-header p{color:var(--psr-form-text);line-height:1.45}
+.psr-civic-service .steppers-nav .steppers-btn-confirm{min-height:48px;min-width:132px}
+@media(max-width:767px){
+ .psr-civic-service #form-steps .cmp-hero{padding:1rem}
+ .psr-civic-service #report-privacy,.psr-civic-service #booking-privacy{padding:1.05rem}
+ .psr-civic-service #report-privacy .form-check,.psr-civic-service #booking-privacy .form-check{padding:.8rem}
+ .psr-civic-service .report-privacy-link,.psr-civic-service .booking-privacy-link{width:100%;text-align:center}
+ .psr-civic-service .psr-case-panel{padding:.9rem 1rem}
+ .psr-civic-service .psr-case-panel-header h2{font-size:1.2rem}
+}
