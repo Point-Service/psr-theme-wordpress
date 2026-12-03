@@ -4,6 +4,12 @@ set -euo pipefail
 wp=(php /tmp/wp-cli.phar --path=/tmp/psr-wordpress)
 "${wp[@]}" eval-file "${GITHUB_WORKSPACE}/tests/psr-case-tracking-smoke.php"
 "${wp[@]}" option delete _psr_case_tracking_v1 || true
+# Active front end (not only the legacy-disabled page).
+curl -fsS --max-time 15 'http://127.0.0.1:8765/?pagename=psr-ci-disservizio' -o /tmp/case-active-page.html
+grep -q 'id="psr-case-area-toggle"' /tmp/case-active-page.html
+grep -q 'psr-case-tracking.js' /tmp/case-active-page.html
+grep -q 'psr-case-tracking.css' /tmp/case-active-page.html
+echo 'PASS: active report page renders tracking UI and responsive assets'
 mkdir -p /tmp/psr-wordpress/wp-content/mu-plugins
 cat >/tmp/psr-wordpress/wp-content/mu-plugins/psr-ci-case-mail.php <<'PHP'
 <?php
@@ -43,6 +49,9 @@ test -n "$session"
 status=$(curl -sS -o /tmp/case-replay.json -w '%{http_code}' "${common[@]}" --cookie "$challenge" --data-urlencode 'action=psr_case_verify_otp' --data-urlencode "email=$email" --data-urlencode "code=$code")
 test "$status" = 403
 echo 'PASS: OTP bound to browser and single use'
+status=$(curl -sS -o /tmp/case-other-mail.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${report[@]}" --data-urlencode 'email=other-case@example.test')
+test "$status" = 403
+echo 'PASS: changing verified email cannot submit a report'
 status=$(curl -sS -o /tmp/case-submit.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${report[@]}" --data-urlencode 'psr_gps_consent=1' --data-urlencode 'psr_gps_lat=37.1' --data-urlencode 'psr_gps_lng=15.1' --data-urlencode 'psr_gps_accuracy=20')
 test "$status" = 200
 grep -q '"success":true' /tmp/case-submit.json
@@ -75,6 +84,45 @@ assert 'Aggiornamento CI per cittadino' in s
 assert 'NOTA_INTERNA_CI_NON_PUBBLICA' not in s
 PY
 echo 'PASS: admin progression visible, internal note private'
+# Test actual multipart uploads in the isolated WordPress instance. This temporary
+# entry point is created on the CI runner only; it is never part of a theme/deploy.
+cat >/tmp/psr-wordpress/psr-ci-case-upload.php <<'PHP'
+<?php
+require __DIR__.'/wp-load.php';
+wp_set_current_user(1);
+$id=absint($_POST['report_id']??0);
+$_POST['_wpnonce']=wp_create_nonce('psr_case_save_'.$id);
+$_REQUEST=$_POST;
+psr_case_save_admin();
+PHP
+php -r '$im=imagecreatetruecolor(40,40); imagefill($im,0,0,imagecolorallocate($im,25,100,150)); imagejpeg($im,"/tmp/psr-ci-case.jpg"); imagedestroy($im);'
+upload_url='http://127.0.0.1:8765/psr-ci-case-upload.php'
+upload=(-X POST "$upload_url" -F "report_id=$id" -F 'state=working' -F 'priority=normal' -F 'office=0' -F 'case_file=@/tmp/psr-ci-case.jpg;type=image/jpeg')
+event1=$(php -r 'echo bin2hex(random_bytes(16));')
+status=$(curl -sS -D /tmp/case-private-upload.headers -o /tmp/case-private-upload.out -w '%{http_code}' "${upload[@]}" -F "event_id=$event1" -F 'internal_note=Allegato riservato CI')
+test "$status" = 302
+grep -qi 'result=saved' /tmp/case-private-upload.headers
+private_file=$("${wp[@]}" eval "echo psr_case_current($id)['file'];")
+test "${#private_file}" = 32
+status=$(curl -sS -o /tmp/case-private-denied.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_download' --data-urlencode "report_id=$id" --data-urlencode "file=$private_file")
+test "$status" = 403
+event2=$(php -r 'echo bin2hex(random_bytes(16));')
+status=$(curl -sS -D /tmp/case-shared-upload.headers -o /tmp/case-shared-upload.out -w '%{http_code}' "${upload[@]}" -F "event_id=$event2" -F 'share_file=1' -F 'public_message=Allegato condiviso CI')
+test "$status" = 302
+grep -qi 'result=saved' /tmp/case-shared-upload.headers
+shared_file=$("${wp[@]}" eval "echo psr_case_current($id)['file'];")
+test "${#shared_file}" = 32
+status=$(curl -sS -o /tmp/case-shared-download.jpg -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_download' --data-urlencode "report_id=$id" --data-urlencode "file=$shared_file")
+test "$status" = 200
+python3 -c 'assert open("/tmp/case-shared-download.jpg","rb").read(3)==bytes([255,216,255])'
+status=$(curl -sS -o /tmp/case-shared-denied.json -w '%{http_code}' "${common[@]}" --data-urlencode 'action=psr_case_download' --data-urlencode "report_id=$id" --data-urlencode "file=$shared_file")
+test "$status" = 403
+status=$(curl -sS -o /tmp/case-list-attachments.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')
+test "$status" = 200
+grep -q "$shared_file" /tmp/case-list-attachments.json
+if grep -q "$private_file" /tmp/case-list-attachments.json; then echo 'FAIL: private attachment identifier disclosed'; exit 1; fi
+echo 'PASS: actual multipart upload and private/shared attachment access'
+rm -f /tmp/psr-wordpress/psr-ci-case-upload.php /tmp/psr-ci-case.jpg
 status=$(curl -sS -o /tmp/case-logout.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_logout')
 test "$status" = 200
 status=$(curl -sS -o /tmp/case-expired.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')
