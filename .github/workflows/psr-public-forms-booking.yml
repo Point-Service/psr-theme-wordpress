@@ -7,6 +7,7 @@ on:
       - master
       - "qa/psr-case-tracking-20261203"
       - "qa/psr-civic-forms-receipt"
+      - "qa/psr-civic-desktop-20261203"
       - "qa/psr-case-mail-20261203"
     paths:
       - "inc/psr-public-request-guard.php"
@@ -24,6 +25,7 @@ on:
       - "page-templates/assistenza.php"
       - "assets/css/psr-civic-forms.css"
       - "template-parts/prenotazione/**"
+      - "template-parts/segnalazione/tabs.php"
       - "assets/js/booking.js"
       - "inc/psr-booking-tracking.php"
       - "tests/psr-case-*"
@@ -59,6 +61,7 @@ jobs:
             php -l page-templates/segnala-disservizio.php
             php -l page-templates/prenota-appuntamento.php
             php -l template-parts/prenotazione/tabs.php
+            php -l template-parts/segnalazione/tabs.php
             php -l template-parts/prenotazione/content.php
             php -l template-parts/prenotazione/final-step.php
             node --check assets/js/booking.js
@@ -136,6 +139,11 @@ jobs:
               grep -q 'booking-slot-hint' "/tmp/psr-${slug}.html"
               grep -q 'id="radio-appointment"' "/tmp/psr-${slug}.html"
               grep -q 'id="office-choice"' "/tmp/psr-${slug}.html"
+              grep -q 'psr-civic-forms.css' "/tmp/psr-${slug}.html"
+            fi
+            if [ "$slug" = "disservizio" ] || [ "$slug" = "assistenza" ]; then
+              grep -q 'psr-step-number' "/tmp/psr-${slug}.html"
+              grep -q 'aria-current="step"' "/tmp/psr-${slug}.html"
               grep -q 'psr-civic-forms.css' "/tmp/psr-${slug}.html"
             fi
             test -s "/tmp/psr-${slug}.html"

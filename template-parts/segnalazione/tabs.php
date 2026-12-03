@@ -17,12 +17,14 @@ $report_steps = array(
                     $classes .= ' step-active';
                 }
                 ?>
-                <div class="<?php echo esc_attr($classes); ?>">
+                <div class="<?php echo esc_attr($classes); ?>"<?php if ($step === $active_step) { echo ' aria-current="step"'; } ?>>
                     <div class="info-progress-body d-flex justify-content-between align-self-end align-items-end w-100 py-3">
-                        <span class="d-block h-100 title-medium text-uppercase"><?php echo esc_html($label); ?></span>
-                        <?php if ($step < $active_step) { ?>
-                            <svg class="d-block icon icon-primary icon-sm" aria-hidden="true"><use href="#it-check"></use></svg>
-                        <?php } ?>
+                        <span class="psr-step-number" aria-hidden="true">
+                                    <?php if ($step < $active_step) { ?>
+                                        <svg class="icon" aria-hidden="true"><use href="#it-check"></use></svg>
+                                    <?php } else { echo esc_html($step); } ?>
+                                </span>
+                                <span class="d-block title-medium"><?php echo esc_html($label); ?></span>
                     </div>
                 </div>
             <?php } ?>
