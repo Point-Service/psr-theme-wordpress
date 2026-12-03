@@ -2231,6 +2231,10 @@ function dci_save_appuntamento(){
         ), 422);
     }
 
+    if ($tracking) {
+        $office_obj['name']=get_post_field('post_title',absint($office_obj['id']),'raw');
+        $params['office']=wp_json_encode($office_obj);
+    }
     $appointment_start = !empty($appointment_obj['startDate'])
         ? DateTime::createFromFormat('!Y-m-d\TH:i', $appointment_obj['startDate'], wp_timezone())
         : false;

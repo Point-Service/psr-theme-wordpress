@@ -42,7 +42,7 @@ function psr_case_settings_page() {
     }
     echo '<p class="description">La disattivazione del modulo ripristina il percorso di invio precedente. L’e-mail rimane obbligatoria. Le pratiche già acquisite non vengono eliminate.</p>';
     echo '<p class="description">L’OTP utilizza il trasporto già configurato per l’OTP amministrativo. Nessuna password aggiuntiva.</p>';
-    echo '<p class="description">Le segnalazioni storiche senza e-mail verificata restano riservate agli uffici.</p>';
+    echo '<p class="description">Le segnalazioni storiche senza e-mail verificata restano riservate agli uffici. Per le prenotazioni il nuovo flusso richiede sempre l’OTP quando il tracciamento è attivo.</p>';
     submit_button('Salva configurazione');
     echo '</form>';
     if (function_exists('psr_case_mail_preview_allowed') && psr_case_mail_preview_allowed()) {

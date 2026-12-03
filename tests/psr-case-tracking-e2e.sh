@@ -31,6 +31,9 @@ add_filter('pre_wp_mail',static function($pre,$atts) {
         }
         file_put_contents('/tmp/psr-ci-receipt.json',json_encode(array('to'=>$atts['to'],'message'=>$atts['message'],'headers'=>$atts['headers'],'copies'=>$copies)),LOCK_EX);
     }
+    if (strpos($atts['subject'],' - APP-')!==false) {
+        file_put_contents('/tmp/psr-ci-booking-mails.jsonl',wp_json_encode(array('to'=>$atts['to'],'subject'=>$atts['subject'],'message'=>$atts['message'])).PHP_EOL,FILE_APPEND|LOCK_EX);
+    }
     return true;
 },10,2);
 PHP
@@ -238,7 +241,29 @@ status=$(curl -sS -o /tmp/booking-accepted.json -w '%{http_code}' "${common[@]}"
 test "$status" = 200
 grep -q 'Accettata' /tmp/booking-accepted.json
 grep -q 'Conferma CI' /tmp/booking-accepted.json
-echo 'PASS: booking OTP, verified list, admin acceptance and stale decision protection'
+python3 - <<'PY'
+import json
+m=[json.loads(line) for line in open('/tmp/psr-ci-booking-mails.jsonl')]
+assert any('Richiesta appuntamento ricevuta' in x['subject'] and x['to']=='case-citizen@example.test' for x in m)
+assert any('Appuntamento confermato' in x['subject'] and x['to']=='case-citizen@example.test' and 'Conferma CI' in x['message'] for x in m)
+assert any('Nuova richiesta prenotazione appuntamento' in x['subject'] and 'psr-booking-decision' in x['message'] for x in m)
+PY
+# Rifiuto e annullamento: nuova pratica, motivazione obbligatoria e comunicazione.
+status=$(curl -sS -o /tmp/booking-reject-submitted.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${booking[@]}")
+test "$status" = 200
+reject_id=$(python3 -c 'import json;d=json.load(open("/tmp/booking-reject-submitted.json"));assert d["success"];print(d["appuntamento"]["id"])')
+"${wp[@]}" eval "wp_set_current_user(1); if(psr_booking_apply_decision($reject_id,'pending','rejected','')!=='invalid'||psr_booking_apply_decision($reject_id,'pending','rejected','Ufficio non disponibile')!=='ok'){throw new Exception('Booking refusal');} if(psr_booking_apply_decision($booking_id,'accepted','cancelled','Chiusura straordinaria')!=='ok'){throw new Exception('Booking cancellation');}"
+status=$(curl -sS -o /tmp/booking-refused.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint' --data-urlencode 'case_type=appuntamento')
+test "$status" = 200
+grep -q 'Rifiutata' /tmp/booking-refused.json
+grep -q 'Annullata' /tmp/booking-refused.json
+python3 - <<'PY'
+import json
+m=[json.loads(line) for line in open('/tmp/psr-ci-booking-mails.jsonl')]
+assert any('Richiesta appuntamento rifiutata' in x['subject'] and x['to']=='case-citizen@example.test' and 'Ufficio non disponibile' in x['message'] for x in m)
+assert any('Appuntamento annullato' in x['subject'] and x['to']=='case-citizen@example.test' for x in m)
+PY
+echo 'PASS: booking OTP, verified list, admin acceptance, refusal, cancellation, email and stale decision protection'
 status=$(curl -sS -o /tmp/case-logout.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_logout')
 test "$status" = 200
 status=$(curl -sS -o /tmp/case-expired.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')

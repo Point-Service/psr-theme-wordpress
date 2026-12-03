@@ -43,7 +43,7 @@ function psr_booking_mail($id,$kind,$to) {
     $title=$kind==='office'?'Nuova richiesta prenotazione appuntamento':$titles[$state];
     $intro=$kind==='office'?'Una nuova richiesta attende la valutazione dell’ufficio.':($state==='pending'?'La richiesta è stata ricevuta. Attendi la conferma del Comune prima di recarti in ufficio.':($state==='accepted'?'Il Comune ha accettato la richiesta. L’appuntamento è confermato.':'Il Comune ha aggiornato l’esito della richiesta.'));
     $data=psr_booking_data($id);
-    if ($kind==='office') { $data['Richiedente']=get_post_field('post_title',$id,'raw'); $data['E-mail']=psr_booking_email($id); }
+    if ($kind==='office') { $data['Richiedente']=get_post_field('post_title',$id,'raw'); $data['E-mail']=psr_booking_email($id); $data['Telefono']=psr_case_meta($id,'_dci_appuntamento_telefono_richiedente'); $data['Dettagli']=psr_case_meta($id,'_dci_appuntamento_dettaglio_richiesta'); }
     $html='<p>'.esc_html($intro).'</p>';
     $url=$kind==='office'?psr_booking_admin_url($id):psr_booking_portal();
     if (function_exists('psr_case_mail_layout')) {
@@ -51,7 +51,13 @@ function psr_booking_mail($id,$kind,$to) {
         if (!empty($d['message'])) { $html.='<p><strong>Comunicazione del Comune:</strong><br>'.nl2br(esc_html($d['message'])).'</p>'; }
         $html.=psr_case_mail_button($url,$kind==='office'?'Gestisci la prenotazione':'Consulta i miei appuntamenti');
         $html.='<p style="font-size:13px;color:#536579">'.($kind==='office'?'Accedi con il tuo account amministrativo e i permessi sulla pratica.':'Inserisci la tua e-mail e il codice OTP per consultare lo stato della prenotazione.').'</p>';
-        return psr_case_mail_send_html($to,array('subject'=>psr_case_mail_subject($title.' - '.$ticket),'html'=>psr_case_mail_layout($title,'Servizio Prenota appuntamento',$html)));
+        $headers=array();
+        if ($kind==='office') {
+            $from=dci_get_option('email_principale'); $reply=psr_booking_email($id);
+            if (is_email($from)) { $headers[]='From: '.psr_case_mail_comune().' <'.$from.'>'; }
+            if (is_email($reply)) { $headers[]='Reply-To: '.$reply; }
+        }
+        return psr_case_mail_send_html($to,array('subject'=>psr_case_mail_subject($title.' - '.$ticket),'html'=>psr_case_mail_layout($title,'Servizio Prenota appuntamento',$html)),$headers);
     }
     return wp_mail($to,'['.get_bloginfo('name').'] '.$title.' - '.$ticket,$intro."\n".implode("\n",$data)."\n".($d['message']??'')."\n".$url)===true;
 }
