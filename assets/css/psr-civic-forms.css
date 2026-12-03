@@ -548,9 +548,11 @@
 
 .psr-camera-dialog [hidden]{display:none!important}.psr-camera-status{overflow-wrap:anywhere}#psr-report-gps:not(:empty){margin-top:1rem}#psr-report-gps .psr-case-auth{margin-bottom:0!important}
 
-/* Campo nativo come Acquedotto: non simulare click né nascondere l'input file. */
+/* Il tocco raggiunge direttamente il campo nativo sovrapposto, senza click JavaScript. */
 .psr-civic-service .psr-native-camera[hidden]{display:none!important}
-.psr-civic-service .psr-native-camera{border:1px solid var(--psr-form-edge,#d6e0e8);border-radius:10px;padding:.9rem;background:var(--psr-form-subtle,#f5f8fb)}
-.psr-civic-service .psr-native-camera input[type=file]{display:block!important;position:static!important;opacity:1!important;visibility:visible!important;width:100%;height:auto;min-height:44px;max-width:100%;font-size:16px;cursor:pointer}
-.psr-civic-service .psr-native-camera input[type=file]::file-selector-button{border:0;border-radius:8px;padding:.7rem .9rem;margin-inline-end:.65rem;background:var(--bs-primary,#1763a5);color:white;font-weight:600;cursor:pointer}
-.psr-civic-service .psr-native-camera input[type=file]:disabled{opacity:.55!important;cursor:not-allowed}
+.psr-civic-service .psr-native-camera{display:inline-flex;max-width:100%}
+.psr-civic-service .psr-camera-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;margin:0;min-height:44px;cursor:pointer}
+.psr-civic-service .psr-camera-trigger input[type=file]{display:block!important;position:absolute!important;inset:0!important;z-index:2!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;visibility:visible!important;pointer-events:auto!important;cursor:pointer;clip:auto!important;clip-path:none!important;transform:none!important}
+.psr-civic-service .psr-camera-trigger:focus-within{outline:2px solid currentColor;outline-offset:3px}
+.psr-civic-service .psr-camera-trigger:has(input:disabled){opacity:.55;cursor:not-allowed}
+.psr-civic-service .psr-camera-trigger input:disabled{cursor:not-allowed}
