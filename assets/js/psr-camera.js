@@ -6,7 +6,7 @@
   function errorMessage(e){
     switch(e&&e.name){
       case 'NotAllowedError': case 'PermissionDeniedError': case 'SecurityError':
-        return 'Accesso alla fotocamera negato. Consenti il permesso nelle impostazioni del browser o dell’app e premi Riprova.';
+        return 'Accesso alla fotocamera negato. Consenti il permesso nelle impostazioni del browser o dell’app e premi Riprova. In alternativa, chiudi questa finestra e premi Scegli immagini per allegare foto già presenti nella galleria del dispositivo.';
       case 'NotFoundError': case 'DevicesNotFoundError': return 'Nessuna fotocamera disponibile.';
       case 'NotReadableError': case 'TrackStartError': return 'Fotocamera occupata o non accessibile. Chiudi altre app che la utilizzano e riprova.';
       default:return 'Impossibile avviare la fotocamera. Riprova oppure apri il servizio nel browser di sistema.';
