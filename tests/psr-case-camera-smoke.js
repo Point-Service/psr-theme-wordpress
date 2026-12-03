@@ -42,5 +42,19 @@ function stream(){const track={stopped:false,stop(){this.stopped=true;},addEvent
   assert.equal(c2.children[0].disabled,false);c2.children[2].fire('click');assert.equal(await denied,null);assert.equal(next.track.stopped,true);
   const cancelled=win.psrCapturePhoto(),d3=doc.body.children[2];d3.children[3].children[2].fire('click');
   const late=stream();requests[3].ok(late);await tick();assert.equal(await cancelled,null);assert.equal(late.track.stopped,true);
-  console.log('PASS: camera permission visibility, persistent error, retry, capture and cancellation');
+  let nativeCalls=0;
+  const fallback=win.psrCapturePhoto(()=>{nativeCalls++;}),d4=doc.body.children[3],c4=d4.children[3];
+  assert.equal(c4.children[3].hidden,true);
+  requests[4].no({name:'NotAllowedError'});await tick();
+  assert.equal(c4.children[3].hidden,false);assert.equal(nativeCalls,0);
+  c4.children[3].fire('click');
+  assert.equal(await fallback,null);assert.equal(nativeCalls,1);assert.equal(d4.open,false);
+  // Check that both real forms invoke the camera module, not merely the file picker.
+  for(const name of ['segnalazione','assistenza']){
+    const form=fs.readFileSync('assets/js/'+name+'.js','utf8');
+    assert.match(form,/window\.psrCapturePhoto\(function/);
+    assert.match(form,/if \(blob\) pickPhotos/);
+    assert.match(form,/if \(nativeSelected\) return/);
+  }
+  console.log('PASS: camera permission, retry, capture, cancellation and explicit native fallback');
 })().catch(e=>{console.error(e);process.exit(1);});

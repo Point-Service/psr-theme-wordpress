@@ -440,8 +440,28 @@
     camera.addEventListener('change', pickPhotos);
     if (cameraButton) cameraButton.addEventListener('click', function () {
       if (camera.disabled || photoBusy || submitting || photos.length >= 3) return;
-      camera.value = '';
-      camera.click();
+      if (typeof window.psrCapturePhoto !== 'function') {
+        renderPhotos('Fotocamera non caricata. Aggiorna la pagina oppure usa Scegli immagini.');
+        return;
+      }
+      var nativeSelected = false;
+      photoBusy = true;
+      renderPhotos('Apertura fotocamera…');
+      window.psrCapturePhoto(function () {
+        nativeSelected = true;
+        photoBusy = false;
+        renderPhotos();
+        camera.value = '';
+        camera.click();
+      }).then(function (blob) {
+        if (nativeSelected) return;
+        photoBusy = false;
+        if (blob) pickPhotos({target: {files: [blob], value: ''}});
+        else renderPhotos();
+      }).catch(function (error) {
+        photoBusy = false;
+        renderPhotos(error.message || 'Fotocamera non disponibile.');
+      });
     });
   }
   if (gallery && galleryButton) {

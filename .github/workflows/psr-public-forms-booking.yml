@@ -77,8 +77,11 @@ jobs:
             node --check assets/js/assistenza.js
             node --check assets/js/psr-camera.js
             node tests/psr-case-camera-smoke.js
-            # Camera native JPEG: explicit synchronous click, no getUserMedia.
-            if grep -E "psrCapturePhoto|getUserMedia" assets/js/segnalazione.js assets/js/assistenza.js; then exit 1; fi
+            # Direct camera with a user-triggered native fallback.
+            grep -Fq 'window.psrCapturePhoto(function () {' assets/js/segnalazione.js
+            grep -Fq 'window.psrCapturePhoto(function () {' assets/js/assistenza.js
+            grep -Fq "wp_enqueue_script('psr-camera'" page-templates/segnala-disservizio.php
+            grep -Fq "wp_enqueue_script('psr-camera'" page-templates/assistenza.php
             grep -Fq 'camera.click();' assets/js/segnalazione.js
             grep -Fq 'camera.click();' assets/js/assistenza.js
             grep -Fq 'accept="image/jpeg" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" hidden />' template-parts/segnalazione/content.php

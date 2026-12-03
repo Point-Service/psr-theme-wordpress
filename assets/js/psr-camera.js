@@ -12,7 +12,7 @@
       default:return 'Impossibile avviare la fotocamera. Riprova oppure apri il servizio nel browser di sistema.';
     }
   }
-  window.psrCapturePhoto=function(){
+  window.psrCapturePhoto=function(openNative){
     return new Promise(function(resolve,reject){
       var dialog=element('dialog',null,'psr-camera-dialog');
       if(typeof dialog.showModal!=='function'){reject(new Error('Apri il servizio in un browser aggiornato per usare la fotocamera.'));return;}
@@ -23,7 +23,14 @@
       var shot=element('button','Scatta foto','btn btn-primary');shot.type='button';shot.disabled=true;
       var retry=element('button','Riprova','btn btn-primary');retry.type='button';retry.hidden=true;
       var cancel=element('button','Annulla','btn btn-outline-primary');cancel.type='button';
-      controls.appendChild(shot);controls.appendChild(retry);controls.appendChild(cancel);dialog.appendChild(title);dialog.appendChild(status);dialog.appendChild(video);dialog.appendChild(controls);
+      controls.appendChild(shot);controls.appendChild(retry);controls.appendChild(cancel);
+      var nativeButton=null;
+      if(typeof openNative==='function'){
+        nativeButton=element('button','Fotocamera di sistema','btn btn-outline-primary');nativeButton.type='button';nativeButton.hidden=true;
+        controls.appendChild(nativeButton);
+        nativeButton.addEventListener('click',function(){if(done)return;finish(null);openNative();});
+      }
+      dialog.appendChild(title);dialog.appendChild(status);dialog.appendChild(video);dialog.appendChild(controls);
       var stream=null,done=false,timer=null,hideTimer=null,attempt=0,phase='idle',previous=document.activeElement;
       function release(){
         clearTimeout(timer);clearTimeout(hideTimer);timer=hideTimer=null;
@@ -39,7 +46,7 @@
       function leave(){finish(null);}
       function fail(message){
         if(done)return;attempt++;phase='error';release();video.hidden=true;
-        status.textContent=message;shot.hidden=true;retry.hidden=false;retry.disabled=false;
+        status.textContent=message;shot.hidden=true;retry.hidden=false;retry.disabled=false;if(nativeButton)nativeButton.hidden=false;
       }
       function visibility(){
         clearTimeout(hideTimer);
@@ -55,14 +62,14 @@
         phase='ready';clearTimeout(timer);shot.disabled=false;status.textContent='Inquadra il problema e premi Scatta foto.';visibility();
       }
       function start(){
-        if(done)return;attempt++;var current=attempt;phase='starting';release();retry.hidden=true;shot.hidden=false;video.hidden=false;
+        if(done)return;attempt++;var current=attempt;phase='starting';release();retry.hidden=true;shot.hidden=false;video.hidden=false;if(nativeButton)nativeButton.hidden=true;
         status.textContent='Autorizza l’uso della fotocamera.';
         if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-          fail('Fotocamera diretta non disponibile in questo browser o app. Apri il servizio nel browser di sistema.');return;
+          fail('Fotocamera diretta non disponibile in questo browser o app. Prova Fotocamera di sistema o apri il servizio in Chrome o Safari.');return;
         }
         timer=setTimeout(function(){if(current===attempt)fail('Fotocamera non disponibile o autorizzazione non ricevuta. Premi Riprova.');},60000);
         try{
-          navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false}).then(function(s){
+          navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false}).then(function(s){
             if(done||current!==attempt){stop(s);return;}stream=s;
             stream.getVideoTracks().forEach(function(t){t.addEventListener('ended',function(){if(!done&&current===attempt&&phase!=='capturing')fail('Fotocamera disconnessa. Premi Riprova.');});});
             video.srcObject=s;
