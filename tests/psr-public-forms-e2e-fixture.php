@@ -29,9 +29,15 @@ $request->set_param('month', (int)$today->format('n'));
 $request->set_param('year', (int)$today->format('Y'));
 $slots = dci_get_appuntamenti_ufficio($request);
 if (!is_array($slots) || !$slots) { throw new RuntimeException('Test office has no slots'); }
+$service_id=wp_insert_post(array('post_type'=>'servizio','post_title'=>'Test Servizio','post_status'=>'publish'),true);
+$place_id=wp_insert_post(array('post_type'=>'luogo','post_title'=>'Sede CI','post_status'=>'publish'),true);
+if (is_wp_error($service_id)||is_wp_error($place_id)||!$service_id||!$place_id) { throw new RuntimeException('Invalid fixture'); }
+update_post_meta($office_id,'_dci_unita_organizzativa_elenco_servizi_offerti',array($service_id));
+update_post_meta($office_id,'_dci_unita_organizzativa_sede_principale',$place_id);
 $payload = array(
     'office' => wp_json_encode(array('id'=>$office_id,'name'=>'Test Prenotazioni PSR')),
-    'service' => wp_json_encode(array('id'=>1,'name'=>'Test Servizio')),
+    'service' => wp_json_encode(array('id'=>$service_id,'name'=>'Test Servizio')),
+    'place' => wp_json_encode(array('wp_id'=>$place_id,'nome'=>'Sede CI')),
     'appointment' => wp_json_encode($slots[0]),
     'nonce' => wp_create_nonce('dci_segnalazione_disservizio'),
 );

@@ -204,13 +204,13 @@ function psr_case_verify_otp() {
         }
     } finally { psr_auth_unlock($lock); }
     if (!$ok) { psr_case_public_error('Codice non valido o scaduto. Se necessario richiedine uno nuovo.',403); }
-    wp_send_json_success(array('email'=>$email));
+    wp_send_json_success(array('email'=>$email,'expires_in'=>900));
 }
 function psr_case_session_endpoint() {
     psr_case_public_guard();
     if (!psr_case_rate('read')) { psr_case_public_error('Riprova più tardi.',429); }
     $s=psr_case_session();
-    wp_send_json_success(array('email'=>$s?$s['email']:''));
+    wp_send_json_success(array('email'=>$s?$s['email']:'','expires_in'=>$s?max(0,min($s['idle'],$s['expires'])-time()):0));
 }
 function psr_case_logout() {
     psr_case_public_guard();

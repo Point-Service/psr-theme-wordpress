@@ -2232,8 +2232,25 @@ function dci_save_appuntamento(){
     }
 
     if ($tracking) {
-        $office_obj['name']=get_post_field('post_title',absint($office_obj['id']),'raw');
+        $oid=absint($office_obj['id']);
+        $service=isset($params['service']) && is_string($params['service'])?json_decode($params['service'],true):null;
+        $place=isset($params['place']) && is_string($params['place'])?json_decode($params['place'],true):null;
+        $sid=is_array($service) && is_scalar($service['id']??null)?absint($service['id']):0;
+        $sp=$sid?get_post($sid):null;
+        $services=dci_normalize_meta_ids(dci_get_meta('elenco_servizi_offerti','_dci_unita_organizzativa_',$oid));
+        if (!$sp || $sp->post_type!=='servizio' || $sp->post_status!=='publish' || !in_array($sid,$services,true)) {
+            psr_case_public_error('Il servizio non appartiene all’ufficio selezionato. Ricarica la pagina.',422);
+        }
+        $pid=is_array($place) && is_scalar($place['wp_id']??null)?absint($place['wp_id']):0;
+        $places=dci_normalize_meta_ids(array(dci_get_meta('sede_principale','_dci_unita_organizzativa_',$oid),dci_get_meta('altre_sedi','_dci_unita_organizzativa_',$oid)));
+        $pp=$pid?get_post($pid):null;
+        if (!$pp || $pp->post_type!=='luogo' || $pp->post_status!=='publish' || !in_array($pid,$places,true)) {
+            psr_case_public_error('La sede non appartiene all’ufficio selezionato. Ricarica la pagina e seleziona la sede.',422);
+        }
+        $office_obj=array('id'=>$oid,'name'=>get_post_field('post_title',$oid,'raw'));
         $params['office']=wp_json_encode($office_obj);
+        $params['service']=wp_json_encode(array('id'=>$sid,'name'=>$sp->post_title));
+        $params['place']=wp_json_encode(array('wp_id'=>$pid,'nome'=>$pp->post_title));
     }
     $appointment_start = !empty($appointment_obj['startDate'])
         ? DateTime::createFromFormat('!Y-m-d\TH:i', $appointment_obj['startDate'], wp_timezone())

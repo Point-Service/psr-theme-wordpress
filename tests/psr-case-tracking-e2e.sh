@@ -221,9 +221,15 @@ grep -q 'psr-case-tracking.js' /tmp/case-booking-page.html
 office=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["office"])')
 slot=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["appointment"])')
 service=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["service"])')
-booking=(--data-urlencode 'action=save_appuntamento' --data-urlencode 'name=Giulia' --data-urlencode 'surname=Rossi' --data-urlencode "email=$email" --data-urlencode 'privacy=1' --data-urlencode 'moreDetails=Test prenotazione OTP' --data-urlencode "office=$office" --data-urlencode "appointment=$slot" --data-urlencode "service=$service")
+place=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["place"])')
+booking=(--data-urlencode "place=$place" --data-urlencode 'action=save_appuntamento' --data-urlencode 'name=Giulia' --data-urlencode 'surname=Rossi' --data-urlencode "email=$email" --data-urlencode 'privacy=1' --data-urlencode 'moreDetails=Test prenotazione OTP' --data-urlencode "office=$office" --data-urlencode "appointment=$slot" --data-urlencode "service=$service")
 status=$(curl -sS -o /tmp/booking-nootp.json -w '%{http_code}' "${common[@]}" "${booking[@]}")
 test "$status" = 403
+status=$(curl -sS -o /tmp/booking-invalid-place.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${booking[@]}" --data-urlencode 'place={"wp_id":0}')
+test "$status" = 422
+status=$(curl -sS -o /tmp/booking-invalid-service.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${booking[@]}" --data-urlencode 'service={"id":0}')
+test "$status" = 422
+echo 'PASS: office-service-place associations enforced'
 status=$(curl -sS -o /tmp/booking-verified.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${booking[@]}")
 test "$status" = 200
 python3 - <<'PY'

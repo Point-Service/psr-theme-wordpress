@@ -43,7 +43,10 @@
     widgets.forEach(function(w){w.refresh();});
     if(formEmail)formEmail.dispatchEvent(new Event('input',{bubbles:true}));
   }
-  function setVerified(email) {
+  var privacyTimer=null;
+  function setVerified(email,expiresIn) {
+    clearTimeout(privacyTimer);
+    if(email){privacyTimer=setTimeout(function(){setVerified('');showAreaStatus('Sessione scaduta. Verifica nuovamente la tua e-mail.');},Math.max(1,Math.min(900,Number(expiresIn)||900))*1000);}
     var next=normalize(email),changed=next!==verified;
     sessionGeneration++;
     verified=next;
@@ -105,7 +108,7 @@
       if(email!==requested||!/^[0-9]{6}$/.test(code.value))return;
       run('verify_otp',{email:email,code:code.value},function(data){
         var changed=normalize(emailInput.value)!==email;
-        setVerified(data.email);
+        setVerified(data.email,data.expires_in);
         if(changed){message='Indirizzo modificato: verifica quello nuovo.';return;}
         message='';
         if(onSuccess)onSuccess();
@@ -204,7 +207,7 @@
   function checkSession(){
     var generation=++sessionGeneration;
     return request('session_endpoint',{}).then(function(data){
-      if(generation===sessionGeneration)setVerified(data.email||'');return verified;
+      if(generation===sessionGeneration)setVerified(data.email||'',data.expires_in);return verified;
     }).catch(function(){
       if(generation===sessionGeneration)setVerified('');return verified;
     });
@@ -264,8 +267,10 @@
     }
   };
   document.addEventListener('visibilitychange',function(){
-    if(document.visibilityState==='visible'&&verified)checkSession();
+    if(document.visibilityState==='hidden'){clearList();}
+    else if(verified){checkSession().then(function(){if(verified&&area&&!area.hidden)areaSignedIn();});}
   });
+  window.addEventListener('pagehide',clearList);
   window.addEventListener('pageshow',function(event){
     if(event.persisted){clearList();checkSession().then(function(){if(verified&&area&&!area.hidden)areaSignedIn();});}
   });

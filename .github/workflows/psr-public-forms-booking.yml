@@ -12,6 +12,7 @@ on:
       - "inc/psr-public-request-guard.php"
       - "inc/funzionalita_trasversali.php"
       - "tests/psr-public-forms-booking-smoke.php"
+      - "tests/psr-public-forms-e2e-fixture.php"
       - ".github/workflows/psr-public-forms-booking.yml"
       - "inc/psr-case-*.php"
       - "assets/js/psr-case-tracking.js"
