@@ -126,6 +126,18 @@ if (is_readable($psr_file_manager_installer)) { require_once $psr_file_manager_i
 
 require get_template_directory() . '/inc/funzionalita_trasversali.php';
 
+// PSR: carica il modulo segnalazioni soltanto se il pacchetto è completo.
+$psr_case_dir = get_template_directory();
+if (defined('PSR_CASE_INTEGRATION_VERSION')
+    && is_readable($psr_case_dir . '/inc/psr-case-tracking.php')
+    && is_readable($psr_case_dir . '/inc/psr-case-admin.php')
+    && is_readable($psr_case_dir . '/assets/js/psr-case-tracking.js')
+    && is_readable($psr_case_dir . '/assets/css/psr-case-tracking.css')) {
+    require_once $psr_case_dir . '/inc/psr-case-tracking.php';
+    require_once $psr_case_dir . '/inc/psr-case-admin.php';
+}
+unset($psr_case_dir);
+
 /**
  * Load more posts
  */

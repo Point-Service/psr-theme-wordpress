@@ -1860,6 +1860,7 @@ if (is_readable(__DIR__ . '/psr-report-photos.php')) {
 /**
  * Salva una segnalazione di disservizio proveniente dal relativo percorso guidato.
  */
+if (!defined('PSR_CASE_INTEGRATION_VERSION')) { define('PSR_CASE_INTEGRATION_VERSION', 1); }
 function dci_save_segnalazione_disservizio() {
     if (!check_ajax_referer('dci_segnalazione_disservizio', 'nonce', false)) {
         wp_send_json_error(array(
@@ -1912,6 +1913,8 @@ function dci_save_segnalazione_disservizio() {
             'message' => __('Alcuni dati non sono validi o risultano mancanti. Controlla la segnalazione e riprova.', 'design_comuni_italia'),
         ), 422);
     }
+
+    $psr_case_context = function_exists('psr_case_submission_context') ? psr_case_submission_context($email, $params, $tipologia) : null;
 
     $report_photos = array();
     if (!empty($_FILES) || isset($params['report_photo_count'])) {
@@ -1966,6 +1969,11 @@ function dci_save_segnalazione_disservizio() {
     update_post_meta($post_id, '_dci_segnala_disservizio_riferimento_luogo', $riferimento_luogo);
     update_post_meta($post_id, '_dci_segnala_disservizio_motivo', $motivo);
 
+    if (is_array($psr_case_context) && !psr_case_record_submission($post_id, $psr_case_context)) {
+        wp_delete_post($post_id, true);
+        wp_send_json_error(array('message' => 'Impossibile associare la verifica e-mail alla segnalazione. Riprova.'), 500);
+    }
+
     $notification_params = array(
         'nome' => $nome,
         'cognome' => $cognome,
@@ -1981,10 +1989,16 @@ function dci_save_segnalazione_disservizio() {
         $notification_params['dettagli'] .= "\nAllegati: " . count($report_photos) . ' (consultabili nel pannello riservato)';
     }
     $mail_sent = dci_queue_richiesta_assistenza_notification($post_id, $notification_params, $ticket_code, 'disservizio');
+    $receipt_sent = null;
+    if (is_array($psr_case_context)) {
+        try { $receipt_sent = psr_case_receipt($psr_case_context, $ticket_code); }
+        catch (Throwable $e) { $receipt_sent = false; }
+    }
 
     wp_send_json_success(array(
         'ticket' => $ticket_code,
         'mail_sent' => $mail_sent,
+        'receipt_sent' => $receipt_sent,
     ));
 }
 add_action('wp_ajax_save_segnalazione_disservizio', 'dci_save_segnalazione_disservizio');

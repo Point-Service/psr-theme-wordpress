@@ -281,6 +281,12 @@
 
   function submitReport() {
     if (submitting || photoBusy) return;
+    if (window.psrCaseTracking && !window.psrCaseTracking.canSubmit(getValue('email'))) {
+      goToStep(3);
+      showError('Verifica l’indirizzo e-mail prima di inviare la segnalazione.');
+      window.psrCaseTracking.focusVerification();
+      return;
+    }
 
     submitting = true;
     clearError();
@@ -301,6 +307,7 @@
     body.append('telefono', getValue('phone'));
     body.append('privacy', getEl('privacy') && getEl('privacy').checked ? '1' : '0');
     body.append('website', getValue('report-website'));
+    if (window.psrCaseTracking) window.psrCaseTracking.appendGPS(body);
 
     if (photos.length) {
       body.append('report_photo_count', String(photos.length));
@@ -325,7 +332,9 @@
             var message = result && result.data && result.data.message
               ? result.data.message
               : 'Non è stato possibile inviare la segnalazione.';
-            throw new Error(message);
+            var error = new Error(message);
+            error.status = response.status;
+            throw error;
           }
           return result.data;
         });
@@ -334,6 +343,7 @@
         var formSteps = getEl('form-steps');
         if (formSteps) formSteps.classList.add('d-none');
         setText('report-ticket-code', data.ticket || '');
+        if (window.psrCaseTracking) window.psrCaseTracking.receipt(data);
         if (successBox) {
           successBox.classList.remove('d-none');
           successBox.focus();
@@ -344,12 +354,27 @@
         submitting = false;
         updateButtons();
         showError(error.message || 'Si è verificato un errore. Riprova tra qualche istante.');
+        if (window.psrCaseTracking && error.status === 403) {
+          window.psrCaseTracking.checkSession().then(function () {
+            if (!window.psrCaseTracking.canSubmit(getValue('email'))) {
+              goToStep(3);
+              showError('La verifica e-mail è scaduta. Richiedi un nuovo codice.');
+              window.psrCaseTracking.focusVerification();
+            }
+          });
+        }
       });
   }
 
   btnNext.addEventListener('click', function () {
     if (!isStepValid(currentStep)) {
       showError('Controlla i campi obbligatori prima di proseguire.');
+      return;
+    }
+
+    if (currentStep === 3 && window.psrCaseTracking && !window.psrCaseTracking.canSubmit(getValue('email'))) {
+      showError('Verifica l’indirizzo e-mail prima di proseguire.');
+      window.psrCaseTracking.focusVerification();
       return;
     }
 

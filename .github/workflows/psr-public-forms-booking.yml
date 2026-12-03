@@ -5,11 +5,17 @@ on:
     branches:
       - "fix/psr-public-forms-booking-20261110"
       - master
+      - "qa/psr-case-tracking-20261203"
     paths:
       - "inc/psr-public-request-guard.php"
       - "inc/funzionalita_trasversali.php"
       - "tests/psr-public-forms-booking-smoke.php"
       - ".github/workflows/psr-public-forms-booking.yml"
+      - "inc/psr-case-*.php"
+      - "assets/js/psr-case-tracking.js"
+      - "assets/js/segnalazione.js"
+      - "page-templates/segnala-disservizio.php"
+      - "tests/psr-case-*"
   workflow_dispatch:
 
 jobs:
@@ -31,6 +37,15 @@ jobs:
           php -l inc/psr-public-request-guard.php
           php -l inc/funzionalita_trasversali.php
           php -l tests/psr-public-forms-booking-smoke.php
+          if test -f inc/psr-case-tracking.php; then
+            php -l functions.php
+            php -l inc/psr-case-tracking.php
+            php -l inc/psr-case-admin.php
+            php -l page-templates/segnala-disservizio.php
+            php -l tests/psr-case-tracking-smoke.php
+            node --check assets/js/psr-case-tracking.js
+            node --check assets/js/segnalazione.js
+          fi
 
   wordpress-integration:
     runs-on: ubuntu-latest
@@ -66,6 +81,8 @@ jobs:
           php /tmp/wp-cli.phar core install --path=/tmp/psr-wordpress --url=http://127.0.0.1:8765 --title=PSR-Security-Test --admin_user=ci_admin --admin_password=ci_dummy_password_only --admin_email=ci@example.test
           ln -s "${GITHUB_WORKSPACE}" /tmp/psr-wordpress/wp-content/themes/psr-theme-wordpress
           php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-wordpress
+          # Prima collaudare la compatibilità con il percorso legacy a modulo disabilitato.
+          php /tmp/wp-cli.phar option update _psr_case_tracking_v1 '{"enabled":false}' --format=json --path=/tmp/psr-wordpress
       - name: Test booking slots and abuse controls inside WordPress
         run: |
           set -eu
@@ -160,6 +177,10 @@ jobs:
           test "$status" = "200"
           grep -q '"success":true' /tmp/psr-ajax-disservice.json
           echo "PASS: disservice AJAX submission recorded"
+      - name: Case tracking with verified email, GPS, admin progression and logout
+        run: |
+          set -eu
+          bash tests/psr-case-tracking-e2e.sh
       - name: Print HTTP errors only if failure
         if: failure()
         run: tail -n 120 /tmp/psr-http.log || true

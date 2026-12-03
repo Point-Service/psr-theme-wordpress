@@ -21,6 +21,21 @@ function dci_enqueue_segnalazione_disservizio_script()  {
         'ajaxUrl' => admin_url('admin-ajax.php'),
         'nonce' => wp_create_nonce('dci_segnalazione_disservizio'),
     ));
+    if (function_exists('psr_case_options') && psr_case_options()['enabled']) {
+        $case_options = psr_case_options();
+        $case_script = get_template_directory() . '/assets/js/psr-case-tracking.js';
+        $case_style = get_template_directory() . '/assets/css/psr-case-tracking.css';
+        wp_enqueue_style('psr-case-tracking', get_template_directory_uri() . '/assets/css/psr-case-tracking.css', array(), filemtime($case_style));
+        wp_enqueue_script('psr-case-tracking', get_template_directory_uri() . '/assets/js/psr-case-tracking.js', array('dci-segnalazione'), filemtime($case_script), true);
+        wp_localize_script('psr-case-tracking', 'psrCaseConfig', array(
+            'enabled' => true,
+            'requireOtp' => $case_options['require_otp'],
+            'gps' => $case_options['gps'],
+            'gpsTypes' => psr_case_gps_types(),
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce('dci_segnalazione_disservizio'),
+        ));
+    }
 }
 add_action( 'wp_enqueue_scripts', 'dci_enqueue_segnalazione_disservizio_script' );
    
@@ -39,6 +54,33 @@ add_action( 'wp_enqueue_scripts', 'dci_enqueue_segnalazione_disservizio_script' 
          </div>
       </div>
    </div>
+   <?php if (function_exists('psr_case_options') && psr_case_options()['enabled']) : ?>
+   <div class="container">
+       <div class="row justify-content-center">
+           <div class="col-12 col-lg-10">
+               <section class="psr-case-panel" aria-labelledby="psr-case-area-title">
+                   <div class="psr-case-panel-header">
+                       <div>
+                           <h2 id="psr-case-area-title">Le mie segnalazioni</h2>
+                           <p>Consulta lo stato delle richieste già inviate al Comune.</p>
+                       </div>
+                       <button type="button" class="btn btn-outline-primary psr-case-button" id="psr-case-area-toggle" aria-controls="psr-case-area-body" aria-expanded="false">Consulta segnalazioni</button>
+                   </div>
+                   <div id="psr-case-area-body" class="mt-3" hidden>
+                       <div class="form-group cmp-input">
+                           <label class="cmp-input__label" for="psr-case-area-email">E-mail utilizzata per le segnalazioni</label>
+                           <input class="form-control" type="email" autocomplete="email" id="psr-case-area-email" maxlength="254" required>
+                       </div>
+                       <div id="psr-case-area-auth" class="psr-case-auth"></div>
+                       <button type="button" id="psr-case-logout" class="btn btn-outline-primary psr-case-button mb-3" hidden>Esci dall’area riservata</button>
+                       <p class="small mb-2" role="status" id="psr-case-area-status" aria-live="polite"></p>
+                       <div id="psr-case-list" aria-live="polite"></div>
+                   </div>
+               </section>
+           </div>
+       </div>
+   </div>
+   <?php endif; ?>
    <div id="form-steps">
       <div class="container">
                     <div class="row justify-content-center">
@@ -89,6 +131,7 @@ add_action( 'wp_enqueue_scripts', 'dci_enqueue_segnalazione_disservizio_script' 
                   <strong id="report-ticket-code"></strong>.
                </p>
                <p class="mb-0">Il Comune potrà contattarti ai recapiti indicati se serviranno ulteriori informazioni.</p>
+               <p id="psr-case-receipt-status" class="mt-3 mb-0" hidden></p>
             </div>
          </div>
       </div>
