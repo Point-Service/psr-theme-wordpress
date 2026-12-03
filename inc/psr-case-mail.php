@@ -24,7 +24,8 @@ function psr_case_mail_template($kind,$ticket='',$params=array(),$id=0,$state=''
         $title='Nuova segnalazione di disservizio';
         $intro='È stata acquisita una nuova segnalazione. Accedi al pannello riservato per esaminare la pratica e gestire gli aggiornamenti.';
         $rows=array('Codice pratica'=>$ticket,'Categoria'=>$params['servizio']??'','Luogo'=>$params['luogo']??'','Riferimento'=>$params['riferimento_luogo']??'','Motivo'=>$params['motivo']??'',
-            'Richiedente'=>trim(($params['nome']??'').' '.($params['cognome']??'')));
+            'Richiedente'=>trim(($params['nome']??'').' '.($params['cognome']??'')),
+            'E-mail'=>$params['email']??'','Telefono'=>$params['telefono']??'','Dettagli'=>$params['dettagli']??'');
         $button='Gestisci la segnalazione'; $url=psr_case_mail_admin_target($id);
         $note='Il collegamento richiede l’autenticazione WordPress e i permessi sulla pratica. I dettagli completi e gli allegati sono disponibili nell’area riservata.';
     } elseif ($kind==='otp') {
@@ -37,6 +38,18 @@ function psr_case_mail_template($kind,$ticket='',$params=array(),$id=0,$state=''
         $title=$is_update?'Aggiornamento della tua segnalazione':'Segnalazione acquisita';
         $intro=$is_update?'Il Comune ha aggiornato la tua segnalazione. Consulta lo stato, le comunicazioni e gli eventuali allegati condivisi.':'La tua segnalazione è stata acquisita correttamente. Conserva il codice della pratica per eventuali comunicazioni.';
         $rows=array('Codice pratica'=>$ticket,'Stato'=>$is_update?$state:'Ricevuta');
+        if (!$is_update && $params) {
+            $rows+=array(
+                'Richiedente'=>trim(($params['nome']??'').' '.($params['cognome']??'')),
+                'E-mail'=>$params['email']??'','Telefono'=>$params['telefono']??'',
+                'Categoria'=>$params['servizio']??'','Luogo'=>$params['luogo']??'',
+                'Indirizzo o riferimento'=>$params['riferimento_luogo']??'',
+                'Motivo'=>$params['motivo']??'','Dettagli'=>$params['dettagli']??'',
+                'Posizione GPS'=>$params['gps']??'',
+                'File allegati'=>isset($params['attachment_count'])?(string)(int)$params['attachment_count']:''
+            );
+            $intro.=' Di seguito trovi la copia dei dati trasmessi e, se presenti, i file allegati acquisiti dal portale.';
+        }
         $button='Consulta le mie segnalazioni'; $url=psr_case_mail_public_url();
         $steps='Apri il servizio Le mie segnalazioni, inserisci l’indirizzo e-mail usato per la richiesta e conferma il codice OTP ricevuto. Potrai consultare tutte le pratiche associate alla tua e-mail verificata.';
         $note='Non è necessario registrarsi al portale o utilizzare SPID. Il servizio non costituisce un canale per le emergenze.';
@@ -59,7 +72,7 @@ function psr_case_mail_template($kind,$ticket='',$params=array(),$id=0,$state=''
         $html.='<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #dce5ed;background:#f7fafc;border-radius:10px;margin-bottom:22px">';
         foreach ($rows as $label=>$value) {
             if (!is_scalar($value) || trim((string)$value)==='') { continue; }
-            $html.='<tr><td style="padding:10px 16px;border-bottom:1px solid #e3ebf2"><span style="display:block;font-size:12px;color:#465c70">'.$e($label).'</span><strong style="font-size:16px;color:#163d60;overflow-wrap:anywhere;word-break:break-word">'.$e($value).'</strong></td></tr>';
+            $html.='<tr><td style="padding:10px 16px;border-bottom:1px solid #e3ebf2"><span style="display:block;font-size:12px;color:#465c70">'.$e($label).'</span><strong style="font-size:16px;color:#163d60;overflow-wrap:anywhere;word-break:break-word">'.nl2br($e($value),false).'</strong></td></tr>';
             $plain.=$label.': '.$value."\n";
         }
         $html.='</table>';
@@ -85,6 +98,47 @@ function psr_case_mail_send($email,$message,$headers=array(),$otp=false) {
     }
     $headers[]='Content-Type: text/html; charset=UTF-8';
     return wp_mail($email,$message['subject'],$message['html'],$headers)===true;
+}
+/**
+ * Copia dei soli allegati validati nella richiesta corrente. WordPress richiede
+ * percorsi locali per wp_mail: directory privata temporanea, nessun upload pubblico.
+ * Il fallimento della posta non elimina la segnalazione già acquisita.
+ */
+function psr_case_mail_send_receipt($email,$message,$photos) {
+    if (!is_string($email) || !is_email($email) || !is_array($photos) || count($photos)>3) { return false; }
+    if (!$photos) { return psr_case_mail_send($email,$message); }
+    $tmp=realpath(sys_get_temp_dir());
+    if ($tmp===false || !is_dir($tmp) || !is_writable($tmp)) { return false; }
+    foreach (array(ABSPATH,$_SERVER['DOCUMENT_ROOT']??'') as $root) {
+        if (!is_string($root) || $root==='') { continue; }
+        $root=realpath($root);
+        if ($root!==false && ($tmp===$root || strpos($tmp.DIRECTORY_SEPARATOR,rtrim($root,DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR)===0)) { return false; }
+    }
+    $dir=$tmp.DIRECTORY_SEPARATOR.'psr-case-'.bin2hex(random_bytes(24));
+    if (!@mkdir($dir,0700)) { return false; }
+    $files=array();
+    $cleanup=static function() use (&$files,$dir) {
+        foreach ($files as $file) { if (is_file($file)) { @unlink($file); } }
+        if (is_dir($dir)) { @rmdir($dir); }
+    };
+    register_shutdown_function($cleanup);
+    try {
+        $index=0; $pdfs=0;
+        foreach ($photos as $encoded) {
+            $index++;
+            if (!is_string($encoded)) { return false; }
+            $pdf=strpos($encoded,'pdf:')===0;
+            if ($pdf && ++$pdfs>1) { return false; }
+            $raw=$pdf?substr($encoded,4):$encoded;
+            if (strlen($raw)>($pdf?2796204:655360)) { return false; }
+            $data=base64_decode($raw,true);
+            if ($data===false || ($pdf?(strlen($data)>2097152 || substr($data,0,5)!=='%PDF-'):(strlen($data)>491520 || substr($data,0,3)!=="\xFF\xD8\xFF"))) { return false; }
+            $file=$dir.DIRECTORY_SEPARATOR.($pdf?'documento-':'foto-').$index.($pdf?'.pdf':'.jpg');
+            $files[]=$file;
+            if (file_put_contents($file,$data,LOCK_EX)!==strlen($data) || !@chmod($file,0600)) { return false; }
+        }
+        return wp_mail($email,$message['subject'],$message['html'],array('Content-Type: text/html; charset=UTF-8'),$files)===true;
+    } finally { $cleanup(); }
 }
 function psr_case_mail_preview_authorized() {
     return is_ssl() && (int)get_current_user_id()===1 && current_user_can('manage_options')

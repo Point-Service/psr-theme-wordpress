@@ -252,8 +252,15 @@ function psr_case_record_submission($id,$context) {
     }
     return true;
 }
-function psr_case_receipt($context,$ticket) {
+function psr_case_receipt($context,$ticket,$params=array(),$photos=array()) {
     if (!is_array($context) || !$context['verified'] || !psr_case_options()['receipt']) { return null; }
+    if (function_exists('psr_case_mail_template') && function_exists('psr_case_mail_send_receipt')) {
+        if (!empty($context['gps'])) {
+            $params['gps']=$context['gps']['lat'].', '.$context['gps']['lng'].' (precisione circa '.$context['gps']['accuracy'].' m)';
+        }
+        $params['attachment_count']=count($photos);
+        return psr_case_mail_send_receipt($context['email'],psr_case_mail_template('receipt',$ticket,$params),$photos);
+    }
     return wp_mail($context['email'],'Segnalazione acquisita - '.$ticket,
         "La tua segnalazione è stata acquisita dal Comune.\nCodice: ".$ticket."\n\nPuoi consultarla dal servizio Segnala disservizio > Le mie segnalazioni del portale istituzionale.")===true;
 }
