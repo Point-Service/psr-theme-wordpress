@@ -269,4 +269,9 @@
     if(event.persisted){clearList();checkSession().then(function(){if(verified&&area&&!area.hidden)areaSignedIn();});}
   });
   checkSession();
+  if (areaButton && area && area.hidden && location.hash === '#psr-case-area-title') {
+    areaButton.click();
+    var heading=el('psr-case-area-title');
+    if(heading)heading.scrollIntoView({block:'start'});
+  }
 })();

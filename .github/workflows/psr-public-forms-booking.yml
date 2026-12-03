@@ -6,6 +6,7 @@ on:
       - "fix/psr-public-forms-booking-20261110"
       - master
       - "qa/psr-case-tracking-20261203"
+      - "qa/psr-case-mail-20261203"
     paths:
       - "inc/psr-public-request-guard.php"
       - "inc/funzionalita_trasversali.php"
@@ -41,6 +42,9 @@ jobs:
             php -l functions.php
             php -l inc/psr-case-tracking.php
             php -l inc/psr-case-admin.php
+            if test -f inc/psr-case-mail.php; then php -l inc/psr-case-mail.php; fi
+            php -l inc/psr-otp-smtp.php
+            php tests/psr-otp-smtp-smoke.php
             php -l page-templates/segnala-disservizio.php
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js

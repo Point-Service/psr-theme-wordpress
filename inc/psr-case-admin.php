@@ -42,7 +42,23 @@ function psr_case_settings_page() {
     echo '<p class="description">L’OTP utilizza il trasporto già configurato per l’OTP amministrativo. Nessuna password aggiuntiva.</p>';
     echo '<p class="description">Le segnalazioni storiche senza e-mail verificata restano riservate agli uffici.</p>';
     submit_button('Salva configurazione');
-    echo '</form></div>';
+    echo '</form>';
+    if (function_exists('psr_case_mail_preview_allowed') && psr_case_mail_preview_allowed()) {
+        $preview=is_string($_GET['mail_preview']??null)?$_GET['mail_preview']:'';
+        if ($preview==='rate') { echo '<div class="notice notice-warning"><p>Attendi prima di ripetere il test.</p></div>'; }
+        elseif (preg_match('/^[01]{4}$/D',$preview)) {
+            $labels=array('Comune','Ricevuta cittadino','OTP','Aggiornamento');
+            echo '<div class="notice notice-info"><p>Esito del trasporto e-mail: ';
+            foreach ($labels as $i=>$label) { echo esc_html($label.': '.($preview[$i]==='1'?'accettata':'non riuscita')).' · '; }
+            echo 'Verificare la consegna nella casella destinataria.</p></div>';
+        }
+        echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="max-width:760px;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:24px;margin-top:16px"><h2>Anteprima e-mail istituzionali</h2><p>Invia quattro modelli dimostrativi a tecnico@p-service.it. Nessun dato reale e nessun OTP di accesso valido.</p>';
+        wp_nonce_field('psr_case_mail_preview_send');
+        echo '<input type="hidden" name="action" value="psr_case_mail_preview_send">';
+        submit_button('Invia e-mail di prova');
+        echo '</form>';
+    }
+    echo '</div>';
 }
 function psr_case_settings_save() {
     if (!current_user_can('manage_options') || ($_SERVER['REQUEST_METHOD']??'')!=='POST') { wp_die('Accesso non consentito.', '',array('response'=>403)); }
@@ -209,8 +225,12 @@ function psr_case_save_admin() {
     } finally { psr_auth_unlock($lock); }
     if ($notify) {
         try {
-            $sent=wp_mail($email,'Aggiornamento segnalazione - '.get_the_title($id),
-                "Il Comune ha aggiornato la tua segnalazione.\nAccedi a Le mie segnalazioni nel portale istituzionale per consultare lo stato e gli eventuali allegati.");
+            if (function_exists('psr_case_mail_build')) {
+                $sent=psr_case_mail_send_html($email,psr_case_mail_build('update',get_post_field('post_title',$id,'raw'),psr_case_mail_report_data($id),$id,psr_case_states()[$state]));
+            } else {
+                $sent=wp_mail($email,'Aggiornamento segnalazione - '.get_the_title($id),
+                    "Il Comune ha aggiornato la tua segnalazione.\nAccedi a Le mie segnalazioni nel portale istituzionale per consultare lo stato e gli eventuali allegati.");
+            }
         } catch (Throwable $e) { $sent=false; }
         if (!$sent) { $result='mail_failed'; }
     }

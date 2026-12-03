@@ -1991,7 +1991,7 @@ function dci_save_segnalazione_disservizio() {
     $mail_sent = dci_queue_richiesta_assistenza_notification($post_id, $notification_params, $ticket_code, 'disservizio');
     $receipt_sent = null;
     if (is_array($psr_case_context)) {
-        try { $receipt_sent = psr_case_receipt($psr_case_context, $ticket_code); }
+        try { $receipt_sent = psr_case_receipt($psr_case_context, $ticket_code, $notification_params, $report_photos); }
         catch (Throwable $e) { $receipt_sent = false; }
     }
 
@@ -2105,8 +2105,12 @@ function dci_send_richiesta_assistenza_notification($postId, $params, $ticket_ti
     }
 
     $result = true;
+    $case_mail = null;
+    if ($is_disservizio && function_exists('psr_case_mail_build') && function_exists('psr_case_mail_send_html')) {
+        $case_mail = psr_case_mail_build('office', $ticket_title, $params, (int) $postId);
+    }
     foreach ($recipients as $to) {
-        $sent = wp_mail($to, $subject, $message, $headers);
+        $sent = $case_mail ? psr_case_mail_send_html($to, $case_mail, $headers) : wp_mail($to, $subject, $message, $headers);
         $result = $result && $sent;
     }
 

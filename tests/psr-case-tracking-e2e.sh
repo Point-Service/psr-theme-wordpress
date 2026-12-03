@@ -20,6 +20,13 @@ add_filter('pre_wp_mail',static function($pre,$atts) {
         && preg_match('/Codice di verifica: ([0-9]{6})/',$atts['message'],$m)) {
         file_put_contents('/tmp/psr-ci-case-otp',$m[1],LOCK_EX);
     }
+    if (strpos($atts['subject'],'Segnalazione acquisita - ')!==false) {
+        $copies=array();
+        foreach ((array)$atts['attachments'] as $path) {
+            $copies[]=array('name'=>basename($path),'sha256'=>hash_file('sha256',$path),'path'=>$path);
+        }
+        file_put_contents('/tmp/psr-ci-receipt.json',json_encode(array('to'=>$atts['to'],'message'=>$atts['message'],'headers'=>$atts['headers'],'copies'=>$copies)),LOCK_EX);
+    }
     return true;
 },10,2);
 PHP
@@ -57,6 +64,13 @@ test "$status" = 200
 grep -q '"success":true' /tmp/case-submit.json
 grep -q '"receipt_sent":true' /tmp/case-submit.json
 echo 'PASS: verified submission and receipt'
+python3 - <<'PY'
+import json
+d=json.load(open('/tmp/psr-ci-receipt.json'))
+assert 'case-citizen@example.test' in d['to']
+assert 'Giulia' in d['message'] and 'Rossi' in d['message'] and 'Test buca' in d['message']
+assert 'psr-case-area-title' in d['message'] and 'text/html' in str(d['headers'])
+PY
 status=$(curl -sS -o /tmp/case-list-denied.json -w '%{http_code}' "${common[@]}" --data-urlencode 'action=psr_case_list_endpoint')
 test "$status" = 403
 status=$(curl -sS -o /tmp/case-list.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')
@@ -122,6 +136,25 @@ test "$status" = 200
 grep -q "$shared_file" /tmp/case-list-attachments.json
 if grep -q "$private_file" /tmp/case-list-attachments.json; then echo 'FAIL: private attachment identifier disclosed'; exit 1; fi
 echo 'PASS: actual multipart upload and private/shared attachment access'
+# Submit a second real report with an original photo, and check the exact MIME
+# attachment bytes against the already validated stored image, not the raw upload.
+photo_fields=(-F 'action=save_segnalazione_disservizio' -F "nonce=$nonce" -F 'nome=Giulia' -F 'cognome=Rossi' -F "email=$email" -F 'luogo_id=altro' -F 'luogo=Strada CI' -F 'tipologia=Buche o dissesto stradale' -F 'motivo=Test copia foto' -F 'privacy=1' -F 'report_photo_count=1' -F 'report_photo_0=@/tmp/psr-ci-case.jpg;type=image/jpeg')
+status=$(curl -sS -o /tmp/case-photo-submit.json -w '%{http_code}' -X POST "$url" --cookie "$session" "${photo_fields[@]}")
+test "$status" = 200
+grep -q '"receipt_sent":true' /tmp/case-photo-submit.json
+python3 - <<'PY'
+import json,os
+d=json.load(open('/tmp/psr-ci-receipt.json'))
+assert 'case-citizen@example.test' in d['to'] and 'Test copia foto' in d['message']
+assert len(d['copies'])==1 and d['copies'][0]['name']=='foto-1.jpg'
+assert not os.path.exists(d['copies'][0]['path'])
+assert not os.path.exists(os.path.dirname(d['copies'][0]['path']))
+open('/tmp/case-copy-hash','w').write(d['copies'][0]['sha256'])
+PY
+ticket=$(python3 -c 'import json;print(json.load(open("/tmp/case-photo-submit.json"))["data"]["ticket"])')
+expected=$(cat /tmp/case-copy-hash)
+"${wp[@]}" eval "\$p=get_page_by_title('$ticket',OBJECT,'segnala_disservizio'); if(!\$p || hash('sha256',base64_decode(psr_case_meta(\$p->ID,'_psr_report_photo_0'),true))!=='$expected') {throw new Exception('Attachment copy mismatch');}"
+echo 'PASS: receipt includes original validated photo; temporary files removed'
 rm -f /tmp/psr-wordpress/psr-ci-case-upload.php /tmp/psr-ci-case.jpg
 status=$(curl -sS -o /tmp/case-logout.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_logout')
 test "$status" = 200

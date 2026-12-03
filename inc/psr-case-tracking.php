@@ -4,6 +4,7 @@
  * Non crea utenti, non modifica login, ruoli, SMTP o sessioni WordPress.
  */
 if (!defined('ABSPATH')) { exit; }
+if (is_readable(__DIR__.'/psr-case-mail.php')) { require_once __DIR__.'/psr-case-mail.php'; }
 
 function psr_case_options() {
     $saved = get_option('_psr_case_tracking_v1', array());
@@ -129,6 +130,13 @@ function psr_case_public_guard() {
 }
 function psr_case_post($key) { return isset($_POST[$key]) && is_string($_POST[$key]) ? wp_unslash($_POST[$key]) : ''; }
 function psr_case_mail_otp($email,$code) {
+    if (function_exists('psr_case_mail_build') && function_exists('psr_case_mail_send_html')) {
+        $m=psr_case_mail_build('otp',$code);
+        if (function_exists('psr_otp_smtp_enabled') && psr_otp_smtp_enabled()) {
+            return function_exists('psr_otp_smtp_send') && psr_otp_smtp_send($email,$m['subject'],$m['html'],null,true,$m['plain'])===true;
+        }
+        return psr_case_mail_send_html($email,$m);
+    }
     $subject='['.wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES).'] Codice verifica segnalazioni';
     $body="Codice di verifica: ".$code."\n\nScade dopo 5 minuti. Non condividere il codice. Se non hai richiesto l'accesso, ignora questo messaggio.";
     // Identico percorso di trasporto dell'OTP PSR, ma nessun coinvolgimento dell'account amministrativo.
@@ -252,8 +260,14 @@ function psr_case_record_submission($id,$context) {
     }
     return true;
 }
-function psr_case_receipt($context,$ticket) {
+function psr_case_receipt($context,$ticket,$params=array(),$photos=array()) {
     if (!is_array($context) || !$context['verified'] || !psr_case_options()['receipt']) { return null; }
+    if (function_exists('psr_case_mail_copy_receipt')) {
+        if (!empty($context['gps']) && is_array($context['gps'])) {
+            $params['gps']=$context['gps']['lat'].', '.$context['gps']['lng'].' (precisione circa '.$context['gps']['accuracy'].' m)';
+        }
+        return psr_case_mail_copy_receipt($context['email'],$ticket,$params,$photos);
+    }
     return wp_mail($context['email'],'Segnalazione acquisita - '.$ticket,
         "La tua segnalazione è stata acquisita dal Comune.\nCodice: ".$ticket."\n\nPuoi consultarla dal servizio Segnala disservizio > Le mie segnalazioni del portale istituzionale.")===true;
 }
