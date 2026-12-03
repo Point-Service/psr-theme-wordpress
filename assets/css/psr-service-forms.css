@@ -1,0 +1,317 @@
+/* PSR - percorso servizi al cittadino.
+ * Tutte le regole sono circoscritte ai due template esplicitamente abilitati.
+ * Non modificare la visibilità degli step, i dati dei moduli o i componenti globali.
+ */
+.psr-service-form {
+    --psr-form-accent: var(--bs-primary, #0066cc);
+    --psr-form-ink: #20374d;
+    --psr-form-muted: #526579;
+    --psr-form-line: #dce5ed;
+    --psr-form-soft: #f5f8fb;
+    --psr-form-shadow: 0 3px 14px rgba(27,53,78,.055);
+    --psr-form-radius: 14px;
+}
+.psr-service-form #form-steps .cmp-hero {
+    margin: .5rem 0 1.5rem;
+}
+.psr-service-form #form-steps .cmp-hero .it-hero-wrapper {
+    min-height: 0;
+}
+.psr-service-form #form-steps .cmp-hero .hero-title {
+    font-size: clamp(1.75rem, 3.5vw, 2.45rem);
+    line-height: 1.2;
+    letter-spacing: -.025em;
+    font-weight: 700;
+    margin-bottom: .65rem;
+}
+.psr-service-form #form-steps .cmp-hero p {
+    max-width: 760px;
+    color: var(--psr-form-muted);
+    line-height: 1.65;
+}
+.psr-service-form .report-progress-navigation,
+.psr-service-form .booking-progress-navigation {
+    border-bottom: 0;
+    margin-bottom: 1.75rem;
+    padding-bottom: 0;
+}
+.psr-service-form .cmp-info-progress {
+    border: 1px solid var(--psr-form-line);
+    border-radius: 12px;
+    padding: .5rem;
+    background: #fff;
+    box-shadow: var(--psr-form-shadow);
+}
+.psr-service-form .cmp-info-progress .info-progress-wrapper {
+    min-width: 0;
+    flex: 1 1 0;
+    border: 0;
+    padding-left: .5rem !important;
+    padding-right: .5rem !important;
+}
+.psr-service-form .cmp-info-progress .info-progress-body {
+    border: 0;
+    border-bottom: 3px solid var(--psr-form-line);
+    border-radius: 7px;
+    min-height: 60px;
+    gap: .35rem;
+    align-items: center !important;
+    padding: .75rem .45rem !important;
+    color: var(--psr-form-muted);
+}
+.psr-service-form .cmp-info-progress .info-progress-body .title-medium {
+    font-size: .94rem;
+    line-height: 1.35;
+    font-weight: 600;
+    text-transform: none !important;
+    overflow-wrap: anywhere;
+}
+.psr-service-form .cmp-info-progress .step-active .info-progress-body {
+    border-bottom-color: var(--psr-form-accent);
+    background-color: var(--psr-form-soft);
+    color: var(--psr-form-ink);
+}
+.psr-service-form .cmp-info-progress .completed .info-progress-body {
+    border-bottom-color: #438360;
+    color: #236742;
+}
+.psr-service-form .cmp-info-progress .info-progress-body .icon {
+    flex-shrink: 0;
+}
+.psr-service-form .section-wrapper {
+    min-width: 0;
+}
+.psr-service-form .section-wrapper .page-step > .cmp-card {
+    margin-bottom: 1.25rem !important;
+}
+.psr-service-form .section-wrapper .cmp-card > .card {
+    border-radius: var(--psr-form-radius);
+    border: 1px solid var(--psr-form-line);
+    box-shadow: var(--psr-form-shadow) !important;
+    background-color: var(--psr-form-soft);
+    padding: clamp(1rem, 2.8vw, 1.65rem);
+    min-width: 0;
+}
+.psr-service-form .section-wrapper .card-header {
+    background: transparent;
+}
+.psr-service-form .section-wrapper .title-xxlarge,
+.psr-service-form .section-wrapper .title-large-semi-bold {
+    color: var(--psr-form-ink);
+    font-size: clamp(1.18rem, 2.1vw, 1.45rem);
+    line-height: 1.4;
+    font-weight: 650;
+    letter-spacing: -.014em;
+}
+.psr-service-form .section-wrapper .text-paragraph,
+.psr-service-form .section-wrapper .subtitle-small,
+.psr-service-form .section-wrapper .form-text {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.psr-service-form .section-wrapper .form-wrapper,
+.psr-service-form .section-wrapper .cmp-info-summary {
+    border-radius: 10px;
+}
+.psr-service-form .section-wrapper .form-control,
+.psr-service-form .section-wrapper select {
+    max-width: 100%;
+    min-height: 46px;
+}
+.psr-service-form .section-wrapper textarea.form-control {
+    min-height: 120px;
+    resize: vertical;
+}
+.psr-service-form .section-wrapper fieldset {
+    min-width: 0;
+}
+.psr-service-form .section-wrapper .radio-card {
+    border-radius: 10px;
+}
+.psr-service-form .section-wrapper .form-check label {
+    overflow-wrap: anywhere;
+}
+.psr-service-form .section-wrapper .btn,
+.psr-service-form .psr-case-panel .btn {
+    border-radius: 8px;
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+.psr-service-form .section-wrapper .btn:disabled {
+    opacity: .58;
+}
+.psr-service-form .section-wrapper .btn:focus-visible,
+.psr-service-form .section-wrapper input:focus-visible,
+.psr-service-form .section-wrapper select:focus-visible,
+.psr-service-form .section-wrapper textarea:focus-visible,
+.psr-service-form .psr-case-panel button:focus-visible,
+.psr-service-form .psr-case-panel summary:focus-visible {
+    outline: 3px solid var(--psr-form-accent);
+    outline-offset: 3px;
+}
+.psr-service-form .section-wrapper .cmp-nav-steps {
+    border: 1px solid var(--psr-form-line);
+    border-radius: 12px;
+    padding: .85rem 1rem;
+    margin-top: 1.1rem;
+    margin-bottom: 1.5rem;
+    background: #fff;
+}
+.psr-service-form .section-wrapper .steppers-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    margin: 0;
+    padding: 0;
+}
+.psr-service-form .section-wrapper .steppers-nav .btn {
+    padding: .6rem .85rem !important;
+    min-height: 46px;
+}
+.psr-service-form .section-wrapper .steppers-nav .saveBtn.invisible {
+    display: none !important;
+}
+.psr-service-form .section-wrapper .steppers-nav .btn-next-step {
+    margin-left: auto;
+}
+.psr-service-form .report-side-navigation .accordion,
+.psr-service-form .booking-side-navigation .accordion {
+    border: 1px solid var(--psr-form-line);
+    border-radius: 11px;
+    padding: .25rem;
+    background: #fff;
+}
+.psr-service-form .report-side-navigation .accordion-button,
+.psr-service-form .booking-side-navigation .accordion-button {
+    font-size: .82rem;
+    letter-spacing: .02em;
+}
+.psr-service-form .report-side-navigation .nav-link,
+.psr-service-form .booking-side-navigation .nav-link {
+    border-radius: 6px;
+}
+.psr-service-form .psr-case-panel {
+    border: 1px solid var(--psr-form-line);
+    border-left: 4px solid var(--psr-form-accent);
+    box-shadow: var(--psr-form-shadow);
+    border-radius: var(--psr-form-radius);
+    margin-bottom: 1.5rem;
+    padding: 1.1rem 1.25rem;
+}
+.psr-service-form .psr-case-panel-header h2 {
+    color: var(--psr-form-ink);
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: .3rem;
+}
+.psr-service-form .psr-case-panel-header p {
+    color: var(--psr-form-muted);
+    line-height: 1.5;
+}
+.psr-service-form #psr-case-area-body {
+    border-top: 1px solid var(--psr-form-line);
+    padding-top: 1rem;
+}
+.psr-service-form .psr-case-auth {
+    background: #fff;
+    border-radius: 11px;
+}
+.psr-service-form .psr-case-card {
+    box-shadow: var(--psr-form-shadow);
+}
+.psr-service-form .psr-case-card-summary:hover {
+    background: var(--psr-form-soft);
+    border-radius: 10px;
+}
+.psr-service-form .psr-case-card-summary {
+    min-height: 56px;
+}
+.psr-service-form .psr-case-otp {
+    font-size: 1.2rem;
+}
+.psr-service-form #report-success .alert,
+.psr-service-form #final-step .cmp-card > .card {
+    border-radius: var(--psr-form-radius) !important;
+    overflow-wrap: anywhere;
+}
+@media(min-width:992px) {
+    .psr-service-form .cmp-info-progress:not(.d-none) { display: flex !important; }
+    .psr-service-form .section-wrapper .cmp-nav-steps { padding: .9rem 1.15rem; }
+}
+@media(max-width:991.98px) {
+    .psr-service-form .report-progress-navigation,
+    .psr-service-form .booking-progress-navigation {
+        margin-bottom: 1.1rem;
+    }
+    .psr-service-form .cmp-info-progress { padding: .8rem .9rem; }
+    .psr-service-form .iscrizioni-header .step-title {
+        border: 0;
+        box-shadow: none !important;
+        padding: .1rem 0 .65rem;
+        margin: 0;
+        color: var(--psr-form-ink);
+        gap: .5rem;
+        font-size: 1.12rem;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+    .psr-service-form .iscrizioni-header .step-title .step {
+        font-size: .84rem;
+        white-space: nowrap;
+        color: var(--psr-form-muted);
+        border: 1px solid var(--psr-form-line);
+        background-color: var(--psr-form-soft);
+        padding: .2rem .55rem;
+        border-radius: 6px;
+    }
+    .psr-service-form .iscrizioni-header > p {
+        font-size: .86rem;
+        margin: .6rem 0 0 !important;
+        line-height: 1.5;
+    }
+    .psr-service-form .iscrizioni-header .step-title {
+        background-image: linear-gradient(var(--psr-form-accent),var(--psr-form-accent)),linear-gradient(var(--psr-form-line),var(--psr-form-line));
+        background-repeat: no-repeat;
+        background-position: left bottom;
+        background-size: var(--psr-form-progress,25%) 4px,100% 4px;
+    }
+    .psr-service-report [data-progress="1"] { --psr-form-progress: 25%; }
+    .psr-service-report [data-progress="2"] { --psr-form-progress: 50%; }
+    .psr-service-report [data-progress="3"] { --psr-form-progress: 75%; }
+    .psr-service-report [data-progress="4"] { --psr-form-progress: 100%; }
+    .psr-service-booking [data-progress="1"] { --psr-form-progress: 16.6667%; }
+    .psr-service-booking [data-progress="2"] { --psr-form-progress: 33.3333%; }
+    .psr-service-booking [data-progress="3"] { --psr-form-progress: 50%; }
+    .psr-service-booking [data-progress="4"] { --psr-form-progress: 66.6667%; }
+    .psr-service-booking [data-progress="5"] { --psr-form-progress: 83.3333%; }
+    .psr-service-booking [data-progress="6"] { --psr-form-progress: 100%; }
+}
+@media(max-width:575.98px) {
+    .psr-service-form #form-steps .cmp-hero { margin: .3rem 0 1rem; }
+    .psr-service-form #form-steps .cmp-hero .hero-title { font-size: 1.75rem; }
+    .psr-service-form .section-wrapper .cmp-card > .card { padding: 1rem; }
+    .psr-service-form .section-wrapper .form-wrapper { padding: .8rem !important; }
+    .psr-service-form .section-wrapper .form-control,
+    .psr-service-form .section-wrapper select,
+    .psr-service-form .psr-case-panel input { font-size: 16px; }
+    .psr-service-form .section-wrapper .cmp-nav-steps { padding: .65rem; }
+    .psr-service-form .section-wrapper .steppers-nav .btn-back-step,
+    .psr-service-form .section-wrapper .steppers-nav .btn-next-step {
+        flex: 1 1 calc(50% - .65rem);
+        margin: 0;
+        justify-content: center;
+    }
+    .psr-service-form .section-wrapper .steppers-nav .saveBtn {
+        order: 3;
+        flex-basis: 100%;
+    }
+    .psr-service-form .psr-case-panel { padding: .9rem; }
+    .psr-service-form .psr-case-panel-header .btn { width: 100%; }
+    .psr-service-form .section-wrapper .cmp-info-summary { padding: .85rem !important; }
+    .psr-service-form .section-wrapper .single-line-info { overflow-wrap: anywhere; }
+}

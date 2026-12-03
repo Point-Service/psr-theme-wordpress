@@ -9,6 +9,10 @@
   global $post;
 
 function dci_enqueue_segnalazione_disservizio_script()  {
+    $psr_form_style = get_template_directory() . '/assets/css/psr-service-forms.css';
+    if (is_readable($psr_form_style)) {
+        wp_enqueue_style('psr-service-forms', get_template_directory_uri() . '/assets/css/psr-service-forms.css', array(), filemtime($psr_form_style));
+    }
     $script_path = get_template_directory() . '/assets/js/segnalazione.js';
     wp_enqueue_script(
         'dci-segnalazione',
@@ -42,7 +46,7 @@ add_action( 'wp_enqueue_scripts', 'dci_enqueue_segnalazione_disservizio_script' 
     get_header();
    
    ?>
-<main>
+<main class="psr-service-form psr-service-report">
    <?php
       while ( have_posts() ) :
       	the_post();

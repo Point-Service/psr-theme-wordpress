@@ -7,6 +7,7 @@ on:
       - master
       - "qa/psr-case-tracking-20261203"
       - "qa/psr-case-mail-20261203"
+      - "qa/psr-service-ui-20261203"
     paths:
       - "inc/psr-public-request-guard.php"
       - "inc/funzionalita_trasversali.php"
@@ -16,6 +17,9 @@ on:
       - "assets/js/psr-case-tracking.js"
       - "assets/js/segnalazione.js"
       - "page-templates/segnala-disservizio.php"
+      - "page-templates/prenota-appuntamento.php"
+      - "assets/css/psr-service-forms.css"
+      - "tests/psr-service-ui.cjs"
       - "tests/psr-case-*"
   workflow_dispatch:
 
@@ -185,6 +189,13 @@ jobs:
         run: |
           set -eu
           bash tests/psr-case-tracking-e2e.sh
+      - name: Browser checks responsive public forms
+        if: ${{ hashFiles('assets/css/psr-service-forms.css') != '' }}
+        run: |
+          set -eu
+          npm install --prefix /tmp/psr-ui --no-audit --no-fund playwright@1.51.1
+          /tmp/psr-ui/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/psr-ui/node_modules node tests/psr-service-ui.cjs
       - name: Print HTTP errors only if failure
         if: failure()
         run: tail -n 120 /tmp/psr-http.log || true
