@@ -6,6 +6,23 @@ function psr_case_admin_allowed($id) {
     return $p && psr_case_type($id)!=='' && ($p->post_status==='private' || ($p->post_type==='richiesta_assistenza' && $p->post_status==='publish'))
         && is_user_logged_in() && current_user_can('read_post',$id) && current_user_can('edit_post',$id);
 }
+/** Coordinate fornite dal cittadino, non certificate. Nessuna chiamata a Google prima del clic. */
+function psr_case_admin_gps($id) {
+    if (!psr_case_admin_allowed($id)) { return null; }
+    $gps=json_decode(psr_case_meta($id,'_psr_case_gps'),true);
+    if (!is_array($gps)) { return null; }
+    foreach (array('lat'=>90,'lng'=>180,'accuracy'=>100000) as $key=>$limit) {
+        $n=$gps[$key]??null;
+        if ((!is_int($n) && !is_float($n)) || !is_finite((float)$n) || abs($n)>$limit || ($key==='accuracy' && $n<0)) { return null; }
+    }
+    $gps['url']='https://www.google.com/maps/search/?api=1&query='.rawurlencode(number_format($gps['lat'],6,'.','').','.number_format($gps['lng'],6,'.',''));
+    return $gps;
+}
+function psr_case_admin_gps_html($id) {
+    $gps=psr_case_admin_gps($id);
+    if (!$gps) { return ''; }
+    return '<div style="border:1px solid #dcdcde;border-radius:8px;padding:12px;margin:12px 0"><p style="margin-top:0"><strong>Posizione indicata dal cittadino</strong><br>'.esc_html(number_format($gps['lat'],6,'.','').', '.number_format($gps['lng'],6,'.','')).'<br>Precisione stimata: '.esc_html((string)round($gps['accuracy'])).' m. Posizione non certificata.</p><a class="button button-secondary" href="'.esc_url($gps['url']).'" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Apri in Google Maps</a><p class="description" style="margin-bottom:0">Aprendo la mappa, le sole coordinate vengono trasmesse a Google.</p></div>';
+}
 function psr_case_admin_url($id) {
     return add_query_arg(array('post_type'=>psr_case_type($id)?:'segnala_disservizio','page'=>'psr-case-manage','report_id'=>(int)$id),admin_url('edit.php'));
 }
@@ -102,6 +119,7 @@ function psr_case_add_workflow_box($post) {
         if (!psr_case_admin_allowed($post->ID)) { return; }
         $c=psr_case_current($post->ID);
         echo '<p>Stato: <strong>'.esc_html(psr_case_states()[$c['state']]??'Ricevuta').'</strong></p><p><a class="button button-primary" href="'.esc_url(psr_case_admin_url($post->ID)).'">Gestisci pratica e allegati</a></p>';
+        echo psr_case_admin_gps_html($post->ID);
     },$post->post_type,'side','high');
 }
 add_action('add_meta_boxes_segnala_disservizio','psr_case_add_workflow_box');
@@ -131,10 +149,7 @@ function psr_case_manage_page() {
     echo '<p><strong>Richiedente:</strong> '.esc_html(psr_case_meta($id,$prefix.'nome').' '.psr_case_meta($id,$prefix.'cognome')).'<br><strong>E-mail:</strong> '.esc_html($email).' — '.($verified?'verificata':'non verificata').'</p>';
     echo '<p><strong>Luogo:</strong> '.esc_html(psr_case_meta($id,$prefix.'luogo')).' '.esc_html(psr_case_meta($id,$prefix.'riferimento_luogo')).'</p>';
     echo '<p>'.nl2br(esc_html(psr_case_meta($id,$prefix.'dettagli'))).'</p>';
-    $gps=json_decode(psr_case_meta($id,'_psr_case_gps'),true);
-    if (is_array($gps) && isset($gps['lat'],$gps['lng'],$gps['accuracy'])) {
-        echo '<p><strong>Posizione indicata dal cittadino:</strong> '.esc_html((string)$gps['lat']).', '.esc_html((string)$gps['lng']).' (precisione circa '.esc_html((string)$gps['accuracy']).' m).</p>';
-    }
+    echo psr_case_admin_gps_html($id);
     echo '<p><a href="'.esc_url(get_edit_post_link($id,'raw')).'">Dati originali e allegati del cittadino</a></p></section>';
     echo '<section style="background:white;padding:20px;border:1px solid #dcdcde;border-radius:12px"><h2 style="margin-top:0">Aggiorna la pratica</h2>';
     echo '<form method="post" enctype="multipart/form-data" action="'.esc_url(admin_url('admin-post.php')).'">';

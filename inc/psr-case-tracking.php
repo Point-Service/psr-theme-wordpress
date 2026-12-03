@@ -229,7 +229,7 @@ function psr_case_gps_types() {
     return array('Danneggiamento luogo pubblico','Illuminazione pubblica non funzionante','Buche o dissesto stradale','Segnaletica stradale danneggiata o mancante','Semaforo non funzionante','Rifiuti abbandonati o mancata raccolta','Verde pubblico e alberature','Arredo urbano danneggiato','Barriere architettoniche o problemi di accessibilità','Perdita d’acqua o problema alla rete idrica','Fognatura o caditoia ostruita','Animali vaganti o problematiche igienico-sanitarie');
 }
 function psr_case_coordinates($params,$type) {
-    if (!psr_case_options()['gps'] || !in_array($type,psr_case_gps_types(),true) || ($params['psr_gps_consent']??'')!=='1') { return null; }
+    if (!psr_case_options()['gps'] || ($type!=='richiesta_assistenza' && !in_array($type,psr_case_gps_types(),true)) || ($params['psr_gps_consent']??'')!=='1') { return null; }
     $v=array();
     foreach (array('lat'=>90,'lng'=>180,'accuracy'=>100000) as $k=>$max) {
         $raw=$params['psr_gps_'.$k]??null;

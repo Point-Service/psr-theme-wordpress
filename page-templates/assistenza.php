@@ -36,7 +36,7 @@ function dci_enqueue_dci_assistence_script()  {
             'enabled' => true,
             'caseType' => 'richiesta_assistenza',
             'requireOtp' => $case_options['require_otp'],
-            'gps' => false,
+            'gps' => $case_options['gps'],
             'gpsTypes' => psr_case_gps_types(),
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'nonce' => wp_create_nonce('dci_segnalazione_disservizio'),
@@ -307,6 +307,9 @@ get_header();
                                                         </span>
                                                     </div>
                                                 </div>
+<?php if (function_exists('psr_case_options') && psr_case_options()['enabled'] && psr_case_options()['gps']) : ?>
+<div id="psr-assistance-gps"></div>
+<?php endif; ?>
 <?php if (function_exists('psr_case_options') && psr_case_options()['enabled'] && function_exists('psr_report_photos_available') && psr_report_photos_available()) : ?>
 <div class="border-top border-light pt-3 mt-4" id="report-photo-section">
                         <h3 class="title-medium-semi-bold mb-2">Allegati (facoltativi)</h3>

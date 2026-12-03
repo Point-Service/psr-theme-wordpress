@@ -323,6 +323,7 @@
     body.append('privacyChecked', getEl('privacy') && getEl('privacy').checked ? '1' : '0');
 
     if(window.psrCaseConfig)body.append('nonce',window.psrCaseConfig.nonce);
+    if(window.psrCaseTracking)window.psrCaseTracking.appendGPS(body);
     if(photos.length){body.append('report_photo_count',String(photos.length));photos.forEach(function(blob,i){var pdf=blob.type==='application/pdf';body.append('report_photo_'+i,blob,(pdf?'documento-':'foto-')+(i+1)+(pdf?'.pdf':'.jpg'));});}
     var headers={'Cache-Control':'no-cache'};
     if(!photos.length)headers['Content-Type']='application/x-www-form-urlencoded; charset=UTF-8';

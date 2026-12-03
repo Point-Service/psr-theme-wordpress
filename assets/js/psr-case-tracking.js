@@ -212,32 +212,35 @@
       if(generation===sessionGeneration)setVerified('');return verified;
     });
   }
-  var type=el('report-type'),gpsBox=null,gpsStatus=null,gpsGet=null,gpsRemove=null,gpsSummary=null;
+  var type=el('report-type'), assistanceGpsAnchor=assistance?el('psr-assistance-gps'):null;
+  var gpsBox=null,gpsStatus=null,gpsGet=null,gpsRemove=null,gpsSummary=null;
   var mobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
-  function gpsAllowed(){return !!(cfg.gps&&type&&cfg.gpsTypes.indexOf(type.value)!==-1);}
+  function gpsAllowed(){return !!(cfg.gps&&!booking&&(assistance?assistanceGpsAnchor:(type&&Array.isArray(cfg.gpsTypes)&&cfg.gpsTypes.indexOf(type.value)!==-1)));}
   function updateGps(){
     if(!gpsBox)return;gpsBox.hidden=!gpsAllowed();gpsRemove.hidden=!coords;
-    gpsSummary.hidden=!coords;
-    gpsSummary.textContent=coords?'Posizione GPS inclusa · precisione circa '+Math.round(coords.accuracy)+' m':'';
+    if(gpsSummary){
+      gpsSummary.hidden=!coords;
+      gpsSummary.textContent=coords?'Posizione GPS inclusa: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6)+' · precisione circa '+Math.round(coords.accuracy)+' m':'';
+    }
   }
   function removeGps(){
     gpsGeneration++;coords=null;if(gpsStatus)gpsStatus.textContent='';if(gpsGet)gpsGet.disabled=false;updateGps();
   }
-  if(mobile&&window.isSecureContext&&navigator.geolocation&&type&&cfg.gps){
-    gpsBox=node('div','psr-case-auth mb-4');gpsBox.appendChild(node('h3','psr-case-small-title','Posizione del disservizio (facoltativa)'));
-    gpsBox.appendChild(node('p','small mb-2','Usa il GPS soltanto se ti trovi nel luogo del problema. La posizione viene rilevata una sola volta e inviata con la segnalazione.'));
+  if(mobile&&window.isSecureContext&&navigator.geolocation&&!booking&&(type||assistanceGpsAnchor)&&cfg.gps){
+    gpsBox=node('div','psr-case-auth mb-4');gpsBox.appendChild(node('h3','psr-case-small-title',assistance?'Posizione utile alla richiesta (facoltativa)':'Posizione del disservizio (facoltativa)'));
+    gpsBox.appendChild(node('p','small mb-2','Se è utile e ti trovi nel luogo del problema, puoi autorizzare il rilevamento della posizione. Le coordinate vengono acquisite una sola volta, inviate con la pratica e consultate dagli operatori autorizzati, anche tramite un servizio di mappe esterno. Puoi proseguire senza GPS.'));
     gpsStatus=node('p','small mb-2');gpsStatus.setAttribute('role','status');
     gpsGet=button('Usa la mia posizione','btn-outline-primary');gpsRemove=button('Rimuovi posizione','btn-link');
     gpsBox.appendChild(gpsStatus);gpsBox.appendChild(gpsGet);gpsBox.appendChild(gpsRemove);
-    type.parentNode.parentNode.insertBefore(gpsBox,type.parentNode.nextSibling);
+    if(assistanceGpsAnchor){assistanceGpsAnchor.appendChild(gpsBox);}else{type.parentNode.parentNode.insertBefore(gpsBox,type.parentNode.nextSibling);}
     gpsSummary=node('p','psr-case-gps-summary small mb-2');
-    var review=el('review-location-details');if(review)review.parentNode.appendChild(gpsSummary);
+    var review=el(assistance?'review-description':'review-location-details');if(review)review.parentNode.appendChild(gpsSummary);
     gpsGet.addEventListener('click',function(){
       if(!gpsAllowed())return;var g=++gpsGeneration;coords=null;gpsGet.disabled=true;gpsStatus.textContent='Rilevamento della posizione…';updateGps();
       navigator.geolocation.getCurrentPosition(function(pos){
         if(g!==gpsGeneration||!gpsAllowed())return;gpsGet.disabled=false;
         var c=pos.coords;
-        if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||!Number.isFinite(c.accuracy)||c.accuracy<0||c.accuracy>100000){
+        if(!Number.isFinite(c.latitude)||!Number.isFinite(c.longitude)||!Number.isFinite(c.accuracy)||Math.abs(c.latitude)>90||Math.abs(c.longitude)>180||c.accuracy<0||c.accuracy>100000){
           gpsStatus.textContent='Posizione non valida. Puoi proseguire senza GPS.';return;
         }
         coords={lat:c.latitude,lng:c.longitude,accuracy:c.accuracy};gpsStatus.textContent='✓ Posizione acquisita. Precisione circa '+Math.round(c.accuracy)+' m.';updateGps();
@@ -245,8 +248,11 @@
         if(g!==gpsGeneration)return;gpsGet.disabled=false;gpsStatus.textContent='Posizione non disponibile o autorizzazione negata. Puoi proseguire senza GPS.';
       },{enableHighAccuracy:true,maximumAge:0,timeout:12000});
     });
-    gpsRemove.addEventListener('click',removeGps);type.addEventListener('change',removeGps);
-    var place=el('luogo-disservizio');if(place)place.addEventListener('change',removeGps);updateGps();
+    gpsRemove.addEventListener('click',removeGps);
+    if(type)type.addEventListener('change',removeGps);
+    var place=el('luogo-disservizio');if(place)place.addEventListener('change',removeGps);
+    if(assistance){['category','service'].forEach(function(id){var field=el(id);if(field)field.addEventListener('change',removeGps);});}
+    updateGps();
   }
   window.psrCaseTracking={
     canSubmit:function(email){return !cfg.requireOtp || (!!verified && normalize(email)===verified);},
@@ -259,6 +265,7 @@
     },
     checkSession:checkSession,
     receipt:function(data){
+      removeGps();
       var message=el('psr-case-receipt-status');
       if(message&&typeof data.receipt_sent==='boolean'){
         message.textContent=data.receipt_sent?'Abbiamo inviato anche una ricevuta all’indirizzo e-mail verificato.':'Pratica acquisita. L’invio della ricevuta e-mail non è riuscito: conserva il codice della pratica.';

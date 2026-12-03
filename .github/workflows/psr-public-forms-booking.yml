@@ -8,6 +8,7 @@ on:
       - "qa/psr-case-tracking-20261203"
       - "qa/psr-civic-forms-receipt"
       - "qa/psr-civic-desktop-20261203"
+      - "qa/psr-case-gps-20261203"
       - "qa/psr-case-mail-20261203"
     paths:
       - "inc/psr-public-request-guard.php"

@@ -1862,7 +1862,7 @@ function psr_save_verified_assistance() {
     $telefono=sanitize_text_field($p['telefono']??'');
     $categoria=ctype_digit($p['categoria_servizio'])?get_term((int)$p['categoria_servizio'],'categorie_servizio'):null;
     if (!$email || !$nome || !$cognome || !$servizio || !$dettagli || $p['privacyChecked']!=='1' || !$categoria || is_wp_error($categoria)) { psr_case_public_error('Controlla i dati obbligatori.',422); }
-    $context=psr_case_submission_context($email,array(),'');
+    $context=psr_case_submission_context($email,$p,'richiesta_assistenza');
     $photos=array();
     if (!empty($_FILES) || isset($p['report_photo_count'])) {
         if (!function_exists('psr_report_photos_prepare')) { psr_case_public_error('Caricamento allegati non disponibile. Riprova senza allegati.',503); }
