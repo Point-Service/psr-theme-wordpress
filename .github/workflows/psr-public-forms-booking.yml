@@ -79,8 +79,8 @@ jobs:
             node tests/psr-case-camera-smoke.js
             # Camera native: no JavaScript click or getUserMedia in either public form.
             if grep -E "psrCapturePhoto|camera[.]click[(]" assets/js/segnalazione.js assets/js/assistenza.js; then exit 1; fi
-            grep -q 'accept="image/*" id="report-camera" name="files" capture="environment" />' template-parts/segnalazione/content.php
-            grep -q 'accept="image/*" id="report-camera" name="files" capture="environment" />' page-templates/assistenza.php
+            grep -Fq 'accept="image/*" id="report-camera" name="files" capture="environment" />' template-parts/segnalazione/content.php
+            grep -Fq 'accept="image/*" id="report-camera" name="files" capture="environment" />' page-templates/assistenza.php
             php -l template-parts/segnalazione/content.php
             php -l inc/psr-report-photos.php
           fi
