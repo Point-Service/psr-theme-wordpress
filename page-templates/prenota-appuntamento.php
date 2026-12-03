@@ -57,7 +57,7 @@ get_header();
                 </div>
             </div>
    <?php if (function_exists('psr_booking_tracking_enabled') && psr_booking_tracking_enabled()) : ?>
-   <div class="container">
+   <div class="container booking-tracking-container">
        <div class="row justify-content-center">
            <div class="col-12 col-lg-10">
                <section class="psr-case-panel" aria-labelledby="psr-case-area-title">
@@ -84,7 +84,7 @@ get_header();
    </div>
    <?php endif; ?>
             <div id="form-steps">
-                <div class="container">
+                <div class="container booking-desktop-heading">
                     <div class="row justify-content-center">
                         <div class="col-12 col-lg-10">
                             <div class="cmp-hero">
@@ -105,6 +105,7 @@ get_header();
                 </div>
                 <?php get_template_part("template-parts/prenotazione/tabs"); ?>
                 <div class="container">
+                    <div class="row justify-content-center"><div class="col-12 col-lg-10">
                     <div class="row booking-form-layout">
                         <?php get_template_part("template-parts/prenotazione/index"); ?>
                         <div class="col-12 col-lg-8 offset-lg-1 section-wrapper">
@@ -115,6 +116,7 @@ get_header();
                             </div>
                         </div>
                     </div>
+                    </div></div>
                 </div>
             </div>
             <div id="final-step" class="d-none">

@@ -9,6 +9,7 @@ $booking_steps = array(
 );
 ?>
 <div class="container booking-progress-navigation">
+    <div class="row justify-content-center"><div class="col-12 col-lg-10">
     <?php foreach ($booking_steps as $active_step => $active_label) { ?>
         <div class="cmp-info-progress d-flex d-none" data-progress="<?php echo esc_attr($active_step); ?>">
             <?php foreach ($booking_steps as $step => $label) {
@@ -46,4 +47,5 @@ $booking_steps = array(
             </div>
         </div>
     <?php } ?>
+    </div></div>
 </div>
