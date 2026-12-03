@@ -129,6 +129,9 @@ function psr_case_public_guard() {
 }
 function psr_case_post($key) { return isset($_POST[$key]) && is_string($_POST[$key]) ? wp_unslash($_POST[$key]) : ''; }
 function psr_case_mail_otp($email,$code) {
+    if (function_exists('psr_case_mail_template') && function_exists('psr_case_mail_send')) {
+        return psr_case_mail_send($email,psr_case_mail_template('otp','',array(),0,'',$code),array(),true);
+    }
     $subject='['.wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES).'] Codice verifica segnalazioni';
     $body="Codice di verifica: ".$code."\n\nScade dopo 5 minuti. Non condividere il codice. Se non hai richiesto l'accesso, ignora questo messaggio.";
     // Identico percorso di trasporto dell'OTP PSR, ma nessun coinvolgimento dell'account amministrativo.

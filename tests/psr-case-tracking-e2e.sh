@@ -10,6 +10,11 @@ grep -q 'id="psr-case-area-toggle"' /tmp/case-active-page.html
 grep -q 'psr-case-tracking.js' /tmp/case-active-page.html
 grep -q 'psr-case-tracking.css' /tmp/case-active-page.html
 echo 'PASS: active report page renders tracking UI and responsive assets'
+grep -q 'psr-civic-forms.css' /tmp/case-active-page.html
+curl -fsS --max-time 15 'http://127.0.0.1:8765/?pagename=psr-ci-prenotazione' -o /tmp/case-booking-page.html
+grep -q 'psr-civic-forms.css' /tmp/case-booking-page.html
+grep -q 'psr-civic-booking' /tmp/case-booking-page.html
+"${wp[@]}" eval-file "${GITHUB_WORKSPACE}/tests/psr-case-mail-smoke.php"
 mkdir -p /tmp/psr-wordpress/wp-content/mu-plugins
 cat >/tmp/psr-wordpress/wp-content/mu-plugins/psr-ci-case-mail.php <<'PHP'
 <?php
@@ -19,6 +24,13 @@ add_filter('pre_wp_mail',static function($pre,$atts) {
     if (strpos($atts['subject'],'Codice verifica segnalazioni')!==false
         && preg_match('/Codice di verifica: ([0-9]{6})/',$atts['message'],$m)) {
         file_put_contents('/tmp/psr-ci-case-otp',$m[1],LOCK_EX);
+    }
+    if (strpos($atts['subject'],'Segnalazione acquisita - SEG-')!==false) {
+        $info=array('to'=>$atts['to'],'subject'=>$atts['subject'],'html'=>$atts['message'],'attachments'=>array());
+        foreach ($atts['attachments'] as $path) {
+            $info['attachments'][]=array('name'=>basename($path),'path'=>$path,'sha'=>hash_file('sha256',$path));
+        }
+        file_put_contents('/tmp/psr-ci-case-receipt.json',wp_json_encode($info),LOCK_EX);
     }
     return true;
 },10,2);
@@ -52,11 +64,39 @@ echo 'PASS: OTP bound to browser and single use'
 status=$(curl -sS -o /tmp/case-other-mail.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${report[@]}" --data-urlencode 'email=other-case@example.test')
 test "$status" = 403
 echo 'PASS: changing verified email cannot submit a report'
-status=$(curl -sS -o /tmp/case-submit.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${report[@]}" --data-urlencode 'psr_gps_consent=1' --data-urlencode 'psr_gps_lat=37.1' --data-urlencode 'psr_gps_lng=15.1' --data-urlencode 'psr_gps_accuracy=20')
+php -r '$im=imagecreatetruecolor(40,40); imagefill($im,0,0,imagecolorallocate($im,25,100,150)); imagejpeg($im,"/tmp/psr-ci-citizen.jpg"); imagedestroy($im);'
+python3 - <<'PY'
+from pathlib import Path
+pdf = b'%PDF-1.4\n'
+objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>', b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R >>', b'<< /Length 0 >>\nstream\nendstream']
+offsets = [0]
+for i, obj in enumerate(objects, 1):
+    offsets.append(len(pdf))
+    pdf += f'{i} 0 obj\n'.encode() + obj + b'\nendobj\n'
+xref = len(pdf)
+pdf += f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode()
+for offset in offsets[1:]:
+    pdf += f'{offset:010d} 00000 n \n'.encode()
+pdf += f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n'.encode()
+Path('/tmp/psr-ci-citizen.pdf').write_bytes(pdf)
+PY
+status=$(curl -sS -o /tmp/case-submit.json -w '%{http_code}' -X POST "$url" -H 'X-PSR-Case: 1' --cookie "$session" -F "nonce=$nonce" -F 'action=save_segnalazione_disservizio' -F 'nome=Giulia' -F 'cognome=Rossi' -F "email=$email" -F 'luogo_id=altro' -F 'luogo=Strada CI' -F 'tipologia=Buche o dissesto stradale' -F 'motivo=Test buca' -F 'dettagli=CI test' -F 'privacy=1' -F 'psr_gps_consent=1' -F 'psr_gps_lat=37.1' -F 'psr_gps_lng=15.1' -F 'psr_gps_accuracy=20' -F 'report_photo_count=2' -F 'report_photo_0=@/tmp/psr-ci-citizen.jpg;type=image/jpeg' -F 'report_photo_1=@/tmp/psr-ci-citizen.pdf;type=application/pdf')
 test "$status" = 200
 grep -q '"success":true' /tmp/case-submit.json
 grep -q '"receipt_sent":true' /tmp/case-submit.json
-echo 'PASS: verified submission and receipt'
+python3 - <<'PY'
+import json, hashlib, os
+from pathlib import Path
+r=json.load(open('/tmp/psr-ci-case-receipt.json'))
+assert r['to']=='case-citizen@example.test',r['to']
+assert 'Giulia Rossi' in r['html'] and 'Test buca' in r['html'] and '37.1' in r['html']
+assert len(r['attachments'])==2
+assert r['attachments'][0]['name']=='foto-1.jpg'
+assert r['attachments'][1]['name']=='documento-2.pdf'
+assert r['attachments'][1]['sha']==hashlib.sha256(Path('/tmp/psr-ci-citizen.pdf').read_bytes()).hexdigest()
+assert all(not os.path.exists(f['path']) for f in r['attachments'])
+PY
+echo 'PASS: verified submission, full receipt and both actual uploads'
 status=$(curl -sS -o /tmp/case-list-denied.json -w '%{http_code}' "${common[@]}" --data-urlencode 'action=psr_case_list_endpoint')
 test "$status" = 403
 status=$(curl -sS -o /tmp/case-list.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')
@@ -70,6 +110,7 @@ assert d['data']['items'][0]['state']=='Ricevuta'
 open('/tmp/case-id','w').write(str(d['data']['items'][0]['id']))
 PY
 id=$(cat /tmp/case-id)
+"${wp[@]}" eval "\$r=json_decode(file_get_contents('/tmp/psr-ci-case-receipt.json'),true); \$stored=get_post_meta($id,'_psr_report_photo_0',true); if(hash('sha256',base64_decode(\$stored,true))!==\$r['attachments'][0]['sha']) {throw new Exception('Receipt photo differs from validated stored photo');}"
 "${wp[@]}" eval "\$gps=json_decode(psr_case_meta($id,'_psr_case_gps'),true); if(!is_array(\$gps)||\$gps['lat']!=37.1||\$gps['lng']!=15.1) {throw new Exception('GPS not saved');}"
 # Actual admin workflow handler, through WP-CLI with an authorized admin and valid nonce.
 "${wp[@]}" eval "wp_set_current_user(1); \$_SERVER['REQUEST_METHOD']='POST'; \$_POST=array('report_id'=>'$id','state'=>'working','priority'=>'normal','office'=>'0','event_id'=>bin2hex(random_bytes(16)),'public_message'=>'Aggiornamento CI per cittadino','internal_note'=>'NOTA_INTERNA_CI_NON_PUBBLICA','notify'=>'1','_wpnonce'=>wp_create_nonce('psr_case_save_$id')); \$_REQUEST=\$_POST; psr_case_save_admin();"

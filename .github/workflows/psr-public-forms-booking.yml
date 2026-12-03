@@ -15,6 +15,9 @@ on:
       - "assets/js/psr-case-tracking.js"
       - "assets/js/segnalazione.js"
       - "page-templates/segnala-disservizio.php"
+      - "page-templates/prenota-appuntamento.php"
+      - "inc/psr-otp-smtp.php"
+      - "assets/css/psr-civic-forms.css"
       - "tests/psr-case-*"
   workflow_dispatch:
 
@@ -41,6 +44,7 @@ jobs:
             php -l functions.php
             php -l inc/psr-case-tracking.php
             php -l inc/psr-case-admin.php
+            if test -f inc/psr-case-mail.php; then php -l inc/psr-case-mail.php; php -l inc/psr-otp-smtp.php; php -l page-templates/prenota-appuntamento.php; php -l tests/psr-case-mail-smoke.php; fi
             php -l page-templates/segnala-disservizio.php
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js

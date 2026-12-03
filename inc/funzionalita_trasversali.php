@@ -2106,8 +2106,21 @@ function dci_send_richiesta_assistenza_notification($postId, $params, $ticket_ti
     }
 
     $result = true;
+    $html_message = null;
+    if ($is_disservizio && function_exists('psr_case_mail_template') && function_exists('psr_case_mail_send')) {
+        try {
+            $html_message = psr_case_mail_template('office', $ticket_title, $params, (int)$postId);
+        } catch (Throwable $e) { $html_message = null; }
+    }
     foreach ($recipients as $to) {
-        $sent = wp_mail($to, $subject, $message, $headers);
+        if (is_array($html_message)) {
+            $html_headers = array_values(array_filter($headers, static function($header) {
+                return stripos($header, 'Content-Type:') !== 0;
+            }));
+            $sent = psr_case_mail_send($to, $html_message, $html_headers);
+        } else {
+            $sent = wp_mail($to, $subject, $message, $headers);
+        }
         $result = $result && $sent;
     }
 

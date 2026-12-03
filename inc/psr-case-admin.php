@@ -42,7 +42,9 @@ function psr_case_settings_page() {
     echo '<p class="description">L’OTP utilizza il trasporto già configurato per l’OTP amministrativo. Nessuna password aggiuntiva.</p>';
     echo '<p class="description">Le segnalazioni storiche senza e-mail verificata restano riservate agli uffici.</p>';
     submit_button('Salva configurazione');
-    echo '</form></div>';
+    echo '</form>';
+    if (function_exists('psr_case_mail_preview_panel')) { psr_case_mail_preview_panel(); }
+    echo '</div>';
 }
 function psr_case_settings_save() {
     if (!current_user_can('manage_options') || ($_SERVER['REQUEST_METHOD']??'')!=='POST') { wp_die('Accesso non consentito.', '',array('response'=>403)); }
@@ -209,8 +211,12 @@ function psr_case_save_admin() {
     } finally { psr_auth_unlock($lock); }
     if ($notify) {
         try {
-            $sent=wp_mail($email,'Aggiornamento segnalazione - '.get_the_title($id),
-                "Il Comune ha aggiornato la tua segnalazione.\nAccedi a Le mie segnalazioni nel portale istituzionale per consultare lo stato e gli eventuali allegati.");
+            if (function_exists('psr_case_mail_template') && function_exists('psr_case_mail_send')) {
+                $sent=psr_case_mail_send($email,psr_case_mail_template('update',get_post_field('post_title',$id,'raw'),array(),0,psr_case_states()[$state]));
+            } else {
+                $sent=wp_mail($email,'Aggiornamento segnalazione - '.get_the_title($id),
+                    "Il Comune ha aggiornato la tua segnalazione.\nAccedi a Le mie segnalazioni nel portale istituzionale per consultare lo stato e gli eventuali allegati.");
+            }
         } catch (Throwable $e) { $sent=false; }
         if (!$sent) { $result='mail_failed'; }
     }

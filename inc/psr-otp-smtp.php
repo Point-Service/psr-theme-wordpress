@@ -94,7 +94,7 @@ function psr_otp_smtp_failure_code($mailer) {
     return 'psr_otp_smtp_transport_failed';
 }
 
-function psr_otp_smtp_send($recipient, $subject, $body, $record = null) {
+function psr_otp_smtp_send($recipient, $subject, $body, $record = null, $html = false, $plain = '') {
     if (!is_string($recipient) || !is_email($recipient)) { return psr_otp_smtp_error('psr_otp_smtp_invalid_recipient'); }
     $settings = psr_otp_smtp_load($record);
     if (is_wp_error($settings)) { return $settings; }
@@ -121,9 +121,10 @@ function psr_otp_smtp_send($recipient, $subject, $body, $record = null) {
         $mailer->setFrom($settings['user'], 'PSR - Sicurezza accessi');
         $mailer->Sender = $settings['user'];
         $mailer->addAddress($recipient);
-        $mailer->isHTML(false);
+        $mailer->isHTML($html === true);
         $mailer->Subject = $subject;
         $mailer->Body = $body;
+        if ($html === true) { $mailer->AltBody = (string)$plain; }
         return $mailer->send() ? true : psr_otp_smtp_error(psr_otp_smtp_failure_code($mailer));
     } catch (Throwable $e) {
         return psr_otp_smtp_error($mailer ? psr_otp_smtp_failure_code($mailer) : 'psr_otp_smtp_transport_failed');
@@ -133,10 +134,16 @@ function psr_otp_smtp_send($recipient, $subject, $body, $record = null) {
             if (is_string($mailer->Password)) { sodium_memzero($mailer->Password); }
             $mailer->Password = '';
             $mailer->Body = '';
+            $mailer->AltBody = '';
             try { $mailer->smtpClose(); } catch (Throwable $ignored) {}
             $mailer->clearAllRecipients();
         }
     }
+}
+
+/** HTML esplicito solo per il nuovo OTP cittadino: i chiamanti amministrativi restano testuali. */
+function psr_otp_smtp_send_html($recipient, $subject, $html, $plain) {
+    return psr_otp_smtp_send($recipient, $subject, $html, null, true, $plain);
 }
 
 /** Block changes through generic settings endpoints; only the checked form may update this option. */

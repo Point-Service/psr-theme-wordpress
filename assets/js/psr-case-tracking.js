@@ -268,5 +268,9 @@
   window.addEventListener('pageshow',function(event){
     if(event.persisted){clearList();checkSession().then(function(){if(verified&&area&&!area.hidden)areaSignedIn();});}
   });
-  checkSession();
+  function openFromMail(){
+    if(location.hash==='#psr-case-area-title'&&areaButton&&area&&area.hidden){areaButton.click();}
+  }
+  window.addEventListener('hashchange',openFromMail);
+  checkSession().then(openFromMail);
 })();

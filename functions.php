@@ -135,6 +135,9 @@ if (defined('PSR_CASE_INTEGRATION_VERSION')
     && is_readable($psr_case_dir . '/assets/css/psr-case-tracking.css')) {
     require_once $psr_case_dir . '/inc/psr-case-tracking.php';
     require_once $psr_case_dir . '/inc/psr-case-admin.php';
+    if (is_readable($psr_case_dir . '/inc/psr-case-mail.php')) {
+        require_once $psr_case_dir . '/inc/psr-case-mail.php';
+    }
 }
 unset($psr_case_dir);
 
