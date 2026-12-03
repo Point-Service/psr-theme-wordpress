@@ -24,6 +24,7 @@ on:
       - "assets/css/psr-civic-forms.css"
       - "template-parts/prenotazione/**"
       - "assets/js/booking.js"
+      - "inc/psr-booking-tracking.php"
       - "tests/psr-case-*"
   workflow_dispatch:
 
@@ -50,6 +51,7 @@ jobs:
             php -l functions.php
             php -l inc/psr-case-tracking.php
             php -l inc/psr-case-admin.php
+            php -l inc/psr-booking-tracking.php
             if test -f inc/psr-case-mail.php; then php -l inc/psr-case-mail.php; fi
             php -l inc/psr-otp-smtp.php
             php tests/psr-otp-smtp-smoke.php

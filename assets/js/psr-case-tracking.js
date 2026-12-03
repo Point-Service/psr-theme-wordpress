@@ -3,7 +3,7 @@
   'use strict';
   var cfg=window.psrCaseConfig;
   if (!cfg || !cfg.enabled) return;
-  var assistance=cfg.caseType==='richiesta_assistenza';
+  var assistance=cfg.caseType==='richiesta_assistenza', booking=cfg.caseType==='appuntamento';
   var verified='', widgets=[], coords=null, gpsGeneration=0, areaPage=1, listGeneration=0, sessionGeneration=0;
   var el=function(id){return document.getElementById(id);};
   var formEmail=el('email'), areaEmail=el('psr-case-area-email'), area=el('psr-case-area-body');
@@ -61,7 +61,7 @@
   function makeAuth(container,emailInput,onSuccess) {
     if(!container||!emailInput)return;
     var heading=node('h3','psr-case-small-title','Verifica dell’indirizzo e-mail');
-    var desc=node('p','small mb-2','Ti invieremo un codice di 6 cifre. La verifica consente di consultare le tue '+(assistance?'richieste':'segnalazioni')+' senza SPID.');
+    var desc=node('p','small mb-2','Ti invieremo un codice di 6 cifre. La verifica consente di consultare le tue '+(booking?'prenotazioni':assistance?'richieste':'segnalazioni')+' senza SPID.');
     var status=node('p','psr-case-status mb-2','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     var send=button('Invia codice OTP','btn-outline-primary');
     var codeWrap=node('div','psr-case-code-row');codeWrap.hidden=true;
@@ -139,7 +139,7 @@
   }
   function renderList(data){
     areaList.textContent='';
-    if(!data.items||!data.items.length){areaList.appendChild(node('p','text-paragraph mb-0',assistance?'Nessuna richiesta associata a questa e-mail verificata.':'Nessuna segnalazione associata a questa e-mail verificata.'));return;}
+    if(!data.items||!data.items.length){areaList.appendChild(node('p','text-paragraph mb-0',booking?'Nessuna prenotazione associata a questa e-mail verificata.':assistance?'Nessuna richiesta associata a questa e-mail verificata.':'Nessuna segnalazione associata a questa e-mail verificata.'));return;}
     data.items.forEach(function(r){
       var details=node('details','psr-case-card'),summary=node('summary','psr-case-card-summary');
       var info=node('div','psr-case-card-info');
@@ -148,11 +148,11 @@
       info.appendChild(node('span','small',[r.category,r.place].filter(Boolean).join(' · ')));summary.appendChild(info);
       var state=node('span','psr-case-state',r.state);state.dataset.state=r.state;summary.appendChild(state);
       details.appendChild(summary);
-      var body=node('div','psr-case-card-body');body.appendChild(node('h4','psr-case-small-title',assistance?'Richiesta inviata':'Segnalazione inviata'));
+      var body=node('div','psr-case-card-body');body.appendChild(node('h4','psr-case-small-title',booking?'Data e orario richiesti':assistance?'Richiesta inviata':'Segnalazione inviata'));
       body.appendChild(node('p','psr-case-multiline mb-3',r.details||r.reason));
       body.appendChild(node('h4','psr-case-small-title','Aggiornamenti del Comune'));
       var events=(r.events||[]).filter(function(e){return e.visible!==false;});
-      if(!events.length)body.appendChild(node('p','small mb-0',assistance?'Richiesta ricevuta, in attesa di aggiornamenti.':'Segnalazione ricevuta, in attesa di aggiornamenti.'));
+      if(!events.length)body.appendChild(node('p','small mb-0',booking?'Richiesta ricevuta, in attesa della conferma del Comune.':assistance?'Richiesta ricevuta, in attesa di aggiornamenti.':'Segnalazione ricevuta, in attesa di aggiornamenti.'));
       events.forEach(function(e){
         var item=node('div','psr-case-event');
         item.appendChild(node('strong','d-block',e.state));item.appendChild(node('span','small text-muted d-block',e.date));
@@ -172,7 +172,7 @@
   function loadList(page){
     if(!areaList||!verified)return;
     areaPage=page||1;var generation=++listGeneration;areaList.textContent='';showAreaStatus(assistance?'Caricamento richieste…':'Caricamento segnalazioni…');
-    request('list_endpoint',{page:areaPage,case_type:assistance?'richiesta_assistenza':'segnala_disservizio'}).then(function(data){
+    request('list_endpoint',{page:areaPage,case_type:booking?'appuntamento':assistance?'richiesta_assistenza':'segnala_disservizio'}).then(function(data){
       if(generation!==listGeneration)return;showAreaStatus('');renderList(data);
     }).catch(function(e){
       if(generation!==listGeneration)return;

@@ -212,6 +212,33 @@ grep -q 'Assistenza in lavorazione' /tmp/assist-progress.json
 if grep -q 'ASSIST_INTERNAL_CI' /tmp/assist-progress.json; then exit 1; fi
 echo 'PASS: assistance OTP, separate archive, receipt with JPEG/PDF and admin progression'
 rm -f /tmp/psr-wordpress/psr-ci-case-upload.php /tmp/psr-ci-case.jpg
+# Verified booking flow with simulated email transport.
+grep -q 'I miei appuntamenti' /tmp/case-booking-page.html
+grep -q 'psr-case-tracking.js' /tmp/case-booking-page.html
+office=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["office"])')
+slot=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["appointment"])')
+service=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["service"])')
+booking=(--data-urlencode 'action=save_appuntamento' --data-urlencode 'name=Giulia' --data-urlencode 'surname=Rossi' --data-urlencode "email=$email" --data-urlencode 'privacy=1' --data-urlencode 'moreDetails=Test prenotazione OTP' --data-urlencode "office=$office" --data-urlencode "appointment=$slot" --data-urlencode "service=$service")
+status=$(curl -sS -o /tmp/booking-nootp.json -w '%{http_code}' "${common[@]}" "${booking[@]}")
+test "$status" = 403
+status=$(curl -sS -o /tmp/booking-verified.json -w '%{http_code}' "${common[@]}" --cookie "$session" "${booking[@]}")
+test "$status" = 200
+python3 - <<'PY'
+import json
+d=json.load(open('/tmp/booking-verified.json'))
+assert d['success'] and d['booking_pending'] and d['receipt_sent'] and d['ticket'].startswith('APP-')
+open('/tmp/booking-id','w').write(str(d['appuntamento']['id']))
+PY
+booking_id=$(cat /tmp/booking-id)
+status=$(curl -sS -o /tmp/booking-list.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint' --data-urlencode 'case_type=appuntamento')
+test "$status" = 200
+grep -q 'In attesa di conferma' /tmp/booking-list.json
+"${wp[@]}" eval "wp_set_current_user(0); if(psr_booking_apply_decision($booking_id,'pending','accepted','')!=='invalid'){throw new Exception('Anonymous booking decision');} wp_set_current_user(1); if(psr_booking_apply_decision($booking_id,'pending','accepted','Conferma CI')!=='ok'){throw new Exception('Booking acceptance');} if(psr_booking_apply_decision($booking_id,'pending','rejected','Test')!=='stale'){throw new Exception('Concurrent decision');}"
+status=$(curl -sS -o /tmp/booking-accepted.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint' --data-urlencode 'case_type=appuntamento')
+test "$status" = 200
+grep -q 'Accettata' /tmp/booking-accepted.json
+grep -q 'Conferma CI' /tmp/booking-accepted.json
+echo 'PASS: booking OTP, verified list, admin acceptance and stale decision protection'
 status=$(curl -sS -o /tmp/case-logout.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_logout')
 test "$status" = 200
 status=$(curl -sS -o /tmp/case-expired.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint')

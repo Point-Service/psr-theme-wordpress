@@ -32,6 +32,12 @@ function dci_enqueue_dci_booking_script()  {
     wp_enqueue_script( 'dci-booking', get_template_directory_uri() . '/assets/js/booking.js', array(), $booking_script_version, true);
     wp_localize_script('dci-booking', "url", [get_template_directory_uri() . '/assets/json/calendar.json']);
     wp_localize_script('dci-booking', "urlConfirm", [admin_url( 'admin-ajax.php' )]);
+    if (function_exists('psr_booking_tracking_enabled') && psr_booking_tracking_enabled()) {
+        $dir=get_template_directory();
+        wp_enqueue_style('psr-case-tracking',get_template_directory_uri().'/assets/css/psr-case-tracking.css',array(),filemtime($dir.'/assets/css/psr-case-tracking.css'));
+        wp_enqueue_script('psr-case-tracking',get_template_directory_uri().'/assets/js/psr-case-tracking.js',array('dci-booking'),filemtime($dir.'/assets/js/psr-case-tracking.js'),true);
+        wp_localize_script('psr-case-tracking','psrCaseConfig',array('enabled'=>true,'caseType'=>'appuntamento','requireOtp'=>true,'gps'=>false,'gpsTypes'=>array(),'ajaxUrl'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('dci_segnalazione_disservizio')));
+    }
 }
 add_action( 'wp_enqueue_scripts', 'dci_enqueue_dci_booking_script' );
 
@@ -50,6 +56,33 @@ get_header();
                     </div>
                 </div>
             </div>
+   <?php if (function_exists('psr_booking_tracking_enabled') && psr_booking_tracking_enabled()) : ?>
+   <div class="container">
+       <div class="row justify-content-center">
+           <div class="col-12 col-lg-10">
+               <section class="psr-case-panel" aria-labelledby="psr-case-area-title">
+                   <div class="psr-case-panel-header">
+                       <div>
+                           <h2 id="psr-case-area-title">I miei appuntamenti</h2>
+                           <p>Consulta lo stato delle richieste già inviate al Comune.</p>
+                       </div>
+                       <button type="button" class="btn btn-outline-primary psr-case-button" id="psr-case-area-toggle" aria-controls="psr-case-area-body" aria-expanded="false">Consulta appuntamenti</button>
+                   </div>
+                   <div id="psr-case-area-body" class="mt-3" hidden>
+                       <div class="form-group cmp-input">
+                           <label class="cmp-input__label" for="psr-case-area-email">E-mail utilizzata per le prenotazioni</label>
+                           <input class="form-control" type="email" autocomplete="email" id="psr-case-area-email" maxlength="254" required>
+                       </div>
+                       <div id="psr-case-area-auth" class="psr-case-auth"></div>
+                       <button type="button" id="psr-case-logout" class="btn btn-outline-primary psr-case-button mb-3" hidden>Esci dall’area riservata</button>
+                       <p class="small mb-2" role="status" id="psr-case-area-status" aria-live="polite"></p>
+                       <div id="psr-case-list" aria-live="polite"></div>
+                   </div>
+               </section>
+           </div>
+       </div>
+   </div>
+   <?php endif; ?>
             <div id="form-steps">
                 <div class="container">
                     <div class="row justify-content-center">
@@ -77,6 +110,7 @@ get_header();
                         <div class="col-12 col-lg-8 offset-lg-1 section-wrapper">
                             <div class="steppers-content" aria-live="polite">
                                 <?php get_template_part("template-parts/prenotazione/content"); ?>
+                                <p id="booking-submit-error" class="alert alert-danger" role="alert" hidden></p>
                                 <?php get_template_part("template-parts/prenotazione/buttons-bar"); ?>
                             </div>
                         </div>

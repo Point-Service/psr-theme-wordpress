@@ -2195,6 +2195,15 @@ function psr_booking_slot_available($office, $appointment) {
 function dci_save_appuntamento(){
 
     $params = wp_unslash($_POST);
+    $tracking=function_exists('psr_booking_tracking_enabled') && psr_booking_tracking_enabled();
+    $booking_email='';
+    if ($tracking) {
+        if (!is_ssl() || !check_ajax_referer('dci_segnalazione_disservizio','nonce',false)) { psr_case_public_error('Sessione non valida. Ricarica la pagina.',403); }
+        $booking_email=psr_case_email($params['email']??'');
+        $session=psr_case_session();
+        if (!$booking_email || !$session || !hash_equals($session['email'],$booking_email)) { psr_case_public_error('Verifica la tua e-mail con il codice OTP prima di inviare la richiesta.',403); }
+        if (($params['privacy']??'')!=='1') { psr_case_public_error('Conferma l’informativa sulla privacy.',422); }
+    }
     foreach (array('name', 'surname', 'phone') as $field) {
         if (isset($params[$field]) && is_string($params[$field])) {
             $params[$field] = sanitize_text_field($params[$field]);
@@ -2292,12 +2301,23 @@ function dci_save_appuntamento(){
         update_post_meta($postId, '_dci_appuntamento_data_ora_fine_appuntamento',  $endDate);
     }
 
-    $mail_sent = dci_send_appuntamento_notification($postId, $params, $data);
+    $receipt_sent=null;
+    if ($tracking) {
+        $place=isset($params['place']) && is_string($params['place'])?json_decode($params['place'],true):array();
+        $ok=psr_booking_email($postId)===$booking_email && add_post_meta($postId,'_psr_booking_verified',psr_case_email_hash($booking_email),true);
+        if (!$ok) { wp_delete_post($postId,true); psr_case_public_error('Impossibile acquisire la prenotazione. Riprova.',500); }
+        if (is_array($place) && is_string($place['nome']??null)) { update_post_meta($postId,'_psr_booking_place',sanitize_text_field($place['nome'])); }
+        try { $receipt_sent=psr_booking_mail($postId,'receipt',$booking_email); } catch (Throwable $e) { $receipt_sent=false; }
+    }
+    try { $mail_sent = dci_send_appuntamento_notification($postId, $params, $data); } catch (Throwable $e) { $mail_sent=false; }
 
     echo json_encode(array(
         "success" => true,
         "message" => 'Contenuto creato con successo: '.$postId,
         "mail_sent" => $mail_sent,
+        "booking_pending" => $tracking,
+        "ticket" => $tracking?psr_booking_ticket($postId):"",
+        "receipt_sent" => $receipt_sent,
         "appuntamento" => array(
             "id" => $postId),
         "title" => $appuntamento_title
@@ -2334,6 +2354,9 @@ function dci_send_appuntamento_notification($postId, $params, $data) {
         return false;
     }
 
+    if (function_exists('psr_booking_tracking_enabled') && psr_booking_tracking_enabled() && psr_booking_owned($postId,psr_booking_email($postId))) {
+        return psr_booking_mail($postId,'office',$to);
+    }
     $service_name = '';
     if (array_key_exists('service', $params) && $params['service'] != "null") {
         $service_obj = json_decode($params['service'], true);

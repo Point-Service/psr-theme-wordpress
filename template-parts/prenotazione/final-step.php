@@ -10,15 +10,16 @@
                     href="#it-check-circle"
                     ></use>
                 </svg>
-                <h1 class="text-black hero-title" data-element="page-name">
+                <h1 id="booking-result-title" class="text-black hero-title" data-element="page-name">
                     Appuntamento confermato
                 </h1>
                 </div>
 
                 <p class="titillium hero-text">
-                L’appuntamento è fissato per <strong id="date-recap"></strong>
-                <br /><br />Abbiamo inviato il riepilogo all’email:<br />
+                <span id="booking-result-intro">L’appuntamento è fissato per</span> <strong id="date-recap"></strong>
+                <br /><span id="booking-result-mail">Riepilogo della richiesta per l’e-mail:</span><br />
                 <strong id="email-recap"></strong>
+                </p><div id="booking-pending-info" hidden><p><strong>Codice prenotazione: <span id="booking-result-ticket"></span></strong></p><p>Attendi la conferma del Comune prima di recarti in ufficio. Riceverai una comunicazione con l’esito.</p><a class="btn btn-outline-primary" href="#psr-case-area-title" onclick="var b=document.getElementById('psr-case-area-toggle');if(b&&b.getAttribute('aria-expanded')==='false')b.click();">Consulta i miei appuntamenti</a></div><p class="mb-0">
                 </p>
             </div>
             </section>

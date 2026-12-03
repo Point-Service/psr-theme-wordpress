@@ -244,3 +244,9 @@
  .psr-civic-booking #booking-summary .single-line-info{display:block}
  .psr-civic-booking #booking-summary .data-text{margin:.15rem 0 0}
 }
+
+.psr-civic-booking #final-step .booking-awaiting{background:#fff8e9;border-color:#e4cf9e;border-inline-start-color:#a66b12}
+.psr-civic-booking .psr-case-state[data-state='Accettata']{background:#e8f4ec;color:#18643b}
+.psr-civic-booking .psr-case-state[data-state='Rifiutata'],.psr-civic-booking .psr-case-state[data-state='Annullata']{background:#fceeee;color:#962e2e}
+.psr-civic-booking .psr-case-state[data-state='In attesa di conferma']{background:#fff4d9;color:#79510b}
+.psr-civic-booking #booking-pending-info[hidden],.psr-civic-booking #booking-submit-error[hidden]{display:none!important}

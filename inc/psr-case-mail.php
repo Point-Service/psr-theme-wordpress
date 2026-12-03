@@ -47,7 +47,7 @@ function psr_case_mail_build($kind,$ticket,$p=array(),$id=0,$state='Ricevuta',$p
     if ($kind==='otp') {
         $code=(string)$ticket;
         $title='Verifica il tuo indirizzo e-mail';
-        $content='<p>Utilizza il codice seguente per verificare l’indirizzo e-mail nei servizi di segnalazione e assistenza del Comune.</p>'.
+        $content='<p>Utilizza il codice seguente per verificare l’indirizzo e-mail nei servizi di segnalazione, assistenza e prenotazione appuntamenti del Comune.</p>'.
             psr_case_mail_box('Codice di verifica','Codice di verifica: '.$code,'Valido per 5 minuti · utilizzabile una sola volta').
             '<p style="margin-top:20px">Inseriscilo nella stessa pagina in cui lo hai richiesto. Non condividere il codice con altre persone.</p><p style="font-size:13px;color:#536579">Se non hai richiesto la verifica, ignora questo messaggio.</p>';
         return array('subject'=>psr_case_mail_subject('Codice verifica segnalazioni e assistenza',$preview),'html'=>psr_case_mail_layout($title,'Verifica di sicurezza',$content,$preview),'plain'=>"Codice di verifica: ".$code."\nValido per 5 minuti. Non condividere il codice.");

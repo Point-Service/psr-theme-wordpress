@@ -314,6 +314,10 @@ function psr_case_list_endpoint() {
     $s=psr_case_session();
     if (!$s) { psr_case_public_error('Sessione scaduta. Verifica nuovamente l’e-mail.',403); }
     $page=max(1,min(1000,absint(psr_case_post('page'))));
+    if (psr_case_post('case_type')==='appuntamento') {
+        if (!function_exists('psr_booking_tracking_enabled') || !psr_booking_tracking_enabled()) { psr_case_public_error('Servizio non disponibile.',503); }
+        psr_booking_list($s['email'],$page);
+    }
     $type=psr_case_post('case_type')==='richiesta_assistenza'?'richiesta_assistenza':'segnala_disservizio';
     $q=new WP_Query(array('post_type'=>$type,'post_status'=>'private','posts_per_page'=>10,'paged'=>$page,
         'meta_key'=>'_psr_case_verified_email','meta_value'=>psr_case_email_hash($s['email']),'orderby'=>'date','order'=>'DESC',
