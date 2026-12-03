@@ -47,19 +47,19 @@ function psr_case_mail_build($kind,$ticket,$p=array(),$id=0,$state='Ricevuta',$p
     if ($kind==='otp') {
         $code=(string)$ticket;
         $title='Verifica il tuo indirizzo e-mail';
-        $content='<p>Utilizza il codice seguente per verificare l’indirizzo e-mail nel servizio segnalazioni del Comune.</p>'.
+        $content='<p>Utilizza il codice seguente per verificare l’indirizzo e-mail nei servizi di segnalazione e assistenza del Comune.</p>'.
             psr_case_mail_box('Codice di verifica','Codice di verifica: '.$code,'Valido per 5 minuti · utilizzabile una sola volta').
             '<p style="margin-top:20px">Inseriscilo nella stessa pagina in cui lo hai richiesto. Non condividere il codice con altre persone.</p><p style="font-size:13px;color:#536579">Se non hai richiesto la verifica, ignora questo messaggio.</p>';
-        return array('subject'=>psr_case_mail_subject('Codice verifica segnalazioni',$preview),'html'=>psr_case_mail_layout($title,'Verifica di sicurezza',$content,$preview),'plain'=>"Codice di verifica: ".$code."\nValido per 5 minuti. Non condividere il codice.");
+        return array('subject'=>psr_case_mail_subject('Codice verifica segnalazioni e assistenza',$preview),'html'=>psr_case_mail_layout($title,'Verifica di sicurezza',$content,$preview),'plain'=>"Codice di verifica: ".$code."\nValido per 5 minuti. Non condividere il codice.");
     }
     $box=psr_case_mail_box('Codice pratica',$ticket,'Stato: '.$state);
     $person_block='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Dati del richiedente</h2>'.psr_case_mail_rows($person);
-    $details='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Riepilogo della segnalazione</h2>'.
+    $details='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Riepilogo della '.($assistance?'richiesta':'segnalazione').'</h2>'.
         psr_case_mail_rows(array('Categoria'=>($assistance?($p['categoria_servizio']??''):($p['servizio']??'')),'Servizio'=>$assistance?($p['servizio']??''):'','Luogo'=>$p['luogo']??'','Indirizzo o riferimento'=>$p['riferimento_luogo']??'','Motivo'=>$p['motivo']??'','Dettagli'=>$p['dettagli']??'','Posizione indicata'=>$p['gps']??''));
     if ($kind==='office') {
         $title=$assistance?'Nuova richiesta di assistenza':'Nuova segnalazione ricevuta';
         $url=$id && function_exists('psr_case_admin_url') && psr_case_options()['enabled']?psr_case_admin_url($id):($id?admin_url('post.php?post='.(int)$id.'&action=edit'):admin_url('edit.php?post_type=segnala_disservizio'));
-        $content='<p>Gentile operatore, è stata acquisita una nuova segnalazione da valutare e prendere in carico.</p>'.$box.$person_block.$details.
+        $content='<p>Gentile operatore, è stata acquisita una nuova '.($assistance?'richiesta di assistenza':'segnalazione').' da valutare e prendere in carico.</p>'.$box.$person_block.$details.
             psr_case_mail_button($url,'Accedi alla gestione della pratica').
             '<p style="font-size:13px;color:#536579">È necessario autenticarsi nel pannello WordPress. I dati e gli allegati sono riservati agli operatori autorizzati.</p>';
         return array('subject'=>psr_case_mail_subject(($assistance?'Nuova richiesta assistenza - ':'Nuova segnalazione disservizio - ').$ticket,$preview),'html'=>psr_case_mail_layout($title,$subtitle,$content,$preview));
@@ -68,8 +68,7 @@ function psr_case_mail_build($kind,$ticket,$p=array(),$id=0,$state='Ricevuta',$p
     $title=$assistance?($update?'Aggiornamento della richiesta':'Richiesta assistenza acquisita'):($update?'Aggiornamento della segnalazione':'Segnalazione acquisita');
     $name=trim(($person['Nome']??'').' '.($person['Cognome']??''));
     $greeting='Gentile '.($name!==''?$name:'cittadino').',';
-    $content='<p>'.esc_html($greeting).'</p><p>'.($update?'il Comune ha aggiornato lo stato della tua segnalazione.':'la tua segnalazione è stata ricevuta correttamente. Ti ringraziamo per la collaborazione. Questa e-mail contiene una copia della richiesta inviata.').'</p>'.$box.$person_block;
-    if ($assistance) { $content=str_replace(array('tua segnalazione','nuova segnalazione','della segnalazione'),array('tua richiesta','nuova richiesta','della richiesta'),$content); $details=str_replace('della segnalazione','della richiesta',$details); }
+    $content='<p>'.esc_html($greeting).'</p><p>'.($update?'il Comune ha aggiornato lo stato della tua '.($assistance?'richiesta':'segnalazione').'.':'la tua '.($assistance?'richiesta':'segnalazione').' è stata ricevuta correttamente. Ti ringraziamo per la collaborazione. Questa e-mail contiene una copia della richiesta inviata.').'</p>'.$box.$person_block;
     if (!$update) {
         $content.=$details;
         $n=(int)($p['attachment_count']??0);

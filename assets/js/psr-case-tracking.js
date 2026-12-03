@@ -61,7 +61,7 @@
   function makeAuth(container,emailInput,onSuccess) {
     if(!container||!emailInput)return;
     var heading=node('h3','psr-case-small-title','Verifica dell’indirizzo e-mail');
-    var desc=node('p','small mb-2','Ti invieremo un codice di 6 cifre. La verifica consente di consultare le tue segnalazioni senza SPID.');
+    var desc=node('p','small mb-2','Ti invieremo un codice di 6 cifre. La verifica consente di consultare le tue '+(assistance?'richieste':'segnalazioni')+' senza SPID.');
     var status=node('p','psr-case-status mb-2','');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
     var send=button('Invia codice OTP','btn-outline-primary');
     var codeWrap=node('div','psr-case-code-row');codeWrap.hidden=true;

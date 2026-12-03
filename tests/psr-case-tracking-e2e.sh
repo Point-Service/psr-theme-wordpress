@@ -24,7 +24,7 @@ add_filter('pre_wp_mail',static function($pre,$atts) {
         && preg_match('/Codice di verifica: ([0-9]{6})/',$atts['message'],$m)) {
         file_put_contents('/tmp/psr-ci-case-otp',$m[1],LOCK_EX);
     }
-    if (strpos($atts['subject'],'Segnalazione acquisita - ')!==false) {
+    if (strpos($atts['subject'],'Segnalazione acquisita - ')!==false || strpos($atts['subject'],'Richiesta assistenza acquisita - ')!==false) {
         $copies=array();
         foreach ((array)$atts['attachments'] as $path) {
             $copies[]=array('name'=>basename($path),'sha256'=>hash_file('sha256',$path),'path'=>$path);
@@ -177,6 +177,40 @@ ticket=$(python3 -c 'import json;print(json.load(open("/tmp/case-photo-submit.js
 expected=$(cat /tmp/case-copy-hash)
 "${wp[@]}" eval "\$p=get_page_by_title('$ticket',OBJECT,'segnala_disservizio'); if(!\$p || hash('sha256',base64_decode(psr_case_meta(\$p->ID,'_psr_report_photo_0'),true))!=='$expected') {throw new Exception('Attachment copy mismatch');}"
 echo 'PASS: receipt includes original validated photo and PDF; temporary files removed'
+# Richiesta assistenza: same verified session, separate case type, full receipt and attachments.
+curl -fsS --max-time 15 'http://127.0.0.1:8765/?pagename=psr-ci-assistenza' -o /tmp/case-assistance-page.html
+grep -q 'Le mie richieste di assistenza' /tmp/case-assistance-page.html
+grep -q 'psr-case-tracking.js' /tmp/case-assistance-page.html
+grep -q 'id="report-photo-section"' /tmp/case-assistance-page.html
+category=$("${wp[@]}" eval '$t=wp_insert_term("Categoria CI assistenza","categorie_servizio"); if(is_wp_error($t)){throw new Exception($t->get_error_message());} echo $t["term_id"];')
+assist=(--data-urlencode 'action=save_richiesta_assistenza' --data-urlencode 'nome=Giulia' --data-urlencode 'cognome=Rossi' --data-urlencode "email=$email" --data-urlencode "categoria_servizio=$category" --data-urlencode 'servizio=Assistenza CI' --data-urlencode 'dettagli=Richiesta assistenza CI' --data-urlencode 'privacyChecked=1')
+status=$(curl -sS -o /tmp/assist-denied.json -w '%{http_code}' "${common[@]}" "${assist[@]}")
+test "$status" = 403
+status=$(curl -sS -o /tmp/assist-submitted.json -w '%{http_code}' -X POST "$url" --cookie "$session" -F "nonce=$nonce" -F 'action=save_richiesta_assistenza' -F 'nome=Giulia' -F 'cognome=Rossi' -F "email=$email" -F "categoria_servizio=$category" -F 'servizio=Assistenza CI' -F 'dettagli=Richiesta assistenza CI' -F 'privacyChecked=1' -F 'report_photo_count=2' -F 'report_photo_0=@/tmp/psr-ci-case.jpg;type=image/jpeg' -F 'report_photo_1=@/tmp/psr-ci-citizen.pdf;type=application/pdf')
+test "$status" = 200
+python3 - <<'PY'
+import json, os
+d=json.load(open('/tmp/assist-submitted.json'))
+assert d['success'] and d['receipt_sent'] and d['title'].startswith('ASS-')
+open('/tmp/assist-id','w').write(str(d['richiesta_assistenza']['id']))
+r=json.load(open('/tmp/psr-ci-receipt.json'))
+assert 'Richiesta assistenza CI' in r['message'] and 'Consulta le mie richieste' in r['message']
+assert len(r['copies'])==2 and all(not os.path.exists(f['path']) for f in r['copies'])
+PY
+assist_id=$(cat /tmp/assist-id)
+status=$(curl -sS -o /tmp/assist-list.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint' --data-urlencode 'case_type=richiesta_assistenza')
+test "$status" = 200
+python3 - <<'PY'
+import json
+d=json.load(open('/tmp/assist-list.json'))
+assert d['success'] and len(d['data']['items'])==1 and d['data']['items'][0]['reason']=='Assistenza CI'
+PY
+"${wp[@]}" eval "wp_set_current_user(1); if(!psr_case_admin_allowed($assist_id)||!psr_report_photo_authorized($assist_id)||strpos(psr_case_admin_url($assist_id),'post_type=richiesta_assistenza')===false){throw new Exception('Assistance admin permission');} \$_SERVER['REQUEST_METHOD']='POST'; \$_POST=array('report_id'=>'$assist_id','state'=>'working','priority'=>'normal','office'=>'0','event_id'=>bin2hex(random_bytes(16)),'public_message'=>'Assistenza in lavorazione','internal_note'=>'ASSIST_INTERNAL_CI','notify'=>'1','_wpnonce'=>wp_create_nonce('psr_case_save_$assist_id')); \$_REQUEST=\$_POST; psr_case_save_admin();"
+status=$(curl -sS -o /tmp/assist-progress.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_list_endpoint' --data-urlencode 'case_type=richiesta_assistenza')
+test "$status" = 200
+grep -q 'Assistenza in lavorazione' /tmp/assist-progress.json
+if grep -q 'ASSIST_INTERNAL_CI' /tmp/assist-progress.json; then exit 1; fi
+echo 'PASS: assistance OTP, separate archive, receipt with JPEG/PDF and admin progression'
 rm -f /tmp/psr-wordpress/psr-ci-case-upload.php /tmp/psr-ci-case.jpg
 status=$(curl -sS -o /tmp/case-logout.json -w '%{http_code}' "${common[@]}" --cookie "$session" --data-urlencode 'action=psr_case_logout')
 test "$status" = 200

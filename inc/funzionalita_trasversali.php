@@ -1865,6 +1865,7 @@ function psr_save_verified_assistance() {
     $context=psr_case_submission_context($email,array(),'');
     $photos=array();
     if (!empty($_FILES) || isset($p['report_photo_count'])) {
+        if (!function_exists('psr_report_photos_prepare')) { psr_case_public_error('Caricamento allegati non disponibile. Riprova senza allegati.',503); }
         $photos=psr_report_photos_prepare($_FILES,$p['report_photo_count']??'');
         if (is_wp_error($photos)) { psr_case_public_error($photos->get_error_message(),422); }
     }

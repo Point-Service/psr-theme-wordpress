@@ -15,6 +15,7 @@ function psr_case_admin_file_url($id,$file) {
         '_wpnonce'=>wp_create_nonce('psr_case_admin_file_'.$id.'_'.$file)),admin_url('admin-post.php'));
 }
 function psr_case_admin_menu() {
+    add_submenu_page('edit.php?post_type=richiesta_assistenza','Configurazione assistenza','Configurazione tracciamento','manage_options','psr-case-settings','psr_case_settings_page');
     add_submenu_page('edit.php?post_type=segnala_disservizio','Configurazione segnalazioni','Configurazione tracciamento','manage_options','psr-case-settings','psr_case_settings_page');
     if (psr_case_options()['enabled']) {
         add_submenu_page('edit.php?post_type=richiesta_assistenza','Gestione pratica','Gestione pratica','edit_posts','psr-case-manage','psr_case_manage_page');
