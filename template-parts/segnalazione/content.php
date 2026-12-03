@@ -148,8 +148,8 @@ $luoghi = get_posts(array(
                         <p class="text-paragraph-small mb-3">Puoi allegare fino a 3 file, scattando foto direttamente o scegliendole dalla galleria. <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>È consentito anche un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
                         <div class="psr-native-camera mb-3" id="report-camera-box" hidden>
                             <label for="report-camera" class="d-block fw-semibold mb-1">Scatta una foto</label>
-                            <p class="text-paragraph-small mb-2">Usa la fotocamera del dispositivo. Puoi aggiungere più fotografie, fino al limite di 3 allegati.</p>
-                            <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" id="report-camera" name="files" capture="environment" multiple />
+                            <p class="text-paragraph-small mb-2">Scatta una foto alla volta con la fotocamera. Puoi ripetere lo scatto fino al limite di 3 allegati.</p>
+                            <input type="file" accept="image/*" id="report-camera" name="files" capture="environment" />
                         </div>
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-gallery-button">Scegli immagini</button>
