@@ -216,7 +216,7 @@
   var manualLat=null,manualLng=null,manualBox=null;
   var gpsBox=null,gpsStatus=null,gpsGet=null,gpsRemove=null,gpsSummary=null;
   var mobile=('ontouchstart' in window)||navigator.maxTouchPoints>0||(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches);
-  function gpsAllowed(){return !!(cfg.gps&&!booking&&(assistance?assistanceGpsAnchor:((place&&place.value==='altro')||(type&&Array.isArray(cfg.gpsTypes)&&cfg.gpsTypes.indexOf(type.value)!==-1))));}
+  function gpsAllowed(){return !!(cfg.gps&&!booking&&(assistance?assistanceGpsAnchor:(place&&place.value==='altro')));}
   function coordLabel(){return coords.source==='manual'?'Coordinate inserite manualmente: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6):'Posizione GPS inclusa: '+coords.lat.toFixed(6)+', '+coords.lng.toFixed(6)+' · precisione circa '+Math.round(coords.accuracy)+' m';}
   function updateGps(){
     if(!gpsBox)return;gpsBox.hidden=!gpsAllowed();gpsRemove.hidden=!coords;
