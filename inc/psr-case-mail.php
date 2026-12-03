@@ -7,9 +7,9 @@ function psr_case_mail_comune() {
     if ($name==='') { $name=wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES); }
     return sanitize_text_field($name);
 }
-function psr_case_mail_portal() {
-    $url=function_exists('dci_get_template_page_url')?dci_get_template_page_url('page-templates/segnala-disservizio.php'):'';
-    return esc_url_raw(($url?:home_url('/segnala-disservizio/')).'#psr-case-area-title',array('http','https'));
+function psr_case_mail_portal($assistance=false) {
+    $url=function_exists('dci_get_template_page_url')?dci_get_template_page_url($assistance?'page-templates/assistenza.php':'page-templates/segnala-disservizio.php'):'';
+    return esc_url_raw(($url?:home_url($assistance?'/assistenza/':'/segnala-disservizio/')).'#psr-case-area-title',array('http','https'));
 }
 function psr_case_mail_rows($data) {
     $html='';
@@ -36,11 +36,13 @@ function psr_case_mail_layout($title,$subtitle,$content,$preview=false) {
 function psr_case_mail_subject($text,$preview=false) {
     return ($preview?'[TEST] ':'').'['.psr_case_mail_comune().'] '.sanitize_text_field($text);
 }
-function psr_case_mail_instruction() {
-    return '<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Come consultare la segnalazione</h2><p style="margin:0">Apri Le mie segnalazioni, inserisci l’indirizzo e-mail utilizzato per l’invio e conferma il codice OTP ricevuto. Potrai vedere lo stato della pratica, gli aggiornamenti del Comune e gli eventuali allegati condivisi.</p>'.psr_case_mail_button(psr_case_mail_portal(),'Consulta le mie segnalazioni').'<p style="font-size:13px;color:#536579">Non occorre registrarsi né utilizzare SPID. Il codice della pratica non è una password.</p>';
+function psr_case_mail_instruction($assistance=false) {
+    $html='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Come consultare la segnalazione</h2><p style="margin:0">Apri Le mie segnalazioni, inserisci l’indirizzo e-mail utilizzato per l’invio e conferma il codice OTP ricevuto. Potrai vedere lo stato della pratica, gli aggiornamenti del Comune e gli eventuali allegati condivisi.</p>'.psr_case_mail_button(psr_case_mail_portal($assistance),$assistance?'Consulta le mie richieste':'Consulta le mie segnalazioni').'<p style="font-size:13px;color:#536579">Non occorre registrarsi né utilizzare SPID. Il codice della pratica non è una password.</p>';
+    return $assistance?str_replace(array('la segnalazione','Le mie segnalazioni'),array('la richiesta','Le mie richieste'),$html):$html;
 }
 function psr_case_mail_build($kind,$ticket,$p=array(),$id=0,$state='Ricevuta',$preview=false) {
-    $subtitle='Servizio segnalazioni e disservizi';
+    $assistance=($p['case_type']??'')==='richiesta_assistenza' || ($id && get_post_type($id)==='richiesta_assistenza');
+    $subtitle=$assistance?'Servizio richieste di assistenza':'Servizio segnalazioni e disservizi';
     $person=psr_case_mail_person($p);
     if ($kind==='otp') {
         $code=(string)$ticket;
@@ -53,28 +55,29 @@ function psr_case_mail_build($kind,$ticket,$p=array(),$id=0,$state='Ricevuta',$p
     $box=psr_case_mail_box('Codice pratica',$ticket,'Stato: '.$state);
     $person_block='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Dati del richiedente</h2>'.psr_case_mail_rows($person);
     $details='<h2 style="font-size:18px;margin:22px 0 8px;color:#174575">Riepilogo della segnalazione</h2>'.
-        psr_case_mail_rows(array('Categoria'=>$p['servizio']??'','Luogo'=>$p['luogo']??'','Indirizzo o riferimento'=>$p['riferimento_luogo']??'','Motivo'=>$p['motivo']??'','Dettagli'=>$p['dettagli']??'','Posizione indicata'=>$p['gps']??''));
+        psr_case_mail_rows(array('Categoria'=>($assistance?($p['categoria_servizio']??''):($p['servizio']??'')),'Servizio'=>$assistance?($p['servizio']??''):'','Luogo'=>$p['luogo']??'','Indirizzo o riferimento'=>$p['riferimento_luogo']??'','Motivo'=>$p['motivo']??'','Dettagli'=>$p['dettagli']??'','Posizione indicata'=>$p['gps']??''));
     if ($kind==='office') {
-        $title='Nuova segnalazione ricevuta';
+        $title=$assistance?'Nuova richiesta di assistenza':'Nuova segnalazione ricevuta';
         $url=$id && function_exists('psr_case_admin_url') && psr_case_options()['enabled']?psr_case_admin_url($id):($id?admin_url('post.php?post='.(int)$id.'&action=edit'):admin_url('edit.php?post_type=segnala_disservizio'));
         $content='<p>Gentile operatore, è stata acquisita una nuova segnalazione da valutare e prendere in carico.</p>'.$box.$person_block.$details.
             psr_case_mail_button($url,'Accedi alla gestione della pratica').
             '<p style="font-size:13px;color:#536579">È necessario autenticarsi nel pannello WordPress. I dati e gli allegati sono riservati agli operatori autorizzati.</p>';
-        return array('subject'=>psr_case_mail_subject('Nuova segnalazione disservizio - '.$ticket,$preview),'html'=>psr_case_mail_layout($title,$subtitle,$content,$preview));
+        return array('subject'=>psr_case_mail_subject(($assistance?'Nuova richiesta assistenza - ':'Nuova segnalazione disservizio - ').$ticket,$preview),'html'=>psr_case_mail_layout($title,$subtitle,$content,$preview));
     }
     $update=$kind==='update';
-    $title=$update?'Aggiornamento della segnalazione':'Segnalazione acquisita';
+    $title=$assistance?($update?'Aggiornamento della richiesta':'Richiesta assistenza acquisita'):($update?'Aggiornamento della segnalazione':'Segnalazione acquisita');
     $name=trim(($person['Nome']??'').' '.($person['Cognome']??''));
     $greeting='Gentile '.($name!==''?$name:'cittadino').',';
     $content='<p>'.esc_html($greeting).'</p><p>'.($update?'il Comune ha aggiornato lo stato della tua segnalazione.':'la tua segnalazione è stata ricevuta correttamente. Ti ringraziamo per la collaborazione. Questa e-mail contiene una copia della richiesta inviata.').'</p>'.$box.$person_block;
+    if ($assistance) { $content=str_replace(array('tua segnalazione','nuova segnalazione','della segnalazione'),array('tua richiesta','nuova richiesta','della richiesta'),$content); $details=str_replace('della segnalazione','della richiesta',$details); }
     if (!$update) {
         $content.=$details;
         $n=(int)($p['attachment_count']??0);
         if ($n>0) { $content.='<p><strong>File allegati alla ricevuta:</strong> '.esc_html((string)$n).'. Conserva questa e-mail insieme alla copia degli allegati acquisiti dal Comune.</p>'; }
     }
-    $content.=psr_case_mail_instruction();
+    $content.=psr_case_mail_instruction($assistance);
     if (!$update && function_exists('psr_case_options') && psr_case_options()['updates']) { $content.='<p>Riceverai una comunicazione quando il Comune invierà un aggiornamento della pratica.</p>'; }
-    return array('subject'=>psr_case_mail_subject(($update?'Aggiornamento segnalazione - ':'Segnalazione acquisita - ').$ticket,$preview),'html'=>psr_case_mail_layout($title,$subtitle,$content,$preview));
+    return array('subject'=>psr_case_mail_subject(($assistance?($update?'Aggiornamento richiesta assistenza - ':'Richiesta assistenza acquisita - '):($update?'Aggiornamento segnalazione - ':'Segnalazione acquisita - ')).$ticket,$preview),'html'=>psr_case_mail_layout($title,$subtitle,$content,$preview));
 }
 function psr_case_mail_send_html($to,$mail,$headers=array(),$attachments=array()) {
     if (!is_email($to)) { return false; }
@@ -129,10 +132,11 @@ function psr_case_mail_copy_receipt($email,$ticket,$p,$photos) {
     }
 }
 function psr_case_mail_report_data($id) {
-    $p=array();
+    $p=array('case_type'=>get_post_type($id));
     foreach (array('nome','cognome','email','telefono','luogo','riferimento_luogo','motivo','dettagli','tipologia') as $k) {
         $p[$k==='tipologia'?'servizio':$k]=psr_case_meta($id,'_dci_segnala_disservizio_'.$k);
     }
+    if ($p['case_type']==='richiesta_assistenza') { foreach (array('nome','cognome','email','telefono','categoria_servizio','servizio','dettagli') as $k) { $p[$k]=psr_case_meta($id,'_dci_richiesta_assistenza_'.$k); } }
     return $p;
 }
 function psr_case_mail_preview_allowed() {

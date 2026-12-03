@@ -133,7 +133,7 @@ function psr_report_photos_prepare($files, $count) {
 }
 function psr_report_photo_authorized($post_id) {
     $post = get_post($post_id);
-    return $post && $post->post_type === 'segnala_disservizio'
+    return $post && in_array($post->post_type,array('segnala_disservizio','richiesta_assistenza'),true)
         && is_user_logged_in() && current_user_can('read_post', $post_id)
         && current_user_can('edit_post', $post_id);
 }
@@ -161,6 +161,9 @@ function psr_report_photos_metabox($post) {
 }
 add_action('add_meta_boxes_segnala_disservizio', static function () {
     add_meta_box('psr-report-photos', 'Allegati del disservizio', 'psr_report_photos_metabox', 'segnala_disservizio', 'normal', 'default');
+});
+add_action('add_meta_boxes_richiesta_assistenza', static function () {
+    add_meta_box('psr-report-photos','Allegati della richiesta','psr_report_photos_metabox','richiesta_assistenza','normal','default');
 });
 function psr_report_photo_download() {
     $raw = $_GET['post_id'] ?? '';

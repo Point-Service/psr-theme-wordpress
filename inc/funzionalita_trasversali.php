@@ -1769,6 +1769,7 @@ add_action("wp_ajax_nopriv_save_rating" , "dci_save_rating");
  * crea contenuto di tipo Richiesta Assistenza
  */
 function dci_save_richiesta_assistenza(){
+    if (function_exists('psr_case_options') && psr_case_options()['enabled']) { psr_save_verified_assistance(); }
 
     $params = wp_unslash($_POST);
     foreach (array('nome', 'cognome', 'telefono', 'servizio') as $field) {
@@ -1848,6 +1849,39 @@ function dci_save_richiesta_assistenza(){
         "title" => $ticket_title
     ));
     wp_die();
+}
+function psr_save_verified_assistance() {
+    if (!check_ajax_referer('dci_segnalazione_disservizio','nonce',false)) { psr_case_public_error('Sessione non valida. Ricarica la pagina.',403); }
+    $p=wp_unslash($_POST);
+    foreach (array('nome','cognome','email','servizio','categoria_servizio','dettagli','privacyChecked') as $k) {
+        if (!isset($p[$k]) || !is_string($p[$k]) || trim($p[$k])==='') { psr_case_public_error('Controlla i dati obbligatori.',422); }
+    }
+    $email=psr_case_email($p['email']);
+    $nome=sanitize_text_field($p['nome']); $cognome=sanitize_text_field($p['cognome']);
+    $servizio=sanitize_text_field($p['servizio']); $dettagli=sanitize_textarea_field($p['dettagli']);
+    $telefono=sanitize_text_field($p['telefono']??'');
+    $categoria=ctype_digit($p['categoria_servizio'])?get_term((int)$p['categoria_servizio'],'categorie_servizio'):null;
+    if (!$email || !$nome || !$cognome || !$servizio || !$dettagli || $p['privacyChecked']!=='1' || !$categoria || is_wp_error($categoria)) { psr_case_public_error('Controlla i dati obbligatori.',422); }
+    $context=psr_case_submission_context($email,array(),'');
+    $photos=array();
+    if (!empty($_FILES) || isset($p['report_photo_count'])) {
+        $photos=psr_report_photos_prepare($_FILES,$p['report_photo_count']??'');
+        if (is_wp_error($photos)) { psr_case_public_error($photos->get_error_message(),422); }
+    }
+    $id=wp_insert_post(array('post_type'=>'richiesta_assistenza','post_title'=>'Richiesta in acquisizione','post_status'=>'private'),true);
+    if (!$id || is_wp_error($id)) { psr_case_public_error('Impossibile acquisire la richiesta.',500); }
+    $ticket='ASS-'.wp_date('Ymd').'-'.str_pad((string)$id,5,'0',STR_PAD_LEFT);
+    $updated=wp_update_post(array('ID'=>$id,'post_title'=>$ticket),true);
+    $data=array('nome'=>$nome,'cognome'=>$cognome,'email'=>$email,'telefono'=>$telefono,'servizio'=>$servizio,'categoria_servizio'=>$categoria->name,'dettagli'=>$dettagli);
+    $ok=!is_wp_error($updated) && $updated;
+    foreach ($data as $key=>$value) { if (!add_post_meta($id,'_dci_richiesta_assistenza_'.$key,wp_slash($value),true)) { $ok=false; } }
+    foreach ($photos as $i=>$encoded) { if (!add_post_meta($id,'_psr_report_photo_'.$i,$encoded,true)) { $ok=false; } }
+    if (!$ok || !psr_case_record_submission($id,$context)) { wp_delete_post($id,true); psr_case_public_error('Impossibile salvare la richiesta. Riprova.',500); }
+    $data['case_type']='richiesta_assistenza';
+    $mail_sent=false; $receipt_sent=false;
+    try { $mail_sent=dci_queue_richiesta_assistenza_notification($id,$data,$ticket,'assistenza'); } catch (Throwable $e) {}
+    try { $receipt_sent=psr_case_receipt($context,$ticket,$data,$photos); } catch (Throwable $e) {}
+    wp_send_json(array('success'=>true,'mail_sent'=>$mail_sent,'receipt_sent'=>$receipt_sent,'richiesta_assistenza'=>array('id'=>$id),'title'=>$ticket));
 }
 add_action("wp_ajax_save_richiesta_assistenza" , "dci_save_richiesta_assistenza");
 add_action("wp_ajax_nopriv_save_richiesta_assistenza" , "dci_save_richiesta_assistenza");
@@ -2107,7 +2141,7 @@ function dci_send_richiesta_assistenza_notification($postId, $params, $ticket_ti
 
     $result = true;
     $case_mail = null;
-    if ($is_disservizio && function_exists('psr_case_mail_build') && function_exists('psr_case_mail_send_html')) {
+    if (($is_disservizio || (function_exists('psr_case_options') && psr_case_options()['enabled'])) && function_exists('psr_case_mail_build') && function_exists('psr_case_mail_send_html')) {
         $case_mail = psr_case_mail_build('office', $ticket_title, $params, (int) $postId);
     }
     foreach ($recipients as $to) {

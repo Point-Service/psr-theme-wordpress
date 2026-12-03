@@ -26,6 +26,22 @@ function dci_enqueue_dci_assistence_script()  {
         'url' => admin_url( 'admin-ajax.php' )
     );
     wp_localize_script('dci-assistenza', "data_assistenza", $variables);
+    if (function_exists('psr_case_options') && psr_case_options()['enabled']) {
+        $case_options = psr_case_options();
+        $case_script = get_template_directory() . '/assets/js/psr-case-tracking.js';
+        $case_style = get_template_directory() . '/assets/css/psr-case-tracking.css';
+        wp_enqueue_style('psr-case-tracking', get_template_directory_uri() . '/assets/css/psr-case-tracking.css', array(), filemtime($case_style));
+        wp_enqueue_script('psr-case-tracking', get_template_directory_uri() . '/assets/js/psr-case-tracking.js', array('dci-assistenza'), filemtime($case_script), true);
+        wp_localize_script('psr-case-tracking', 'psrCaseConfig', array(
+            'enabled' => true,
+            'caseType' => 'richiesta_assistenza',
+            'requireOtp' => $case_options['require_otp'],
+            'gps' => false,
+            'gpsTypes' => psr_case_gps_types(),
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'nonce' => wp_create_nonce('dci_segnalazione_disservizio'),
+        ));
+    }
 }
 add_action( 'wp_enqueue_scripts', 'dci_enqueue_dci_assistence_script' );
 
@@ -64,6 +80,33 @@ get_header();
         </div>
     </div>
 
+   <?php if (function_exists('psr_case_options') && psr_case_options()['enabled']) : ?>
+   <div class="container">
+       <div class="row justify-content-center">
+           <div class="col-12 col-lg-10">
+               <section class="psr-case-panel" aria-labelledby="psr-case-area-title">
+                   <div class="psr-case-panel-header">
+                       <div>
+                           <h2 id="psr-case-area-title">Le mie richieste di assistenza</h2>
+                           <p>Consulta lo stato delle richieste già inviate al Comune.</p>
+                       </div>
+                       <button type="button" class="btn btn-outline-primary psr-case-button" id="psr-case-area-toggle" aria-controls="psr-case-area-body" aria-expanded="false">Consulta richieste</button>
+                   </div>
+                   <div id="psr-case-area-body" class="mt-3" hidden>
+                       <div class="form-group cmp-input">
+                           <label class="cmp-input__label" for="psr-case-area-email">E-mail utilizzata per le richieste</label>
+                           <input class="form-control" type="email" autocomplete="email" id="psr-case-area-email" maxlength="254" required>
+                       </div>
+                       <div id="psr-case-area-auth" class="psr-case-auth"></div>
+                       <button type="button" id="psr-case-logout" class="btn btn-outline-primary psr-case-button mb-3" hidden>Esci dall’area riservata</button>
+                       <p class="small mb-2" role="status" id="psr-case-area-status" aria-live="polite"></p>
+                       <div id="psr-case-list" aria-live="polite"></div>
+                   </div>
+               </section>
+           </div>
+       </div>
+   </div>
+   <?php endif; ?>
     <div id="assistance-form-steps">
         <div class="container">
             <div class="row justify-content-center">
@@ -262,6 +305,27 @@ get_header();
                                                         </span>
                                                     </div>
                                                 </div>
+<?php if (function_exists('psr_case_options') && psr_case_options()['enabled'] && function_exists('psr_report_photos_available') && psr_report_photos_available()) : ?>
+<div class="border-top border-light pt-3 mt-4" id="report-photo-section">
+                        <h3 class="title-medium-semi-bold mb-2">Allegati (facoltativi)</h3>
+                        <p class="text-paragraph-small mb-3">Puoi allegare fino a 3 file, scattando foto direttamente o scegliendole dalla galleria. <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>È consentito anche un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <button type="button" class="btn btn-primary btn-sm" id="report-camera-button" hidden>Scatta foto</button>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="report-gallery-button">Scegli immagini</button>
+                            <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="report-pdf-button">Allega PDF</button>
+                            <?php endif; ?>
+                        </div>
+                        <input type="file" id="report-camera" accept="image/*" capture="environment" hidden>
+                        <input type="file" id="report-gallery" accept="image/*" multiple hidden>
+                        <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
+                        <input type="file" id="report-pdf" accept=".pdf,application/pdf" hidden>
+                        <?php endif; ?>
+                        <p class="text-paragraph-small mb-2" id="report-photo-status" role="status" aria-live="polite">Nessun allegato selezionato.</p>
+                        <div class="row g-3" id="report-photo-previews"></div>
+                    </div>
+
+<?php endif; ?>
                                             </div>
                                         </div>
                                     </div>
@@ -333,7 +397,7 @@ get_header();
                                                     </div>
                                                     <div class="single-line-info border-light">
                                                         <div class="text-paragraph-small">Dettagli</div>
-                                                        <p class="data-text report-review-multiline" id="review-description"></p>
+                                                        <p class="data-text report-review-multiline" id="review-description"></p><p id="review-photos"></p>
                                                     </div>
                                                 </div>
                                             </div>
@@ -408,7 +472,7 @@ get_header();
                             Grazie. Il Comune potra&rsquo; contattarti all&rsquo;email
                             <strong id="assistance-email-recap"></strong>.
                         </p>
-                        <p class="mb-0">Se serviranno ulteriori informazioni riceverai una comunicazione ai recapiti indicati.</p>
+                        <p class="mb-0">Se serviranno ulteriori informazioni riceverai una comunicazione ai recapiti indicati.</p><p>Codice pratica: <strong id="assistance-ticket"></strong></p><p id="psr-case-receipt-status" hidden></p>
                     </div>
                 </div>
             </div>

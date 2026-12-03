@@ -155,7 +155,7 @@ function psr_public_guard_ajax_init() {
     // Il limite di 64 KB resta invariato per tutti i moduli testuali.
     // Eccezione circoscritta al multipart con allegati di una segnalazione.
     $max_body = 65536;
-    if ($action === 'save_segnalazione_disservizio' && isset($_FILES['report_photo_0'])
+    if (in_array($action,array('save_segnalazione_disservizio','save_richiesta_assistenza'),true) && isset($_FILES['report_photo_0'])
         && is_string($_POST['report_photo_count'] ?? null)
         && in_array($_POST['report_photo_count'], array('1', '2', '3'), true)) {
         $max_body += (int)$_POST['report_photo_count'] * 2 * 1024 * 1024;

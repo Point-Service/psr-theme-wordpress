@@ -16,6 +16,8 @@ on:
       - "inc/psr-case-*.php"
       - "assets/js/psr-case-tracking.js"
       - "assets/js/segnalazione.js"
+      - "assets/js/assistenza.js"
+      - "inc/psr-report-photos.php"
       - "page-templates/segnala-disservizio.php"
       - "page-templates/prenota-appuntamento.php"
       - "page-templates/assistenza.php"
@@ -55,6 +57,8 @@ jobs:
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js
             node --check assets/js/segnalazione.js
+            node --check assets/js/assistenza.js
+            php -l inc/psr-report-photos.php
           fi
 
   wordpress-integration:

@@ -246,13 +246,13 @@ function psr_case_submission_context($email,$params,$type) {
     $canonical=psr_case_email($email);
     $s=psr_case_session();
     $verified=$canonical!=='' && $s && hash_equals($s['email'],$canonical);
-    if ($o['require_otp'] && !$verified) { psr_case_public_error('Verifica l’indirizzo e-mail con il codice OTP prima di inviare la segnalazione.',403); }
+    if ($o['require_otp'] && !$verified) { psr_case_public_error('Verifica l’indirizzo e-mail con il codice OTP prima di inviare la richiesta.',403); }
     return array('email'=>$canonical,'verified'=>(bool)$verified,'gps'=>psr_case_coordinates($params,$type));
 }
 function psr_case_record_submission($id,$context) {
     if (!is_array($context)) { return true; }
     if ($context['verified']) {
-        if (psr_case_email(psr_case_meta($id,'_dci_segnala_disservizio_email'))!==$context['email']
+        if (psr_case_email(psr_case_meta($id,psr_case_prefix($id).'email'))!==$context['email']
             || !add_post_meta($id,'_psr_case_verified_email',psr_case_email_hash($context['email']),true)) { return false; }
     }
     if ($context['gps']!==null) {
@@ -293,11 +293,19 @@ function psr_case_current($id) {
     $events=psr_case_events($id);
     return $events[0]??array('state'=>'received','office'=>0,'priority'=>'normal');
 }
+function psr_case_type($id) {
+    $type=get_post_type($id);
+    return in_array($type,array('segnala_disservizio','richiesta_assistenza'),true)?$type:'';
+}
+function psr_case_prefix($id) {
+    $type=psr_case_type($id);
+    return $type!==''?'_dci_'.$type.'_':'';
+}
 function psr_case_owned($id,$email) {
     $p=get_post($id);
     $stored=psr_case_meta($id,'_psr_case_verified_email');
-    return $p && $p->post_type==='segnala_disservizio' && $p->post_status==='private' && $stored!==''
-        && psr_case_email(psr_case_meta($id,'_dci_segnala_disservizio_email'))===$email
+    return $p && psr_case_type($id)!=='' && $p->post_status==='private' && $stored!==''
+        && psr_case_email(psr_case_meta($id,psr_case_prefix($id).'email'))===$email
         && hash_equals($stored,psr_case_email_hash($email));
 }
 function psr_case_list_endpoint() {
@@ -306,7 +314,8 @@ function psr_case_list_endpoint() {
     $s=psr_case_session();
     if (!$s) { psr_case_public_error('Sessione scaduta. Verifica nuovamente l’e-mail.',403); }
     $page=max(1,min(1000,absint(psr_case_post('page'))));
-    $q=new WP_Query(array('post_type'=>'segnala_disservizio','post_status'=>'private','posts_per_page'=>10,'paged'=>$page,
+    $type=psr_case_post('case_type')==='richiesta_assistenza'?'richiesta_assistenza':'segnala_disservizio';
+    $q=new WP_Query(array('post_type'=>$type,'post_status'=>'private','posts_per_page'=>10,'paged'=>$page,
         'meta_key'=>'_psr_case_verified_email','meta_value'=>psr_case_email_hash($s['email']),'orderby'=>'date','order'=>'DESC',
         'update_post_meta_cache'=>false,'update_post_term_cache'=>false,'ignore_sticky_posts'=>true,'fields'=>'ids'));
     $items=array();
@@ -324,8 +333,9 @@ function psr_case_list_endpoint() {
             $public[]=$item;
         }
         $items[]=array('id'=>$id,'ticket'=>get_post_field('post_title',$id,'raw'),'date'=>get_the_date('d/m/Y',$id),'state'=>psr_case_states()[$current['state']],
-            'category'=>psr_case_meta($id,'_dci_segnala_disservizio_tipologia'),'reason'=>psr_case_meta($id,'_dci_segnala_disservizio_motivo'),
-            'place'=>psr_case_meta($id,'_dci_segnala_disservizio_luogo'),'details'=>psr_case_meta($id,'_dci_segnala_disservizio_dettagli'),'events'=>$public);
+            'category'=>psr_case_meta($id,psr_case_prefix($id).($type==='richiesta_assistenza'?'categoria_servizio':'tipologia')),
+            'reason'=>psr_case_meta($id,psr_case_prefix($id).($type==='richiesta_assistenza'?'servizio':'motivo')),
+            'place'=>psr_case_meta($id,psr_case_prefix($id).'luogo'),'details'=>psr_case_meta($id,psr_case_prefix($id).'dettagli'),'events'=>$public);
     }
     wp_send_json_success(array('items'=>$items,'pages'=>(int)$q->max_num_pages,'page'=>$page));
 }

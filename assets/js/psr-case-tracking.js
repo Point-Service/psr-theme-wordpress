@@ -3,6 +3,7 @@
   'use strict';
   var cfg=window.psrCaseConfig;
   if (!cfg || !cfg.enabled) return;
+  var assistance=cfg.caseType==='richiesta_assistenza';
   var verified='', widgets=[], coords=null, gpsGeneration=0, areaPage=1, listGeneration=0, sessionGeneration=0;
   var el=function(id){return document.getElementById(id);};
   var formEmail=el('email'), areaEmail=el('psr-case-area-email'), area=el('psr-case-area-body');
@@ -138,20 +139,20 @@
   }
   function renderList(data){
     areaList.textContent='';
-    if(!data.items||!data.items.length){areaList.appendChild(node('p','text-paragraph mb-0','Nessuna segnalazione associata a questa e-mail verificata.'));return;}
+    if(!data.items||!data.items.length){areaList.appendChild(node('p','text-paragraph mb-0',assistance?'Nessuna richiesta associata a questa e-mail verificata.':'Nessuna segnalazione associata a questa e-mail verificata.'));return;}
     data.items.forEach(function(r){
       var details=node('details','psr-case-card'),summary=node('summary','psr-case-card-summary');
       var info=node('div','psr-case-card-info');
       info.appendChild(node('span','psr-case-kicker',r.ticket+' · '+r.date));
       info.appendChild(node('strong','psr-case-report-title',r.reason||r.category));
-      info.appendChild(node('span','small',r.category+' · '+r.place));summary.appendChild(info);
+      info.appendChild(node('span','small',[r.category,r.place].filter(Boolean).join(' · ')));summary.appendChild(info);
       var state=node('span','psr-case-state',r.state);state.dataset.state=r.state;summary.appendChild(state);
       details.appendChild(summary);
-      var body=node('div','psr-case-card-body');body.appendChild(node('h4','psr-case-small-title','Segnalazione inviata'));
+      var body=node('div','psr-case-card-body');body.appendChild(node('h4','psr-case-small-title',assistance?'Richiesta inviata':'Segnalazione inviata'));
       body.appendChild(node('p','psr-case-multiline mb-3',r.details||r.reason));
       body.appendChild(node('h4','psr-case-small-title','Aggiornamenti del Comune'));
       var events=(r.events||[]).filter(function(e){return e.visible!==false;});
-      if(!events.length)body.appendChild(node('p','small mb-0','Segnalazione ricevuta, in attesa di aggiornamenti.'));
+      if(!events.length)body.appendChild(node('p','small mb-0',assistance?'Richiesta ricevuta, in attesa di aggiornamenti.':'Segnalazione ricevuta, in attesa di aggiornamenti.'));
       events.forEach(function(e){
         var item=node('div','psr-case-event');
         item.appendChild(node('strong','d-block',e.state));item.appendChild(node('span','small text-muted d-block',e.date));
@@ -170,8 +171,8 @@
   }
   function loadList(page){
     if(!areaList||!verified)return;
-    areaPage=page||1;var generation=++listGeneration;areaList.textContent='';showAreaStatus('Caricamento segnalazioni…');
-    request('list_endpoint',{page:areaPage}).then(function(data){
+    areaPage=page||1;var generation=++listGeneration;areaList.textContent='';showAreaStatus(assistance?'Caricamento richieste…':'Caricamento segnalazioni…');
+    request('list_endpoint',{page:areaPage,case_type:assistance?'richiesta_assistenza':'segnala_disservizio'}).then(function(data){
       if(generation!==listGeneration)return;showAreaStatus('');renderList(data);
     }).catch(function(e){
       if(generation!==listGeneration)return;
@@ -257,7 +258,7 @@
     receipt:function(data){
       var message=el('psr-case-receipt-status');
       if(message&&typeof data.receipt_sent==='boolean'){
-        message.textContent=data.receipt_sent?'Abbiamo inviato anche una ricevuta all’indirizzo e-mail verificato.':'Segnalazione acquisita. L’invio della ricevuta e-mail non è riuscito: conserva il codice della pratica.';
+        message.textContent=data.receipt_sent?'Abbiamo inviato anche una ricevuta all’indirizzo e-mail verificato.':'Pratica acquisita. L’invio della ricevuta e-mail non è riuscito: conserva il codice della pratica.';
         message.hidden=false;
       }
     }

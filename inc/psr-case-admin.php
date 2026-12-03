@@ -3,11 +3,11 @@
 if (!defined('ABSPATH')) { exit; }
 function psr_case_admin_allowed($id) {
     $p=get_post($id);
-    return $p && $p->post_type==='segnala_disservizio' && $p->post_status==='private'
+    return $p && psr_case_type($id)!=='' && ($p->post_status==='private' || ($p->post_type==='richiesta_assistenza' && $p->post_status==='publish'))
         && is_user_logged_in() && current_user_can('read_post',$id) && current_user_can('edit_post',$id);
 }
 function psr_case_admin_url($id) {
-    return add_query_arg(array('post_type'=>'segnala_disservizio','page'=>'psr-case-manage','report_id'=>(int)$id),admin_url('edit.php'));
+    return add_query_arg(array('post_type'=>psr_case_type($id)?:'segnala_disservizio','page'=>'psr-case-manage','report_id'=>(int)$id),admin_url('edit.php'));
 }
 function psr_case_settings_url() { return add_query_arg(array('post_type'=>'segnala_disservizio','page'=>'psr-case-settings'),admin_url('edit.php')); }
 function psr_case_admin_file_url($id,$file) {
@@ -17,6 +17,7 @@ function psr_case_admin_file_url($id,$file) {
 function psr_case_admin_menu() {
     add_submenu_page('edit.php?post_type=segnala_disservizio','Configurazione segnalazioni','Configurazione tracciamento','manage_options','psr-case-settings','psr_case_settings_page');
     if (psr_case_options()['enabled']) {
+        add_submenu_page('edit.php?post_type=richiesta_assistenza','Gestione pratica','Gestione pratica','edit_posts','psr-case-manage','psr_case_manage_page');
         add_submenu_page('edit.php?post_type=segnala_disservizio','Gestione pratica','Gestione pratica','edit_posts','psr-case-manage','psr_case_manage_page');
     }
 }
@@ -24,7 +25,7 @@ add_action('admin_menu','psr_case_admin_menu',30);
 function psr_case_settings_page() {
     if (!current_user_can('manage_options')) { wp_die('Accesso non consentito.', '',array('response'=>403)); }
     $o=psr_case_options();
-    echo '<div class="wrap"><h1>Gestione segnalazioni</h1><p>Configurazione PSR per questo Comune. Tutte le funzioni sono attive di default.</p>';
+    echo '<div class="wrap"><h1>Gestione segnalazioni e assistenza</h1><p>Configurazione PSR per questo Comune. Tutte le funzioni sono attive di default.</p>';
     if (isset($_GET['saved'])) { echo '<div class="notice notice-success"><p>Configurazione salvata.</p></div>'; }
     if (!is_ssl()) { echo '<div class="notice notice-warning"><p>Il servizio OTP richiede HTTPS. Verificare la configurazione del portale prima di utilizzarlo.</p></div>'; }
     if (defined('PSR_CASE_TRACKING_ENABLED') && PSR_CASE_TRACKING_ENABLED===false) {
@@ -33,7 +34,7 @@ function psr_case_settings_page() {
     echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'" style="max-width:760px;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:24px">';
     wp_nonce_field('psr_case_settings_save');
     echo '<input type="hidden" name="action" value="psr_case_settings_save">';
-    $labels=array('enabled'=>'Abilita gestione e tracciamento delle segnalazioni','require_otp'=>'Richiedi verifica OTP per le nuove segnalazioni',
+    $labels=array('enabled'=>'Abilita gestione e tracciamento di segnalazioni e assistenza','require_otp'=>'Richiedi verifica OTP per le nuove pratiche',
         'receipt'=>'Invia ricevuta di acquisizione tramite e-mail','updates'=>'Notifica il cittadino al cambio di stato','gps'=>'Proponi posizione GPS facoltativa da dispositivo mobile');
     foreach ($labels as $key=>$label) {
         echo '<p><label><input type="checkbox" name="psr_case_'.$key.'" value="1" '.checked($o[$key],true,false).'> '.esc_html($label).'</label></p>';
@@ -70,11 +71,11 @@ function psr_case_settings_save() {
 }
 add_action('admin_post_psr_case_settings_save','psr_case_settings_save');
 
-add_filter('manage_segnala_disservizio_posts_columns',static function($columns) {
+function psr_case_columns($columns) {
     if (psr_case_options()['enabled']) { $columns['psr_case_state']='Stato pratica'; $columns['psr_case_office']='Ufficio'; }
     return $columns;
-});
-add_action('manage_segnala_disservizio_posts_custom_column',static function($column,$id) {
+}
+function psr_case_column($column,$id) {
     if (!in_array($column,array('psr_case_state','psr_case_office'),true) || !psr_case_admin_allowed($id)) { return; }
     $c=psr_case_current($id);
     if ($column==='psr_case_state') {
@@ -83,32 +84,38 @@ add_action('manage_segnala_disservizio_posts_custom_column',static function($col
         $office=absint($c['office']??0);
         echo esc_html($office?get_the_title($office):'Da assegnare');
     }
-},10,2);
+}
+foreach (array('segnala_disservizio','richiesta_assistenza') as $case_type) {
+    add_filter('manage_'.$case_type.'_posts_columns','psr_case_columns');
+    add_action('manage_'.$case_type.'_posts_custom_column','psr_case_column',10,2);
+}
 add_filter('post_row_actions',static function($actions,$post) {
-    if (psr_case_options()['enabled'] && $post->post_type==='segnala_disservizio' && psr_case_admin_allowed($post->ID)) {
+    if (psr_case_options()['enabled'] && psr_case_type($post->ID)!=='' && psr_case_admin_allowed($post->ID)) {
         $actions['psr_case_manage']='<a href="'.esc_url(psr_case_admin_url($post->ID)).'">Gestisci pratica</a>';
     }
     return $actions;
 },20,2);
-add_action('add_meta_boxes_segnala_disservizio',static function() {
+function psr_case_add_workflow_box($post) {
     if (!psr_case_options()['enabled']) { return; }
     add_meta_box('psr-case-workflow','Gestione pratica',static function($post) {
         if (!psr_case_admin_allowed($post->ID)) { return; }
         $c=psr_case_current($post->ID);
         echo '<p>Stato: <strong>'.esc_html(psr_case_states()[$c['state']]??'Ricevuta').'</strong></p><p><a class="button button-primary" href="'.esc_url(psr_case_admin_url($post->ID)).'">Gestisci pratica e allegati</a></p>';
-    },'segnala_disservizio','side','high');
-});
+    },$post->post_type,'side','high');
+}
+add_action('add_meta_boxes_segnala_disservizio','psr_case_add_workflow_box');
+add_action('add_meta_boxes_richiesta_assistenza','psr_case_add_workflow_box');
 function psr_case_admin_offices() {
     return get_posts(array('post_type'=>'unita_organizzativa','post_status'=>'publish','posts_per_page'=>200,'orderby'=>'title','order'=>'ASC','update_post_meta_cache'=>false,'update_post_term_cache'=>false));
 }
 function psr_case_manage_page() {
     if (!psr_case_options()['enabled']) { wp_die('Modulo non attivo.'); }
     $id=isset($_GET['report_id']) && is_string($_GET['report_id'])?absint($_GET['report_id']):0;
-    echo '<div class="wrap"><h1>Gestione pratica</h1><p><a href="'.esc_url(admin_url('edit.php?post_type=segnala_disservizio')).'">← Tutte le segnalazioni</a></p>';
+    echo '<div class="wrap"><h1>Gestione pratica</h1><p><a href="'.esc_url(admin_url('edit.php?post_type='.(psr_case_type($id)?:'segnala_disservizio'))).'">← Tutte le pratiche</a></p>';
     if (!$id) { echo '<p>Seleziona «Gestisci pratica» dalla lista delle segnalazioni.</p></div>'; return; }
     if (!psr_case_admin_allowed($id)) { wp_die('Accesso non consentito.', '',array('response'=>403)); }
     $p=get_post($id); $events=psr_case_events($id); $c=$events[0]??array('state'=>'received','office'=>0,'priority'=>'normal');
-    $prefix='_dci_segnala_disservizio_';
+    $prefix=psr_case_prefix($id);
     $email=psr_case_email(psr_case_meta($id,$prefix.'email'));
     $verified=$email!=='' && psr_case_owned($id,$email);
     $notice=is_string($_GET['result']??null)?sanitize_key($_GET['result']):'';
@@ -118,7 +125,7 @@ function psr_case_manage_page() {
         echo '<div class="notice notice-'.(in_array($notice,array('saved','duplicate'),true)?'success':'warning').'"><p>'.esc_html($notices[$notice]).'</p></div>';
     }
     echo '<div style="max-width:1000px;display:grid;gap:16px"><section style="background:white;padding:20px;border:1px solid #dcdcde;border-radius:12px">';
-    echo '<h2 style="margin-top:0">'.esc_html($p->post_title).' — '.esc_html(psr_case_meta($id,$prefix.'tipologia')).'</h2>';
+    echo '<h2 style="margin-top:0">'.esc_html($p->post_title).' — '.esc_html(psr_case_meta($id,$prefix.($p->post_type==='richiesta_assistenza'?'servizio':'tipologia'))).'</h2>';
     echo '<p><strong>Stato:</strong> '.esc_html(psr_case_states()[$c['state']]??'Ricevuta').'</p>';
     echo '<p><strong>Richiedente:</strong> '.esc_html(psr_case_meta($id,$prefix.'nome').' '.psr_case_meta($id,$prefix.'cognome')).'<br><strong>E-mail:</strong> '.esc_html($email).' — '.($verified?'verificata':'non verificata').'</p>';
     echo '<p><strong>Luogo:</strong> '.esc_html(psr_case_meta($id,$prefix.'luogo')).' '.esc_html(psr_case_meta($id,$prefix.'riferimento_luogo')).'</p>';
@@ -217,7 +224,7 @@ function psr_case_save_admin() {
                 $json=wp_json_encode($event);
                 if (is_string($json) && add_post_meta($id,'_psr_case_event',wp_slash($json),false)) {
                     $result='saved';
-                    $email=psr_case_email(psr_case_meta($id,'_dci_segnala_disservizio_email'));
+                    $email=psr_case_email(psr_case_meta($id,psr_case_prefix($id).'email'));
                     $notify=$visible && psr_case_options()['updates'] && psr_case_post('notify')==='1' && $email!=='' && psr_case_owned($id,$email);
                 } elseif ($file_id!=='') { delete_post_meta($id,$key); }
             }
