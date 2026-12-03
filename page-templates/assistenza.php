@@ -13,17 +13,11 @@ function dci_enqueue_dci_assistence_script()  {
     }
     wp_enqueue_script( 'dci-utils', get_template_directory_uri() . '/assets/js/utils.js', array(), false, true);
 
-    $camera_script = get_template_directory() . '/assets/js/psr-camera.js';
-    $camera_deps = array();
-    if (is_readable($camera_script)) {
-        wp_enqueue_script('psr-camera', get_template_directory_uri() . '/assets/js/psr-camera.js', array(), filemtime($camera_script), true);
-        $camera_deps[] = 'psr-camera';
-    }
     $script_path = get_template_directory() . '/assets/js/assistenza.js';
     wp_enqueue_script(
         'dci-assistenza',
         get_template_directory_uri() . '/assets/js/assistenza.js',
-        $camera_deps,
+        array(),
         file_exists($script_path) ? filemtime($script_path) : null,
         true
     );
@@ -320,8 +314,12 @@ get_header();
 <div class="border-top border-light pt-3 mt-4" id="report-photo-section">
                         <h3 class="title-medium-semi-bold mb-2">Allegati (facoltativi)</h3>
                         <p class="text-paragraph-small mb-3">Puoi allegare fino a 3 file, scattando foto direttamente o scegliendole dalla galleria. <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>È consentito anche un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
+                        <div class="psr-native-camera mb-3" id="report-camera-box" hidden>
+                            <label for="report-camera" class="d-block fw-semibold mb-1">Scatta una foto</label>
+                            <p class="text-paragraph-small mb-2">Usa la fotocamera del dispositivo. Puoi aggiungere più fotografie, fino al limite di 3 allegati.</p>
+                            <input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif" id="report-camera" name="files" capture="environment" multiple />
+                        </div>
                         <div class="d-flex flex-wrap gap-2 mb-3">
-                            <button type="button" class="btn btn-primary btn-sm" id="report-camera-button" hidden>Scatta foto</button>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-gallery-button">Scegli immagini</button>
                             <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-pdf-button">Allega PDF</button>

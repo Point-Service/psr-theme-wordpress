@@ -18,7 +18,7 @@
   function renderPhotos(message) {
     var status = getEl('report-photo-status');
     var previews = getEl('report-photo-previews');
-    var camera = getEl('report-camera-button');
+    var camera = getEl('report-camera');
     var gallery = getEl('report-gallery-button');
     var pdfButton = getEl('report-pdf-button');
     if (!previews || !status) return;
@@ -455,19 +455,12 @@
   }
 
   var gallery = getEl('report-gallery');
-  var cameraButton = getEl('report-camera-button');
+  var camera = getEl('report-camera');
+  var cameraBox = getEl('report-camera-box');
   var galleryButton = getEl('report-gallery-button');
-  if (cameraButton) {
-    cameraButton.hidden = !(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches));
-    cameraButton.addEventListener('click', function () {
-      if (photoBusy || submitting || photos.length>=3) return;
-      if (typeof window.psrCapturePhoto!=='function') { renderPhotos('Fotocamera non disponibile. Ricarica la pagina.'); return; }
-      photoBusy=true; renderPhotos('Apertura fotocamera…');
-      window.psrCapturePhoto().then(function(blob){
-        photoBusy=false;
-        if(blob)pickPhotos({target:{files:[blob],value:''}});else renderPhotos();
-      }).catch(function(error){photoBusy=false;renderPhotos(error.message||'Fotocamera non disponibile.');});
-    });
+  if (camera && cameraBox) {
+    cameraBox.hidden = !(('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && window.matchMedia('(pointer:coarse)').matches));
+    camera.addEventListener('change', pickPhotos);
   }
   if (gallery && galleryButton) {
     galleryButton.addEventListener('click', function () { if (!photoBusy && !submitting) gallery.click(); });

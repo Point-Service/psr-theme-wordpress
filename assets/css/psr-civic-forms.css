@@ -547,3 +547,10 @@
 .psr-camera-controls .btn{flex:1;min-height:44px}
 
 .psr-camera-dialog [hidden]{display:none!important}.psr-camera-status{overflow-wrap:anywhere}#psr-report-gps:not(:empty){margin-top:1rem}#psr-report-gps .psr-case-auth{margin-bottom:0!important}
+
+/* Campo nativo come Acquedotto: non simulare click né nascondere l'input file. */
+.psr-civic-service .psr-native-camera[hidden]{display:none!important}
+.psr-civic-service .psr-native-camera{border:1px solid var(--psr-form-edge,#d6e0e8);border-radius:10px;padding:.9rem;background:var(--psr-form-subtle,#f5f8fb)}
+.psr-civic-service .psr-native-camera input[type=file]{display:block!important;position:static!important;opacity:1!important;visibility:visible!important;width:100%;height:auto;min-height:44px;max-width:100%;font-size:16px;cursor:pointer}
+.psr-civic-service .psr-native-camera input[type=file]::file-selector-button{border:0;border-radius:8px;padding:.7rem .9rem;margin-inline-end:.65rem;background:var(--bs-primary,#1763a5);color:white;font-weight:600;cursor:pointer}
+.psr-civic-service .psr-native-camera input[type=file]:disabled{opacity:.55!important;cursor:not-allowed}
