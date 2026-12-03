@@ -1985,13 +1985,14 @@ function dci_save_segnalazione_disservizio() {
         'motivo' => $motivo,
         'dettagli' => $dettagli_completi,
     );
+    $receipt_params = $notification_params;
     if ($report_photos) {
         $notification_params['dettagli'] .= "\nAllegati: " . count($report_photos) . ' (consultabili nel pannello riservato)';
     }
     $mail_sent = dci_queue_richiesta_assistenza_notification($post_id, $notification_params, $ticket_code, 'disservizio');
     $receipt_sent = null;
     if (is_array($psr_case_context)) {
-        try { $receipt_sent = psr_case_receipt($psr_case_context, $ticket_code, $notification_params, $report_photos); }
+        try { $receipt_sent = psr_case_receipt($psr_case_context, $ticket_code, $receipt_params, $report_photos); }
         catch (Throwable $e) { $receipt_sent = false; }
     }
 
