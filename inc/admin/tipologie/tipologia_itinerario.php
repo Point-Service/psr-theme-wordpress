@@ -176,16 +176,16 @@ function psr_itin_data($id,$include_stops=true) {
 }
 
 function psr_itin_api() {
-    $public=static function(){ return true; };
-    register_rest_route('psr/v1','/itinerari/config',array('methods'=>'GET','permission_callback'=>$public,
-        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>1);}));
-    register_rest_route('psr/v1','/itinerari/categorie',array('methods'=>'GET','permission_callback'=>$public,
+    $permission='psr_itin_api_permission';
+    register_rest_route('psr/v1','/itinerari/config',array('methods'=>'GET','permission_callback'=>$permission,
+        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>1,'auth'=>'header','site_url'=>home_url('/'),'lingua'=>get_bloginfo('language'));}));
+    register_rest_route('psr/v1','/itinerari/categorie',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function(){
             if (!psr_itin_enabled()) { return array(); }
             $terms=get_terms(array('taxonomy'=>'psr_itin_categoria','hide_empty'=>false));
             return is_wp_error($terms)?array():array_map(static function($t){return array('slug'=>$t->slug,'nome'=>$t->name);},$terms);
         }));
-    register_rest_route('psr/v1','/itinerari',array('methods'=>'GET','permission_callback'=>$public,
+    register_rest_route('psr/v1','/itinerari',array('methods'=>'GET','permission_callback'=>$permission,
         'args'=>array('page'=>array('type'=>'integer','minimum'=>1,'maximum'=>10000,'default'=>1),'per_page'=>array('type'=>'integer','minimum'=>1,'maximum'=>50,'default'=>20)),
         'callback'=>static function($request){
             if (!psr_itin_enabled()) { return array('items'=>array(),'page'=>1,'pages'=>0); }
@@ -196,7 +196,7 @@ function psr_itin_api() {
             foreach ($q->posts as $p) { if ($data=psr_itin_data($p->ID,false)) { $items[]=$data; } }
             return array('items'=>$items,'page'=>(int)$request['page'],'pages'=>(int)$q->max_num_pages);
         }));
-    register_rest_route('psr/v1','/itinerari/(?P<id>[0-9]+)',array('methods'=>'GET','permission_callback'=>$public,
+    register_rest_route('psr/v1','/itinerari/(?P<id>[0-9]+)',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function($request){
             $data=psr_itin_enabled()?psr_itin_data((int)$request['id']):null;
             return $data&&!empty($data['app'])?$data:new WP_Error('psr_itin_not_found','Itinerario non disponibile.',array('status'=>404));
@@ -265,6 +265,7 @@ function psr_itin_assets($admin=false) {
 }
 add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_singular('itinerario')||is_post_type_archive('itinerario'))){psr_itin_assets();}},20);
 add_action('admin_enqueue_scripts',static function(){if(isset($_GET['page'])&&$_GET['page']==='psr-itin-wizard'){psr_itin_assets(true);}});
+require_once get_template_directory().'/inc/psr-itinerari-api-security.php';
 require_once get_template_directory().'/inc/psr-itinerari-routing.php';
 require_once get_template_directory().'/inc/psr-itinerari-admin.php';
 

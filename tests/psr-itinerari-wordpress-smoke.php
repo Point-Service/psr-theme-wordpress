@@ -23,8 +23,35 @@ pit_assert(is_int($id)&&$id,'Could not create itinerary');
 $m=array('tappe'=>array(array('luogo_id'=>$a,'visita_minuti'=>5),array('luogo_id'=>$b,'visita_minuti'=>10)),
     'firma'=>psr_itin_signature(array($pa,$pb)),'percorso'=>array(array(37.9,15.2),array(37.91,15.21)),'accessibilita'=>'yes','modalita'=>'walking');
 update_post_meta($id,'_psr_itin_data',$m);update_post_meta($id,'_psr_itin_app','1');
+$_SERVER['HTTPS']='on';
+$key=psr_itin_api_key_generate();
+pit_assert(is_string($key)&&strlen($key)===64,'API key not generated');
+pit_assert(strpos(wp_json_encode(get_option('psr_itin_read_key')),$key)===false,'Plaintext API key stored');
+$api=static function($url,$credential=null,$query=array()) use (&$key){
+    $request=new WP_REST_Request('GET','/psr/v1/itinerari'.$url);
+    $request->set_query_params($query);
+    $request->set_header('X-PSR-Itinerari-Key',$credential===null?$key:$credential);
+    return rest_do_request($request);
+};
+pit_assert($api('/config','')->get_status()===401,'WP admin login bypassed API key');
 wp_set_current_user(0);
-$api=static function($url){return rest_do_request(new WP_REST_Request('GET','/psr/v1/itinerari'.$url));};
+foreach(array('/config','/categorie','','/'.$id) as $endpoint){
+    pit_assert($api($endpoint,'')->get_status()===401,'Anonymous endpoint exposed: '.$endpoint);
+    pit_assert($api($endpoint,str_repeat('a',64))->get_status()===401,'Invalid key accepted');
+}
+pit_assert($api('/config','',array('key'=>$key))->get_status()===401,'Query key accepted');
+unset($_SERVER['HTTPS']);$_SERVER['SERVER_PORT']='80';
+pit_assert($api('/config')->get_status()===403,'HTTP accepted');
+$_SERVER['HTTPS']='on';
+$old=$key;$key=psr_itin_api_key_generate();
+pit_assert($old!==$key&&$api('/config',$old)->get_status()===401,'Old key survived rotation');
+psr_itin_api_key_revoke();
+pit_assert($api('/config')->get_status()===401,'Revoked key accepted');
+$key=psr_itin_api_key_generate();
+pit_assert($api('/categorie')->get_status()===200,'Categories API unavailable');
+update_option('psr_itin_api_rate',array('minute'=>intdiv(time(),60),'count'=>10000),false);
+pit_assert($api('/config')->get_status()===429,'API quota not enforced');
+delete_option('psr_itin_api_rate');
 pit_assert($api('/config')->get_data()['enabled']===false,'Disabled configuration incorrect');
 pit_assert($api('/'.$id)->get_status()===404,'Disabled API exposed itinerary');
 update_option('psr_itin_enabled','1');
@@ -66,4 +93,5 @@ $r=psr_itin_route_result(array('features'=>array(array('geometry'=>array('type'=
 pit_assert($r&&$r['distance']===1500&&$r['travel_minutes']===20&&$r['path'][0]===array(37.9,15.2),'Routing response parsing incorrect');
 update_post_meta($c,'_dci_luogo_posizione_gps',array('lat'=>0,'lng'=>0));
 pit_assert(psr_itin_place($c)['lat']===null,'Null Island accepted as a civic location');
+psr_itin_api_key_revoke();delete_option('psr_itin_api_rate');
 echo "PSR itineraries WordPress smoke passed\n";

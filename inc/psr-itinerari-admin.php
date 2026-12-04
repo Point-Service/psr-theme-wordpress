@@ -43,7 +43,7 @@ add_action('admin_notices',static function(){
         <?php wp_nonce_field('psr_itin_toggle'); ?><input type="hidden" name="action" value="psr_itin_toggle">
         <input type="hidden" name="enabled" value="<?php echo psr_itin_enabled()?'0':'1'; ?>">
         <p><button class="button"><?php echo psr_itin_enabled()?'Disattiva sito e API':'Attiva sito e API'; ?></button></p>
-    </form><?php psr_itin_route_config(); ?></div><?php
+    </form><?php psr_itin_route_config(); psr_itin_api_admin_panel(); ?></div><?php
 });
 add_action('admin_post_psr_itin_toggle',static function(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){wp_die('Non autorizzato.','',array('response'=>403));}
