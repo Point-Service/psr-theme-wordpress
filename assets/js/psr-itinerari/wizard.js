@@ -17,7 +17,7 @@ function sync(){stopsField.value=JSON.stringify(stops.map(s=>({luogo_id:s.luogo_
 function stats(){
  const all=stops.length>0&&stops.every(valid),straight=all?length(stops.map(coords)):0,real=path.length>1?length(path):0,manual=Number(f.elements.distanza_metri.value)||0,visit=stops.reduce((s,t)=>s+Number(t.visita_minuti??10),0),speed={walking:4000,cycling:12000,driving:30000}[f.elements.modalita.value]||4000;
  const duration=Number(f.elements.durata_minuti.value)||Math.ceil((manual||real||straight)/speed*60)+visit;
- by('pit-metrics').textContent=stops.length+' tappe · '+(manual?Math.round(manual)+' m (verificati)':real?Math.round(real)+' m (tracciato)':all?Math.round(straight)+' m (linea d’aria)':'distanza non disponibile')+' · '+duration+' min '+(Number(f.elements.durata_minuti.value)?'(indicati)':'(stima inclusa visita)');
+ by('pit-metrics').textContent=stops.length+' tappe · '+(manual?Math.round(manual)+' m (verificati)':real?Math.round(real)+' m (tracciato)':all?Math.round(straight)+' m (linea d’aria)':'distanza non disponibile')+' · '+duration+' min '+(Number(f.elements.durata_minuti.value)?(by('pit-origin').value==='ors'?'(stima del percorso e visita)':'(indicati)'):'(stima inclusa visita)');
  by('pit-review').textContent=(f.elements.titolo.value||'Itinerario senza titolo')+' — '+by('pit-metrics').textContent+' · '+(path.length>1?'Tracciato personalizzato':'Solo tappe');
  sync();
 }

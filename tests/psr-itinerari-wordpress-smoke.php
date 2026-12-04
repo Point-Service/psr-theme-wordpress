@@ -45,6 +45,13 @@ pit_assert(psr_itin_point(91,0)===null&&psr_itin_point(0,0)===array(0.0,0.0),'Co
 pit_assert(strpos(psr_luogo_google_maps_url($a),'https://www.google.com/maps/search/?')===0,'Google Maps URL missing');
 pit_assert(strpos(urldecode(psr_luogo_google_maps_url($a)),'query=37.900000,15.200000')!==false,'Google Maps coordinates incorrect');
 pit_assert(psr_luogo_google_maps_url($b)==='','Private place QR exposed');
+$c=wp_insert_post(array('post_type'=>'luogo','post_status'=>'publish','post_title'=>'Indirizzo test'),true);
+$opts=get_option('dci_options',array());$opts=is_array($opts)?$opts:array();$opts['nome_comune']='Comune Test';update_option('dci_options',$opts);
+update_post_meta($c,'_dci_luogo_indirizzo','Via Roma 10');
+update_post_meta($c,'_dci_luogo_cap','98030');
+pit_assert(strpos(urldecode(psr_luogo_google_maps_url($c)),'Via Roma 10, 98030 Comune Test, Italia')!==false,'Address fallback failed');
+delete_post_meta($c,'_dci_luogo_cap');
+pit_assert(psr_luogo_google_maps_url($c)==='','Incomplete address must not produce QR');
 $r=psr_itin_route_result(array('features'=>array(array('geometry'=>array('type'=>'LineString','coordinates'=>array(array(15.2,37.9),array(15.21,37.91))),'properties'=>array('summary'=>array('distance'=>1500,'duration'=>1200))))));
 pit_assert($r&&$r['distance']===1500&&$r['travel_minutes']===20&&$r['path'][0]===array(37.9,15.2),'Routing response parsing incorrect');
 echo "PSR itineraries WordPress smoke passed\n";

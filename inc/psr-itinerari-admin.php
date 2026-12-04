@@ -152,7 +152,7 @@ add_action('admin_post_psr_itin_save',static function(){
     $m=array('tappe'=>$rows,'percorso'=>$path,'origine_tracciato'=>$path?($is_ors?'ors':'manuale'):'','firma'=>count($rows)===count($places)?psr_itin_signature($places):'',
         'modalita'=>psr_itin_enum($get('modalita'),psr_itin_modes(),'walking'),'difficolta'=>psr_itin_enum($get('difficolta'),psr_itin_levels(),'unknown'),
         'accessibilita'=>psr_itin_enum($get('accessibilita'),psr_itin_access(),'unknown'),'distanza_metri'=>psr_itin_number($get('distanza_metri'),10000000),
-        'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),
+        'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'durata_proposta'=>($get('origine_tracciato')==='ors'),'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),
         'evidenza'=>$get('evidenza')==='1');
     $post=array('post_type'=>'itinerario','post_title'=>$title?:'Itinerario senza titolo','post_excerpt'=>$short,'post_content'=>sanitize_textarea_field($get('descrizione',32000)),
         'post_status'=>$id&&get_post_status($id)==='publish'&&$publish?'publish':'draft');

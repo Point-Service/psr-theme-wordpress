@@ -545,3 +545,6 @@ function dci_luogo_set_post_content( $data ) {
     return $data;
 }
 add_filter( 'wp_insert_post_data' , 'dci_luogo_set_post_content' , '99', 1 );
+
+// QR Google Maps per i luoghi, indipendente dal modulo itinerari.
+require_once get_template_directory().'/inc/psr-luogo-qrcode.php';

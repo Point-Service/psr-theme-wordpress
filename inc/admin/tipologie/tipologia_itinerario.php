@@ -52,7 +52,7 @@ function psr_itin_point($lat,$lng) {
     return array(round($lat,6),round($lng,6));
 }
 function psr_itin_public_post($post,$type) {
-    return $post instanceof WP_Post && $post->post_type===$type && $post->post_status==='publish' && $post->post_password==='';
+    return $post instanceof WP_Post && $post->post_type===$type && $post->post_status==='publish' && $post->post_password==='' && (!function_exists('dci_members_can_user_view_post') || dci_members_can_user_view_post(0,$post->ID));
 }
 function psr_itin_place($id) {
     $p=get_post(absint($id));
@@ -143,7 +143,7 @@ function psr_itin_data($id,$include_stops=true) {
         'immagine'=>get_the_post_thumbnail_url($p,'large')?:$cover,'categoria'=>$category,
         'modalita'=>$mode,'difficolta'=>$verified?psr_itin_enum($m['difficolta']??null,psr_itin_levels(),'unknown'):'unknown',
         'accessibilita'=>$verified?psr_itin_enum($m['accessibilita']??null,psr_itin_access(),'unknown'):'unknown',
-        'durata_minuti'=>(int)$duration,'durata_stimata'=>$estimated,
+        'durata_minuti'=>(int)$duration,'durata_stimata'=>$estimated||!empty($m['durata_proposta']),
         'distanza_metri'=>$distance,'distanza_linea_aria_metri'=>$straight,
         'numero_tappe'=>count($stops),'percorso_da_verificare'=>!$verified,
         'in_evidenza'=>!empty($m['evidenza']),'aggiornato_gmt'=>$updated,
@@ -225,4 +225,4 @@ add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_sin
 add_action('admin_enqueue_scripts',static function(){if(isset($_GET['page'])&&$_GET['page']==='psr-itin-wizard'){psr_itin_assets(true);}});
 require_once get_template_directory().'/inc/psr-itinerari-routing.php';
 require_once get_template_directory().'/inc/psr-itinerari-admin.php';
-require_once get_template_directory().'/inc/psr-luogo-qrcode.php';
+
