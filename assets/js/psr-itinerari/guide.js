@@ -51,7 +51,7 @@ function init(root){
    try{
     if(!map){host.hidden=false;map=window.psrItinMap(host);if(!map)return;mapLayer=L.layerGroup().addTo(map);focusLayer=L.layerGroup().addTo(map);}
     const trace=data.tracciato&&Array.isArray(data.tracciato.coordinates)?data.tracciato.coordinates.map(p=>[p[1],p[0]]):[];
-    window.psrItinPaint(map,mapLayer,stops.filter(s=>!s.ritorno),trace,false);
+    window.psrItinPaint(map,mapLayer,stops.filter(s=>!s.ritorno),trace,false,!!data.anello);
     focusLayer.clearLayers();
     if(index<total){const s=stops[index];L.circleMarker([s.lat,s.lng],{radius:17,color:'#006650',weight:3,fillOpacity:0.1}).addTo(focusLayer);map.invalidateSize();map.setView([s.lat,s.lng],16);}
     get('map-note').hidden=false;updateDistance();

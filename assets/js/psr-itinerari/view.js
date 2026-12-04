@@ -7,7 +7,7 @@ window.psrItinMap=function(element){
   return map;
 };
 function markerIcon(n){return L.divIcon({className:'pit-marker',html:String(n),iconSize:[30,30],iconAnchor:[15,15]});}
-window.psrItinPaint=function(map,layer,stops,path,fit){
+window.psrItinPaint=function(map,layer,stops,path,fit,ring){
   if(!map)return;layer.clearLayers();
   var coords=[];stops.forEach(function(s,i){
     if(s.lat===null||s.lng===null||!Number.isFinite(Number(s.lat))||!Number.isFinite(Number(s.lng)))return;
@@ -15,7 +15,7 @@ window.psrItinPaint=function(map,layer,stops,path,fit){
     L.marker(p,{icon:markerIcon(i+1),title:s.titolo||'Tappa'}).bindPopup(title).addTo(layer);
   });
   if(path.length>1)L.polyline(path,{color:'#006650',weight:5}).addTo(layer);
-  else if(coords.length>1)L.polyline(coords,{color:'#607d70',dashArray:'5 8',weight:3}).addTo(layer);
+  else if(coords.length>1)L.polyline(ring?coords.concat([coords[0]]):coords,{color:'#607d70',dashArray:'5 8',weight:3}).addTo(layer);
   if(fit&&coords.length){map.invalidateSize();map.fitBounds(L.latLngBounds(coords.concat(path)),{padding:[24,24],maxZoom:16});}
 };
 function qr(node){
@@ -35,7 +35,7 @@ function init(){
   document.querySelectorAll('[data-pit-map]').forEach(function(el){
     try{var data=JSON.parse(el.dataset.pitMap),map=window.psrItinMap(el);if(!map)return;var layer=L.layerGroup().addTo(map);
       var path=data.tracciato?data.tracciato.coordinates.map(function(p){return [p[1],p[0]];}):[];
-      window.psrItinPaint(map,layer,data.tappe,path,true);
+      window.psrItinPaint(map,layer,data.tappe,path,true,!!data.anello);
     }catch(e){el.textContent='Mappa non disponibile. Consulta l’elenco delle tappe.';}
   });
 }

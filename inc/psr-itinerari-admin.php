@@ -43,7 +43,7 @@ add_action('admin_notices',static function(){
         <?php wp_nonce_field('psr_itin_toggle'); ?><input type="hidden" name="action" value="psr_itin_toggle">
         <input type="hidden" name="enabled" value="<?php echo psr_itin_enabled()?'0':'1'; ?>">
         <p><button class="button"><?php echo psr_itin_enabled()?'Disattiva sito e API':'Attiva sito e API'; ?></button></p>
-    </form><?php psr_itin_route_config(); psr_itin_api_admin_panel(); ?></div><?php
+    </form><p>Le API pubbliche sono disponibili automaticamente quando il modulo è attivo. <code><?php echo esc_html(rest_url('psr/v1/itinerari')); ?></code></p></div><?php
 });
 add_action('admin_post_psr_itin_toggle',static function(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){wp_die('Non autorizzato.','',array('response'=>403));}
@@ -94,12 +94,15 @@ function psr_itin_wizard() {
         <h3>Tappe selezionate</h3><div id="pit-stops"></div><button type="button" class="button" id="pit-optimize">Suggerisci ordine più vicino</button>
     </section>
     <section class="pit-panel" data-step="1">
-        <h2>Controlla il percorso</h2><p>I punti sono collegati solo a scopo indicativo. Per un tracciato reale, disegna il percorso sulla mappa seguendo strade e sentieri verificati.</p>
+        <h2>Controlla il percorso</h2><p>Le tappe vengono collegate automaticamente nell'ordine scelto, con distanza in linea d'aria e durata orientativa. Puoi continuare senza configurare nulla.</p>
         <div id="pit-map" class="pit-map" role="region" aria-label="Mappa delle tappe"></div>
-        <div class="pit-actions"><button type="button" class="button button-primary" id="pit-route">Calcola percorso automatico</button><button type="button" class="button" id="pit-draw" aria-pressed="false">Disegna tracciato</button><button type="button" class="button" id="pit-undo">Annulla ultimo punto</button><button type="button" class="button" id="pit-clear">Cancella tracciato</button></div>
-        <p id="pit-route-status" role="status"><?php echo psr_itin_route_key()!==''?'Il percorso viene proposto automaticamente quando selezioni le tappe. Controlla sempre strade, sentieri e accessibilità.':'Calcolo stradale non configurato: usa il disegno manuale oppure configura la chiave dal pannello itinerari.'; ?></p>
         <label class="pit-check"><input type="checkbox" name="anello" value="1" <?php checked(!empty($m['anello'])); ?>> Ritorno al luogo di partenza (percorso ad anello)</label>
-        <label>Importa tracciato GPX (facoltativo) <input type="file" id="pit-gpx" accept=".gpx,application/gpx+xml"></label><p class="description">Il file viene elaborato nel browser; non viene caricato sul server. Controlla che il tracciato corrisponda alle tappe selezionate.</p>
+        <details><summary>Tracciato preciso (facoltativo)</summary>
+          <p>Se conosci già il percorso reale, puoi disegnarlo o importare un GPX. Altrimenti non occorre fare nulla: ogni tappa sarà raggiungibile con Google Maps.</p>
+          <div class="pit-actions"><button type="button" class="button" id="pit-draw" aria-pressed="false">Disegna tracciato</button><button type="button" class="button" id="pit-undo">Annulla ultimo punto</button><button type="button" class="button" id="pit-clear">Cancella tracciato</button></div>
+          <label>Importa tracciato GPX <input type="file" id="pit-gpx" accept=".gpx,application/gpx+xml"></label>
+          <p id="pit-route-status" role="status">Il GPX viene elaborato nel browser. Verifica che il tracciato corrisponda alle tappe.</p>
+        </details>
         <div id="pit-metrics" class="pit-summary" aria-live="polite"></div>
         <div class="pit-grid">
         <?php $field('modalita','Modalità di percorrenza',psr_itin_modes(),$m['modalita']??'walking');$field('difficolta','Difficoltà',psr_itin_levels(),$m['difficolta']??'unknown');$field('accessibilita','Accessibilità',psr_itin_access(),$m['accessibilita']??'unknown'); ?>
@@ -151,15 +154,13 @@ add_action('admin_post_psr_itin_save',static function(){
     $cover=absint($get('cover'));if($cover&&(!wp_attachment_is_image($cover)||!current_user_can('read_post',$cover))){psr_itin_save_error('Copertina non valida.');}
     $mode=psr_itin_enum($get('modalita'),psr_itin_modes(),'walking');
     $ring=$get('anello')==='1'&&count($places)>1;
-    $route_places=$places;if($ring){$route_places[]=$places[0];}
     if(!$publish&&!psr_itin_points_match($raw,$places)){$path=array();}
-    $cached=$path&&$get('origine_tracciato')==='ors'?get_transient(psr_itin_route_cache_key($route_places,$mode)):false;
     $previous=$id?get_post_meta($id,'_psr_itin_data',true):array();
-    $is_ors=$path && (($cached && psr_itin_path($cached['path']??array())===$path) || (is_array($previous)&&($previous['origine_tracciato']??'')==='ors'&&($previous['modalita']??'')===$mode&&(!empty($previous['anello'])===$ring)&&($previous['firma']??'')===psr_itin_signature($places)&&psr_itin_path($previous['percorso']??array())===$path));
+    $is_ors=$path && ((is_array($previous)&&($previous['origine_tracciato']??'')==='ors'&&($previous['modalita']??'')===$mode&&(!empty($previous['anello'])===$ring)&&($previous['firma']??'')===psr_itin_signature($places)&&psr_itin_path($previous['percorso']??array())===$path));
     $m=array('tappe'=>$rows,'percorso'=>$path,'anello'=>$ring,'origine_tracciato'=>$path?($is_ors?'ors':'manuale'):'','firma'=>psr_itin_points_match($raw,$places)?psr_itin_signature($places):'',
         'modalita'=>psr_itin_enum($get('modalita'),psr_itin_modes(),'walking'),'difficolta'=>psr_itin_enum($get('difficolta'),psr_itin_levels(),'unknown'),
         'accessibilita'=>psr_itin_enum($get('accessibilita'),psr_itin_access(),'unknown'),'distanza_metri'=>psr_itin_number($get('distanza_metri'),10000000),
-        'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'durata_proposta'=>($get('origine_tracciato')==='ors'),'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),
+        'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'durata_proposta'=>$is_ors,'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),
         'evidenza'=>$get('evidenza')==='1');
     $post=array('post_type'=>'itinerario','post_title'=>$title?:'Itinerario senza titolo','post_excerpt'=>$short,'post_content'=>sanitize_textarea_field($get('descrizione',32000)),
         'post_status'=>$id&&get_post_status($id)==='publish'&&$publish?'publish':'draft');
