@@ -1,0 +1,13 @@
+# Itinerari turistici PSR - prima versione di sviluppo
+
+Installazione: il modulo è caricato automaticamente tramite inc/admin/tipologie.php. Il primo accesso di un amministratore crea le capability dedicate, le categorie iniziali e aggiorna le regole permalink una sola volta. Non crea nuove tabelle. Nessuna modifica alle API di autenticazione PSR.
+
+1. Aprire Itinerari turistici > Crea itinerario.
+2. Ricercare e selezionare i luoghi già pubblicati con GPS. Il wizard propone ordine per prossimità (euristica in linea d'aria, non routing) e titolo/descrizione dalle tappe.
+3. Controllare le tappe e, se necessario, disegnare un tracciato; indicare durata, distanza e accessibilità solo se verificate. In assenza di durata viene stimata, non garantita.
+4. Pubblicare o salvare una bozza. Attivare sito e API dall'elenco itinerari (default OFF).
+5. La pagina pubblica è l'archivio WordPress /itinerari-turistici/ (o il link restituito dall'API config). Il QR viene generato localmente per gli itinerari pubblicati e scaricato in PNG con bordo bianco; punta all'ID stabile sul dominio comunale. Se il modulo è spento, la destinazione non è disponibile.
+
+API GET /wp-json/psr/v1/itinerari/config, /itinerari, /itinerari/categorie, /itinerari/{id}. Elenco paginato (items, page, pages), max 50; dettaglio include tappe e GeoJSON LineString [lng,lat] o null. Nessuna credenziale necessaria per dati già pubblici. I contenuti privati, protetti da password o in bozza non vengono restituiti. Se un luogo non è più pubblicato o cambia posizione, il tracciato precedente non viene distribuito e il percorso risulta da verificare. L'elenco API può contenere pagine parziali se itinerari non più validi sono stati esclusi.
+
+Da collaudare su staging WordPress PSR con permalink, ruoli, protezioni OTP, tema mobile e API WebApp reali. Non include routing stradale automatico, import GPX, traduzione automatica, salvataggio offline o implementazione MAUI. La mappa usa Leaflet e le tile OSM con attribuzione; per carichi elevati valutare un fornitore appropriato. Il QR usa qrcodejs (MIT), locale. Nessun servizio QR esterno.

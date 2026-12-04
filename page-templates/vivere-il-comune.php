@@ -48,6 +48,9 @@ get_header();
 			</section>
 			<?php dci_get_template_part_async("vivere-eventi"); ?>
 			<?php dci_get_template_part_async("vivere-luoghi"); ?>
+            <?php if (function_exists('psr_itin_enabled') && psr_itin_enabled()) { ?>
+            <section class="container my-4" aria-labelledby="psr-itin-heading"><h2 id="psr-itin-heading">Itinerari turistici</h2><p>Scopri i percorsi consigliati per visitare il territorio.</p><a class="btn btn-primary" href="<?php echo esc_url(get_post_type_archive_link('itinerario')); ?>">Esplora gli itinerari</a></section>
+            <?php } ?>
 			<?php get_template_part("template-parts/vivere-comune/argomenti"); ?>
 			
 			<?php 

@@ -271,6 +271,7 @@ function dci_get_admin_menu_order() {
         'edit.php?post_type=fase',
         'edit.php?post_type=evento',
         'edit.php?post_type=luogo',
+        'edit.php?post_type=itinerario',
         'edit.php?post_type=progetto',
         'edit.php?post_type=documento_pubblico',
         'edit.php?post_type=dataset',

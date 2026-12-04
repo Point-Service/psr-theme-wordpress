@@ -1,0 +1,75 @@
+(function(){
+'use strict';
+function init(){
+const f=document.getElementById('pit-wizard');if(!f)return;
+const by=id=>document.getElementById(id), stopsField=by('pit-stops-json'), pathField=by('pit-path-json');
+let stops=JSON.parse(stopsField.value),path=JSON.parse(pathField.value),step=0,map=null,layer=null,drawing=false,serial=0,timer;
+const panels=Array.from(f.querySelectorAll('[data-step]')),steps=Array.from(f.querySelectorAll('.pit-steps li'));
+const el=(tag,text,cls)=>{let n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n;};
+const btn=(text,action)=>{let b=el('button',text,'button');b.type='button';b.addEventListener('click',action);return b;};
+const valid=s=>s.lat!==null&&s.lng!==null&&Number.isFinite(Number(s.lat))&&Number.isFinite(Number(s.lng));
+function distance(a,b){const rad=Math.PI/180,x=(b[0]-a[0])*rad,y=(b[1]-a[1])*rad,h=Math.sin(x/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(y/2)**2;return 6371000*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));}
+const coords=s=>[Number(s.lat),Number(s.lng)];
+const length=p=>p.reduce((sum,c,i)=>sum+(i?distance(p[i-1],c):0),0);
+function changed(){path=[];f.elements.distanza_metri.value='';f.elements.durata_minuti.value='';f.elements.accessibilita.value='unknown';render();}
+function sync(){stopsField.value=JSON.stringify(stops.map(s=>({luogo_id:s.luogo_id,nota:s.nota||'',visita_minuti:s.visita_minuti??10})));pathField.value=JSON.stringify(path.length>=2?path:[]);}
+function stats(){
+ const all=stops.length>0&&stops.every(valid),straight=all?length(stops.map(coords)):0,real=path.length>1?length(path):0,manual=Number(f.elements.distanza_metri.value)||0,visit=stops.reduce((s,t)=>s+Number(t.visita_minuti??10),0),speed={walking:4000,cycling:12000,driving:30000}[f.elements.modalita.value]||4000;
+ const duration=Number(f.elements.durata_minuti.value)||Math.ceil((manual||real||straight)/speed*60)+visit;
+ by('pit-metrics').textContent=stops.length+' tappe · '+(manual?Math.round(manual)+' m (verificati)':real?Math.round(real)+' m (tracciato)':all?Math.round(straight)+' m (linea d’aria)':'distanza non disponibile')+' · '+duration+' min '+(Number(f.elements.durata_minuti.value)?'(indicati)':'(stima inclusa visita)');
+ by('pit-review').textContent=(f.elements.titolo.value||'Itinerario senza titolo')+' — '+by('pit-metrics').textContent+' · '+(path.length>1?'Tracciato personalizzato':'Solo tappe');
+ sync();
+}
+function render(){
+ let list=by('pit-stops');list.replaceChildren();
+ stops.forEach((s,i)=>{
+  let row=el('div','','pit-stop');row.appendChild(el('span',String(i+1),'pit-number'));
+  let info=el('div','','pit-stop-info');info.appendChild(el('strong',s.titolo));if(!valid(s))info.appendChild(el('p','Coordinate mancanti o luogo non disponibile: correggi la scheda prima di pubblicare.','pit-warning'));
+  let lab=el('label','Visita (minuti) '),minutes=el('input');minutes.type='number';minutes.min='0';minutes.max='1440';minutes.value=s.visita_minuti??10;minutes.addEventListener('change',()=>{s.visita_minuti=Math.max(0,Math.min(1440,Math.floor(Number(minutes.value)||0)));minutes.value=s.visita_minuti;stats();});lab.appendChild(minutes);info.appendChild(lab);
+  let note=el('input');note.type='text';note.maxLength=1500;note.placeholder='Nota facoltativa per la tappa';note.setAttribute('aria-label','Nota tappa '+(i+1));note.value=s.nota||'';note.addEventListener('input',()=>{s.nota=note.value;sync();});info.appendChild(note);row.appendChild(info);
+  let actions=el('div','','pit-actions'),up=btn('↑',()=>{[stops[i-1],stops[i]]=[stops[i],stops[i-1]];changed();}),down=btn('↓',()=>{[stops[i+1],stops[i]]=[stops[i],stops[i+1]];changed();});up.disabled=i===0;down.disabled=i===stops.length-1;up.setAttribute('aria-label','Sposta tappa '+(i+1)+' in alto');down.setAttribute('aria-label','Sposta tappa '+(i+1)+' in basso');
+  actions.append(up,down,btn('Rimuovi',()=>{stops.splice(i,1);changed();}));row.appendChild(actions);list.appendChild(row);
+ });
+ if(!stops.length)list.appendChild(el('p','Nessuna tappa selezionata.'));
+ if(map)window.psrItinPaint(map,layer,stops,path,true);stats();
+}
+async function search(){
+ const seq=++serial,host=by('pit-results');host.textContent='Ricerca…';
+ try{
+  const result=await fetch(psrItin.ajax,{method:'POST',credentials:'same-origin',body:new URLSearchParams({action:'psr_itin_places',nonce:psrItin.nonce,q:by('pit-search').value})});
+  const json=await result.json();if(seq!==serial)return;if(!json.success||!Array.isArray(json.data))throw Error();
+  host.replaceChildren();if(!json.data.length)host.textContent='Nessun luogo trovato.';
+  json.data.forEach(s=>{let item=el('div','','pit-place'),info=el('div');info.append(el('strong',s.titolo),el('small',s.indirizzo||'Indirizzo non indicato'));item.append(info);
+    let add=btn(stops.some(t=>t.luogo_id===s.luogo_id)?'Aggiunto':valid(s)?'Aggiungi':'GPS mancante',()=>{if(stops.length>=40||stops.some(t=>t.luogo_id===s.luogo_id))return;stops.push({...s,visita_minuti:10,nota:''});changed();search();});
+    add.disabled=!valid(s)||stops.length>=40||stops.some(t=>t.luogo_id===s.luogo_id);item.append(add);host.append(item);
+  });
+ }catch(e){if(seq===serial)host.textContent='Ricerca non disponibile. Riprova.';}
+}
+function suggest(){
+ if(!stops.length)return;
+ if(!f.elements.titolo.value.trim())f.elements.titolo.value=stops.length>1?'Alla scoperta di '+stops[0].titolo+' e dintorni':stops[0].titolo;
+ if(!f.elements.descrizione_breve.value.trim())f.elements.descrizione_breve.value=('Itinerario alla scoperta di: '+stops.map(s=>s.titolo).join(', ')+'.').slice(0,600);
+ if(f.elements.categoria.value==='0'){let op=Array.from(f.elements.categoria.options).find(o=>o.textContent==='Passeggiate');if(op)f.elements.categoria.value=op.value;}
+ stats();
+}
+function show(next){
+ step=Math.max(0,Math.min(3,next));panels.forEach((p,i)=>p.hidden=i!==step);steps.forEach((p,i)=>{if(i===step)p.setAttribute('aria-current','step');else p.removeAttribute('aria-current');});
+ by('pit-prev').disabled=step===0;by('pit-next').hidden=step===3;
+ if(step===1){if(!map&&window.L){map=window.psrItinMap(by('pit-map'));layer=L.layerGroup().addTo(map);map.on('click',e=>{if(!drawing||path.length>=500)return;path.push([e.latlng.lat,e.latlng.lng]);window.psrItinPaint(map,layer,stops,path,false);stats();});}if(map){map.invalidateSize();window.psrItinPaint(map,layer,stops,path,true);}}
+ if(step===2)suggest();if(step===3)stats();
+}
+by('pit-search').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,220);});by('pit-search').addEventListener('focus',search);
+by('pit-optimize').addEventListener('click',()=>{if(stops.length<3||!stops.every(valid))return;let ordered=[stops[0]],rest=stops.slice(1);while(rest.length){let last=coords(ordered[ordered.length-1]),best=0;rest.forEach((s,i)=>{if(distance(last,coords(s))<distance(last,coords(rest[best])))best=i;});ordered.push(rest.splice(best,1)[0]);}stops=ordered;changed();});
+by('pit-draw').addEventListener('click',()=>{drawing=!drawing;by('pit-draw').setAttribute('aria-pressed',String(drawing));by('pit-draw').textContent=drawing?'Termina disegno':'Disegna tracciato';});
+by('pit-undo').addEventListener('click',()=>{path.pop();if(map)window.psrItinPaint(map,layer,stops,path,false);stats();});
+by('pit-clear').addEventListener('click',()=>{path=[];if(map)window.psrItinPaint(map,layer,stops,path,true);stats();});
+by('pit-suggest').addEventListener('click',suggest);
+by('pit-next').addEventListener('click',()=>show(step+1));by('pit-prev').addEventListener('click',()=>show(step-1));
+['modalita','distanza_metri','durata_minuti','titolo'].forEach(n=>f.elements[n].addEventListener('input',stats));
+by('pit-media').addEventListener('click',()=>{if(!window.wp||!wp.media)return;const frame=wp.media({title:'Scegli copertina',library:{type:'image'},multiple:false});frame.on('select',()=>{let img=frame.state().get('selection').first().toJSON();by('pit-cover').value=img.id;by('pit-cover-img').src=img.url;by('pit-cover-img').hidden=false;});frame.open();});
+by('pit-auto-cover').addEventListener('click',()=>{by('pit-cover').value='0';by('pit-cover-img').hidden=true;});
+f.addEventListener('submit',e=>{sync();if(e.submitter&&e.submitter.value==='publish'&&(!stops.length||!stops.every(valid)||!f.elements.titolo.value.trim()||!f.elements.descrizione_breve.value.trim()||f.elements.categoria.value==='0')){e.preventDefault();alert('Completa titolo, descrizione, categoria e tappe con GPS valido.');show(!stops.length||!stops.every(valid)?0:2);}});
+render();show(0);search();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

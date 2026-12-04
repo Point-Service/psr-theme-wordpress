@@ -1,0 +1,34 @@
+name: PSR itinerari - syntax checks
+on:
+  push:
+    branches: ['feature/psr-itinerari-turistici']
+  pull_request:
+    paths:
+      - 'inc/admin/tipologie/tipologia_itinerario.php'
+      - 'inc/psr-itinerari-admin.php'
+      - 'assets/js/psr-itinerari/**'
+      - 'archive-itinerario.php'
+      - 'single-itinerario.php'
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - run: |
+          php -l inc/admin/tipologie/tipologia_itinerario.php
+          php -l inc/psr-itinerari-admin.php
+          php -l archive-itinerario.php
+          php -l single-itinerario.php
+          php -l inc/comuni_config.php
+          php -l inc/admin/psr-modern-admin.php
+          php -l page-templates/vivere-il-comune.php
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          node --check assets/js/psr-itinerari/view.js
+          node --check assets/js/psr-itinerari/wizard.js
+          node --check assets/js/psr-itinerari/qrcode.js

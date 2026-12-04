@@ -1059,7 +1059,7 @@ CSS
             ['comunicazione','Comunicazione',['notizia','evento','sito_tematico']],
             ['contenuti_media','Contenuti e media',['page','post','galleria','core:upload.php']],
             ['amministrazione','Amministrazione',['unita_organizzativa','persona_pubblica','incarico','punto_contatto','consiglio']],
-            ['territorio','Servizi e territorio',['servizio','fase','luogo','progetto']],
+            ['territorio','Servizi e territorio',['servizio','fase','luogo','itinerario','progetto']],
             ['trasparenza','Documenti e trasparenza',['documento_pubblico','elemento_trasparenza','dataset','commissario','bando','titolari_di_incarichi_collaborazione_consulenza']],
             ['pratiche','Pratiche e pagamenti',['pratica','documento_privato','pagamento']],
             ['sportello','Sportello e assistenza',['appuntamento','messaggio','richiesta_assistenza','segnala_disservizio']],
