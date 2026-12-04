@@ -13,6 +13,6 @@ get_header(); ?>
 <article class="pit-card"><?php if($d['immagine']): ?><img src="<?php echo esc_url($d['immagine']); ?>" alt="" loading="lazy"><?php else: ?><div class="pit-placeholder" aria-hidden="true">⌖</div><?php endif; ?>
 <div class="pit-card-body"><?php if($d['in_evidenza']): ?><p class="pit-featured">In evidenza</p><?php endif; ?><small><?php echo esc_html($d['categoria']['nome']??'Itinerario'); ?></small><h2><a href="<?php echo esc_url($d['url']); ?>"><?php echo esc_html($d['titolo']); ?></a></h2>
 <p><?php echo esc_html($d['descrizione_breve']); ?></p><div class="pit-summary"><?php echo (int)$d['numero_tappe']; ?> tappe · <?php echo (int)$d['durata_minuti']; ?> min<?php echo $d['durata_stimata']?' (stima)':''; ?></div>
-<a class="pit-button" href="<?php echo esc_url($d['url']); ?>">Scopri l'itinerario</a></div></article>
+<a class="pit-button" href="<?php echo esc_url($d['url']); ?>">Scopri l'itinerario</a> <a class="pit-guide-link" href="<?php echo esc_url($d['guida_url']); ?>">Inizia visita →</a></div></article>
 <?php endwhile; ?></div><?php if(!$shown): ?><p>Non ci sono itinerari disponibili in questa pagina.</p><?php endif;the_posts_pagination(array('prev_text'=>'Precedente','next_text'=>'Successiva')); ?>
 </div></main><?php get_footer();

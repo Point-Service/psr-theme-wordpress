@@ -10,6 +10,8 @@ on:
       - 'assets/css/psr-itinerari.css'
       - 'single-luogo.php'
       - 'single-itinerario.php'
+      - 'template-parts/itinerario/**'
+      - 'tests/psr-itinerari-guide-smoke.cjs'
       - 'archive-itinerario.php'
       - 'tests/psr-itinerari-wordpress-smoke.php'
       - '.github/workflows/psr-itinerari-check.yml'
@@ -37,6 +39,7 @@ jobs:
           php -l tests/psr-itinerari-wordpress-smoke.php
           php -l archive-itinerario.php
           php -l single-itinerario.php
+          php -l template-parts/itinerario/guida.php
           php -l inc/comuni_config.php
           php -l inc/admin/psr-modern-admin.php
           php -l page-templates/vivere-il-comune.php
@@ -45,6 +48,7 @@ jobs:
           node-version: '22'
       - run: |
           node --check assets/js/psr-itinerari/view.js
+          node --check assets/js/psr-itinerari/guide.js
           node --check assets/js/psr-itinerari/wizard.js
           node --check assets/js/psr-itinerari/qrcode.js
 
@@ -96,3 +100,6 @@ jobs:
           /tmp/psr-itin-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Wizard and QR in browser
         run: NODE_PATH=/tmp/psr-itin-browser/node_modules node tests/psr-itinerari-browser-smoke.cjs /tmp/psr-itin-wizard.html
+
+      - name: Guided visit in mobile browser
+        run: NODE_PATH=/tmp/psr-itin-browser/node_modules node tests/psr-itinerari-guide-smoke.cjs /tmp/psr-itin-guide.html

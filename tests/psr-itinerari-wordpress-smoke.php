@@ -35,6 +35,10 @@ pit_assert($detail->get_status()===200&&count($data['tappe'])===2,'Detail missin
 pit_assert($data['tracciato']['coordinates'][0]===array(15.2,37.9),'GeoJSON order must be longitude,latitude');
 pit_assert($data['distanza_metri']>0&&$data['durata_minuti']>=15,'Metrics incorrect');
 pit_assert(strpos($data['qr_url'],'psr_itinerario_id='.$id)!==false,'Missing stable QR URL');
+pit_assert(substr($data['guida_url'],-6)==='#guida','Guide URL missing');
+ob_start();get_template_part('template-parts/itinerario/guida',null,array('itinerario'=>$data));$guide_html=ob_get_clean();
+pit_assert(strpos($guide_html,'data-pit-guide')!==false,'Guide template missing');
+file_put_contents('/tmp/psr-itin-guide.html',$guide_html);
 pit_assert(count($api('')->get_data()['items'])===1,'List does not contain itinerary');
 update_post_meta($b,'_dci_luogo_posizione_gps',array('lat'=>37.92,'lng'=>15.22));
 $data=$api('/'.$id)->get_data();

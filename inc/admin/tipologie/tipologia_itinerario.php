@@ -64,6 +64,8 @@ function psr_itin_place($id) {
         'immagine'=>get_the_post_thumbnail_url($p,'medium_large')?:null,
         'indirizzo'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_indirizzo',true)),
         'descrizione'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_descrizione_breve',true)),
+        'descrizione_estesa'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_descrizione_estesa',true)),
+        'orari'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_orario_pubblico',true)),
         'accesso'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_modalita_accesso',true)),
         'google_maps_url'=>function_exists('psr_luogo_google_maps_url')?psr_luogo_google_maps_url($p->ID):'',
         'lat'=>$point?$point[0]:null,'lng'=>$point?$point[1]:null,
@@ -119,6 +121,7 @@ function psr_itin_points_match($raw,$places){
     return true;
 }
 function psr_itin_stable_url($id) { return add_query_arg('psr_itinerario_id',absint($id),home_url('/')); }
+function psr_itin_guide_url($id) { return get_permalink($id).'#guida'; }
 function psr_itin_data($id,$include_stops=true) {
     $p=get_post($id);
     if (!psr_itin_public_post($p,'itinerario')) { return null; }
@@ -154,7 +157,7 @@ function psr_itin_data($id,$include_stops=true) {
     $updated=get_post_modified_time('c',true,$p);
     foreach($stops as $stop){if(strtotime($stop['aggiornato_gmt'])>strtotime($updated)){$updated=$stop['aggiornato_gmt'];}}
     $data=array('id'=>$p->ID,'titolo'=>get_the_title($p),'descrizione_breve'=>wp_strip_all_tags($p->post_excerpt),
-        'descrizione'=>wp_strip_all_tags($p->post_content),'url'=>get_permalink($p),'qr_url'=>psr_itin_stable_url($p->ID),
+        'descrizione'=>wp_strip_all_tags($p->post_content),'url'=>get_permalink($p),'qr_url'=>psr_itin_stable_url($p->ID),'guida_url'=>psr_itin_guide_url($p->ID),
         'immagine'=>get_the_post_thumbnail_url($p,'large')?:$cover,'categoria'=>$category,
         'modalita'=>$mode,'difficolta'=>$verified?psr_itin_enum($m['difficolta']??null,psr_itin_levels(),'unknown'):'unknown',
         'accessibilita'=>$verified?psr_itin_enum($m['accessibilita']??null,psr_itin_access(),'unknown'):'unknown',
@@ -205,7 +208,7 @@ function psr_itin_public_guard() {
     if (isset($_GET['psr_itinerario_id'])) {
         $raw=$_GET['psr_itinerario_id'];
         $id=is_string($raw)&&ctype_digit($raw)?absint($raw):0;
-        if ($id && psr_itin_enabled() && psr_itin_data($id,false)) { wp_safe_redirect(get_permalink($id),302); exit; }
+        if ($id && psr_itin_enabled() && psr_itin_data($id,false)) { wp_safe_redirect(psr_itin_guide_url($id),302); exit; }
         global $wp_query; $wp_query->set_404(); status_header(404); nocache_headers(); return;
     }
     if ((is_post_type_archive('itinerario')||is_singular('itinerario')) &&
@@ -253,6 +256,7 @@ function psr_itin_assets($admin=false) {
     wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),filemtime(get_template_directory().'/assets/css/psr-itinerari.css'));
     wp_enqueue_script('psr-itin-qr',$uri.'/assets/js/psr-itinerari/qrcode.js',array(),'1',true);
     wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array($leaflet,'psr-itin-qr'),filemtime(get_template_directory().'/assets/js/psr-itinerari/view.js'),true);
+    if(!$admin&&is_singular('itinerario')){wp_enqueue_script('psr-itin-guide',$uri.'/assets/js/psr-itinerari/guide.js',array('psr-itin-view'),filemtime(get_template_directory().'/assets/js/psr-itinerari/guide.js'),true);}
     if($admin){
         wp_enqueue_media();
         wp_enqueue_script('psr-itin-wizard',$uri.'/assets/js/psr-itinerari/wizard.js',array('psr-itin-view'),filemtime(get_template_directory().'/assets/js/psr-itinerari/wizard.js'),true);

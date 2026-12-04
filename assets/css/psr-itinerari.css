@@ -2,3 +2,21 @@
 .psr-itin .pit-review-card{max-width:620px;margin:12px 0}.psr-itin .pit-review-card h3{margin:8px 0}.psr-itin .pit-featured{font-weight:600;color:#006650;margin-bottom:8px}
 
 .psr-itin.pit-place-qr{border:1px solid var(--pit-border);background:var(--pit-soft);padding:16px;border-radius:12px}.pit-place-qr-content{display:flex;align-items:center;gap:20px;flex-wrap:wrap;justify-content:space-between}.pit-place-qr-content>div:first-child{flex:1;min-width:180px}.pit-place-qr .pit-qr-image{padding:16px}.pit-place-qr .pit-qr-image img,.pit-place-qr .pit-qr-image canvas{width:160px!important;height:160px!important}.pit-place-qr [data-pit-qr] button{font-size:13px;margin-top:8px}
+
+
+.psr-itin .pit-guide{scroll-margin-top:100px;border:1px solid #bdd9cd;padding:clamp(16px,3vw,30px);box-shadow:0 6px 24px #123e2c0c}
+.pit-guide-intro{background:linear-gradient(125deg,#f1f8f4,#e8f4ee);padding:clamp(16px,3vw,26px);border-radius:14px}
+.pit-guide-kicker{display:block;color:#006650;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.psr-itin .pit-guide-start,.psr-itin .pit-guide-nav{min-height:44px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.pit-guide-progress-head,.pit-guide-actions,.pit-guide-footer,.pit-guide-audio{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0}
+.pit-guide progress{width:100%;height:12px;accent-color:#006650;display:block;margin-bottom:20px}
+.pit-guide-photo img{width:100%;max-height:300px;object-fit:cover;border-radius:12px;margin-bottom:12px}
+.pit-guide-current h3{font-size:clamp(1.4rem,4vw,2rem);margin:8px 0;scroll-margin-top:100px}
+.pit-guide-location,.pit-guide-story{background:#f4f8f6;padding:16px;border-radius:12px;margin:12px 0}
+.pit-guide-story p{white-space:pre-line}.pit-guide-small{font-size:.875rem;color:#42594f;margin:8px 0}
+.psr-itin .pit-outline,.psr-itin .pit-guide-step{background:white;border:1px solid #aebfb7;color:#005743;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;min-height:44px}
+.psr-itin .pit-guide button:disabled{opacity:.55;cursor:not-allowed}.pit-guide-map{margin-top:16px}
+.pit-guide-list{margin:18px 0}.pit-guide-list ol{padding-left:0;list-style:none}.pit-guide-step{width:100%;text-align:left;margin:5px 0}.pit-guide-step[aria-current=step]{border:2px solid #006650;background:#e6f4ec}
+.pit-guide-finish{text-align:center;background:#e9f5ed;border-radius:12px;padding:26px;margin:16px 0}.pit-guide-finish>span{display:block;font-size:2rem;color:#006650;font-weight:bold}
+.pit-guide-link{display:inline-block;margin:8px 0;color:#006650;font-weight:600}
+@media(max-width:600px){.pit-guide-actions>*{width:100%;text-align:center}.pit-guide-nav{width:100%}.pit-guide-footer{justify-content:flex-start}.pit-guide-intro .pit-guide-start{width:100%}}

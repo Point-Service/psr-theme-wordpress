@@ -5,6 +5,7 @@ get_header();$d=psr_itin_data(get_queried_object_id());if($d): ?>
 <p><a href="<?php echo esc_url(get_post_type_archive_link('itinerario')); ?>">← Tutti gli itinerari turistici</a></p>
 <div class="pit-hero"><span><?php echo esc_html($d['categoria']['nome']??'Itinerario turistico'); ?></span><h1><?php echo esc_html($d['titolo']); ?></h1><p><?php echo esc_html($d['descrizione_breve']); ?></p></div>
 <?php if($d['immagine']): ?><img class="pit-cover" src="<?php echo esc_url($d['immagine']); ?>" alt=""><?php endif; ?>
+<?php get_template_part('template-parts/itinerario/guida',null,array('itinerario'=>$d)); ?>
 <section class="pit-panel"><h2>Informazioni sul percorso</h2><div class="pit-grid">
 <div><strong>Durata</strong><p><?php echo (int)$d['durata_minuti']; ?> minuti<?php echo $d['durata_stimata']?' (stima)':''; ?></p></div>
 <div><strong>Distanza</strong><p><?php if($d['distanza_metri']!==null){echo esc_html(number_format_i18n($d['distanza_metri']/1000,2).' km');}elseif($d['distanza_linea_aria_metri']!==null){echo esc_html(number_format_i18n($d['distanza_linea_aria_metri']/1000,2).' km (linea d’aria)');}else{echo 'Non disponibile';} ?></p></div>
@@ -19,5 +20,5 @@ get_header();$d=psr_itin_data(get_queried_object_id());if($d): ?>
 <article class="pit-public-stop"><span class="pit-number"><?php echo (int)$s['ordine']; ?></span><?php if($s['immagine']): ?><img src="<?php echo esc_url($s['immagine']); ?>" alt="" loading="lazy"><?php endif; ?>
 <div><h3><a href="<?php echo esc_url($s['url']); ?>"><?php echo esc_html($s['titolo']); ?></a></h3><p><?php echo esc_html($s['indirizzo']); ?> · <?php echo (int)$s['visita_minuti']; ?> min di visita</p><p><?php echo esc_html($s['descrizione']); ?></p><?php if($s['nota']): ?><p><?php echo esc_html($s['nota']); ?></p><?php endif; ?><a href="<?php echo esc_url(add_query_arg(array('api'=>1,'destination'=>$s['lat'].','.$s['lng']), 'https://www.google.com/maps/dir/')); ?>">Indicazioni per questa tappa</a></div></article>
 <?php endforeach; ?></section>
-<section class="pit-panel"><h2>Condividi l'itinerario</h2><div data-pit-qr="<?php echo esc_attr($d['qr_url']); ?>"></div><p><a href="<?php echo esc_url($d['qr_url']); ?>">Link permanente dell'itinerario</a></p></section>
+<section class="pit-panel"><h2>Condividi la guida turistica</h2><p>Inquadra il QR per aprire la visita guidata sul tuo smartphone.</p><div data-pit-qr="<?php echo esc_attr($d['qr_url']); ?>"></div><p><a href="<?php echo esc_url($d['qr_url']); ?>">Link permanente dell'itinerario</a></p></section>
 </div></main><?php endif;get_footer();
