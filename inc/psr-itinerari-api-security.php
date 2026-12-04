@@ -47,7 +47,7 @@ function psr_itin_public_rest_guard($result,$server,$request){
         if(!in_array($field,$allowed,true)||!is_scalar($value)||strlen((string)$value)>512){return psr_itin_api_error('psr_itin_invalid_query','Parametri non validi.',400);}
         if(in_array($field,array('page','per_page'),true)&&(!ctype_digit((string)$value)||(int)$value<1||(int)$value>($field==='page'?10000:50))){return psr_itin_api_error('psr_itin_invalid_query','Paginazione non valida.',400);}
     }
-    if($request->get_body()!==''){return psr_itin_api_error('psr_itin_invalid_query','Corpo della richiesta non consentito.',400);}
+    if((string)$request->get_body()!==''){return psr_itin_api_error('psr_itin_invalid_query','Corpo della richiesta non consentito.',400);}
     return $result;
 }
 add_filter('rest_pre_dispatch','psr_itin_public_rest_guard',-40,3);

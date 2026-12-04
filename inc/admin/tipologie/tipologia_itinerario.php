@@ -192,10 +192,22 @@ function psr_itin_data($id,$include_stops=true) {
     return $data;
 }
 
+/** The web guide keeps full local data; REST consumers reuse the existing public places API. */
+function psr_itin_api_detail($data){
+    $ids=array();
+    foreach($data['tappe'] as &$stop){
+        $id=(int)$stop['luogo_id'];$ids[]=$id;
+        // Keep only route-specific data, minimal map fields, and public fields not already exposed by meta_luogo.
+        $stop=array_intersect_key($stop,array_flip(array('ordine','luogo_id','titolo','lat','lng','visita_minuti','nota','indicazioni_url','distanza_precedente_linea_aria_metri','aggiornato_gmt','orari','accesso','cap','nome_alternativo','ulteriori_informazioni')));
+        $stop['luogo_api_url']=rest_url('wp/v2/luoghi/'.$id);
+    }unset($stop);
+    $data['luoghi_ids']=array_values(array_unique($ids));
+    return $data;
+}
 function psr_itin_api() {
     $permission='__return_true';
     register_rest_route('psr/v1','/itinerari/config',array('methods'=>'GET','permission_callback'=>$permission,
-        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>1,'auth'=>'public','site_url'=>home_url('/'),'lingua'=>get_bloginfo('language'),'comune'=>dci_get_option('nome_comune')?:get_bloginfo('name'),'per_page_max'=>50);}));
+        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>1,'auth'=>'public','site_url'=>home_url('/'),'lingua'=>get_bloginfo('language'),'comune'=>dci_get_option('nome_comune')?:get_bloginfo('name'),'per_page_max'=>50,'luoghi_api_url'=>rest_url('wp/v2/luoghi'));}));
     register_rest_route('psr/v1','/itinerari/categorie',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function(){
             if (!psr_itin_enabled()) { return array(); }
@@ -216,7 +228,7 @@ function psr_itin_api() {
     register_rest_route('psr/v1','/itinerari/(?P<id>[0-9]+)',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function($request){
             $data=psr_itin_enabled()?psr_itin_data((int)$request['id']):null;
-            return $data&&!empty($data['app'])?$data:new WP_Error('psr_itin_not_found','Itinerario non disponibile.',array('status'=>404));
+            return $data&&!empty($data['app'])?psr_itin_api_detail($data):new WP_Error('psr_itin_not_found','Itinerario non disponibile.',array('status'=>404));
         }));
 }
 add_action('rest_api_init','psr_itin_api');
