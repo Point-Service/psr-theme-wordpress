@@ -9,7 +9,7 @@ function psr_itin_access() { return array('unknown'=>'Da verificare','yes'=>'Acc
 function psr_itin_register() {
     register_post_type('itinerario', array(
         'labels'=>array('name'=>'Itinerari turistici','singular_name'=>'Itinerario','add_new'=>'Crea itinerario','add_new_item'=>'Crea itinerario','edit_item'=>'Modifica itinerario'),
-        'public'=>true,'show_ui'=>true,'show_in_rest'=>false,'exclude_from_search'=>true,
+        'public'=>true,'publicly_queryable'=>psr_itin_enabled(),'show_ui'=>true,'show_in_rest'=>false,'exclude_from_search'=>true,
         'has_archive'=>'itinerari-turistici','rewrite'=>array('slug'=>'itinerari-turistici','with_front'=>false),
         'supports'=>array('title','excerpt','editor','thumbnail'),'menu_icon'=>'dashicons-location-alt',
         'menu_position'=>6,'capability_type'=>array('itinerario','itinerari'),'map_meta_cap'=>true
@@ -216,6 +216,7 @@ function psr_itin_public_guard() {
 add_action('template_redirect','psr_itin_public_guard',1);
 add_filter('wp_sitemaps_post_types',static function($types){if(!psr_itin_enabled()){unset($types['itinerario']);}return $types;});
 add_action('pre_get_posts',static function($q){
+    if(!is_admin()&&$q->is_main_query()&&!psr_itin_enabled()&&$q->get('post_type')==='itinerario'){$q->set('post__in',array(0));}
     if (!is_admin()&&$q->is_main_query()&&$q->is_post_type_archive('itinerario')) {
         $q->set('post_status','publish');$q->set('has_password',false);$q->set('posts_per_page',12);
         $category=isset($_GET['categoria'])&&is_string($_GET['categoria'])?sanitize_key($_GET['categoria']):'';

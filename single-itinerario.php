@@ -10,7 +10,7 @@ get_header();$d=psr_itin_data(get_queried_object_id());if($d): ?>
 <div><strong>Distanza</strong><p><?php if($d['distanza_metri']!==null){echo esc_html(number_format_i18n($d['distanza_metri']/1000,2).' km');}elseif($d['distanza_linea_aria_metri']!==null){echo esc_html(number_format_i18n($d['distanza_linea_aria_metri']/1000,2).' km (linea d’aria)');}else{echo 'Non disponibile';} ?></p></div>
 <div><strong>Difficoltà</strong><p><?php echo esc_html(psr_itin_levels()[$d['difficolta']]); ?></p></div>
 <div><strong>Accessibilità</strong><p><?php echo esc_html(psr_itin_access()[$d['accessibilita']]); ?></p></div>
-<div><strong>Modalità</strong><p><?php echo esc_html(psr_itin_modes()[$d['modalita']]); ?></p></div></div>
+<div><strong>Modalità</strong><p><?php echo esc_html(psr_itin_modes()[$d['modalita']]); ?></p></div><?php if(!empty($d['anello'])): ?><div><strong>Tipo percorso</strong><p>Ad anello, ritorno al punto di partenza</p></div><?php endif; ?></div>
 <?php if($d['descrizione']): ?><p><?php echo nl2br(esc_html($d['descrizione'])); ?></p><?php endif; ?>
 <?php if($d['avvertenze']): ?><p><strong>Avvertenze:</strong> <?php echo nl2br(esc_html($d['avvertenze'])); ?></p><?php endif; ?>
 <?php if($d['percorso_da_verificare']): ?><p class="pit-warning">Il percorso è in fase di verifica. Controlla le informazioni delle singole tappe.</p><?php endif; ?></section>

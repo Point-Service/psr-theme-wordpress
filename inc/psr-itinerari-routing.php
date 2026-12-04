@@ -63,7 +63,7 @@ add_action('wp_ajax_psr_itin_route',static function(){
     $key=psr_itin_route_key();if($key===''){wp_send_json_error('Calcolo automatico non configurato. Puoi usare la mappa manualmente.',503);}
     $mode=psr_itin_enum($_POST['mode']??null,psr_itin_modes(),'walking');
     $rows=isset($_POST['ids'])&&is_string($_POST['ids'])?json_decode(wp_unslash($_POST['ids']),true):null;
-    if(!is_array($rows)||count($rows)<2||count($rows)>41){wp_send_json_error('Seleziona da 2 a 40 tappe valide, più l'eventuale ritorno.',400);}
+    if(!is_array($rows)||count($rows)<2||count($rows)>41){wp_send_json_error('Seleziona da 2 a 40 tappe valide, incluso il possibile ritorno.',400);}
     $places=array();$coords=array();
     foreach($rows as $id){if(!is_scalar($id)||!($p=psr_itin_place($id))||$p['lat']===null){wp_send_json_error('Una tappa non è più disponibile.',400);}$places[]=$p;$coords[]=array($p['lng'],$p['lat']);}
     $cache=psr_itin_route_cache_key($places,$mode);

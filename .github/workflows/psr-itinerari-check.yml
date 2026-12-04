@@ -83,3 +83,16 @@ jobs:
           php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-itin-wp
       - name: Exercise public API and invalidation on WordPress
         run: php /tmp/wp-cli.phar eval-file tests/psr-itinerari-wordpress-smoke.php --path=/tmp/psr-itin-wp
+
+      - name: Render actual wizard for browser smoke
+        run: |
+          php /tmp/wp-cli.phar eval 'wp_set_current_user(get_users(array("role"=>"administrator","number"=>1))[0]->ID); psr_itin_wizard();' --path=/tmp/psr-itin-wp > /tmp/psr-itin-wizard.html
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependencies
+        run: |
+          npm install --prefix /tmp/psr-itin-browser --no-audit --no-fund playwright@1.58.2 jsqr@1.4.0
+          /tmp/psr-itin-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Wizard and QR in browser
+        run: NODE_PATH=/tmp/psr-itin-browser/node_modules node tests/psr-itinerari-browser-smoke.cjs /tmp/psr-itin-wizard.html

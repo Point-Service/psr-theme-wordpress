@@ -19,3 +19,5 @@ Configurare una chiave OpenRouteService nell'elenco itinerari oppure PSR_ITIN_OR
 
 ## Revisione funzionale
 Supportati percorso ad anello, importazione GPX locale (un segmento, max 3000 punti/2 MB), blocco salvataggio durante routing e verifica delle coordinate osservate dall'operatore. Indice dei luoghi collegati con migrazione a blocchi; aggiornamento sui salvataggi e duplicazioni. L'API dettaglio espone `anello` e `google_maps_url` nelle tappe. La pagina pubblica e l'app devono distinguere tracciato reale, proposta automatica e linea d'aria. I file JS/CSS usano versioni basate sulla data del file per evitare cache obsolete.
+
+Il test browser usa HTML del wizard renderizzato da WordPress, risposte simulate del servizio routing e decodifica effettiva del QR Google Maps. Il test non contatta il provider di routing reale.
