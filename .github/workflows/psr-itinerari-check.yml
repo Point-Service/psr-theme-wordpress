@@ -32,3 +32,39 @@ jobs:
           node --check assets/js/psr-itinerari/view.js
           node --check assets/js/psr-itinerari/wizard.js
           node --check assets/js/psr-itinerari/qrcode.js
+
+  wordpress-smoke:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wp
+          MYSQL_PASSWORD: wp
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli,mbstring,curl,zip
+          coverage: none
+      - name: Install WordPress in isolated environment
+        run: |
+          set -eu
+          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
+          php /tmp/wp-cli.phar core download --path=/tmp/psr-itin-wp --skip-content
+          php /tmp/wp-cli.phar config create --path=/tmp/psr-itin-wp --dbname=wordpress --dbuser=wp --dbpass=wp --dbhost=127.0.0.1:3306
+          php /tmp/wp-cli.phar core install --path=/tmp/psr-itin-wp --url=http://localhost --title=PSR-Itinerari-Test --admin_user=ci_admin --admin_password=ci_dummy_password_only --admin_email=ci@example.invalid
+          ln -s "$GITHUB_WORKSPACE" /tmp/psr-itin-wp/wp-content/themes/psr-theme-wordpress
+          php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-itin-wp
+      - name: Exercise public API and invalidation on WordPress
+        run: php /tmp/wp-cli.phar eval-file tests/psr-itinerari-wordpress-smoke.php --path=/tmp/psr-itin-wp

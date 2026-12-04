@@ -12,12 +12,23 @@ add_action('load-post-new.php',static function(){
 add_action('load-post.php',static function(){
     $id=isset($_GET['post'])&&is_scalar($_GET['post'])?absint($_GET['post']):0;
     if ($id && get_post_type($id)==='itinerario' && (!isset($_GET['action'])||$_GET['action']==='edit')) {
-        if (!current_user_can('edit_post',$id)) { wp_die('Non autorizzato.',403); }
+        if (!current_user_can('edit_post',$id)) { wp_die('Non autorizzato.','',array('response'=>403)); }
         wp_safe_redirect(psr_itin_wizard_url($id));exit;
     }
 });
 add_filter('post_row_actions',static function($actions,$p){
-    if($p->post_type==='itinerario'){unset($actions['inline hide-if-no-js']);$actions['edit']='<a href="'.esc_url(psr_itin_wizard_url($p->ID)).'">Modifica con wizard</a>';}
+    if($p->post_type==='itinerario'){
+        unset($actions['inline hide-if-no-js']);
+        if(current_user_can('edit_post',$p->ID)){
+            $actions['edit']='<a href="'.esc_url(psr_itin_wizard_url($p->ID)).'">Modifica con wizard</a>';
+            if($p->post_status==='publish'){$actions['psr_qr']='<a href="'.esc_url(psr_itin_wizard_url($p->ID).'#pit-qr').'">QR code</a>';}
+            if(current_user_can('edit_itinerari')&&$p->post_status!=='trash'){
+                $url=wp_nonce_url(add_query_arg(array('action'=>'psr_itin_duplicate','id'=>$p->ID),admin_url('admin-post.php')),'psr_itin_duplicate_'.$p->ID);
+                $actions['psr_duplicate']='<a href="'.esc_url($url).'">Duplica in bozza</a>';
+            }
+        }
+        if(!psr_itin_enabled()){unset($actions['view']);}
+    }
     return $actions;
 },10,2);
 add_filter('bulk_actions-edit-itinerario',static function($a){unset($a['edit']);return $a;});
@@ -55,7 +66,9 @@ function psr_itin_wizard() {
     $m=$id?get_post_meta($id,'_psr_itin_data',true):array();$m=is_array($m)?$m:array();
     $rows=psr_itin_stops($m['tappe']??array());$stops=array();
     foreach($rows as $row){$place=psr_itin_place($row['luogo_id']);$stops[]=array_merge($place?:array('titolo'=>'Luogo non disponibile','lat'=>null,'lng'=>null),$row);}
-    $saved_path=($m['firma']??'')===psr_itin_signature($stops)?psr_itin_path($m['percorso']??array()):array();
+    $stale=$id&&$rows&&($m['firma']??'')!==psr_itin_signature($stops);
+    $saved_path=!$stale?psr_itin_path($m['percorso']??array()):array();
+    if($stale){$m['distanza_metri']=null;$m['durata_minuti']=null;$m['accessibilita']='unknown';$m['difficolta']='unknown';}
     $terms=get_terms(array('taxonomy'=>'psr_itin_categoria','hide_empty'=>false));$selected=$id?wp_get_object_terms($id,'psr_itin_categoria',array('fields'=>'ids')):array();
     $selected=is_array($selected)&&$selected?(int)$selected[0]:0;
     $cover=$id?get_post_thumbnail_id($id):0;
@@ -64,6 +77,7 @@ function psr_itin_wizard() {
     <div class="wrap psr-itin">
     <div class="pit-hero"><span>PSR · Servizi e territorio</span><h1><?php echo $id?'Modifica itinerario':'Crea un itinerario turistico'; ?></h1><p>Seleziona i luoghi già presenti nel sito. Il wizard prepara mappa, riepilogo, copertina e QR code.</p><a href="<?php echo esc_url(admin_url('edit.php?post_type=itinerario')); ?>">← Tutti gli itinerari</a></div>
     <?php if(isset($_GET['saved'])): ?><div class="notice notice-success inline"><p>Itinerario salvato.</p></div><?php endif; ?>
+    <?php if($stale): ?><div class="notice notice-warning inline"><p>Una o più tappe sono cambiate: controlla nuovamente tracciato, difficoltà e accessibilità prima di pubblicare.</p></div><?php endif; ?>
     <form id="pit-wizard" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('psr_itin_save_'.$id); ?><input type="hidden" name="action" value="psr_itin_save"><input type="hidden" name="id" value="<?php echo (int)$id; ?>">
     <input type="hidden" name="tappe" id="pit-stops-json" value="<?php echo esc_attr(wp_json_encode($stops)); ?>">
@@ -100,16 +114,17 @@ function psr_itin_wizard() {
         <div class="pit-actions"><button type="button" class="button" id="pit-media">Scegli fotografia</button><button type="button" class="button" id="pit-auto-cover">Usa copertina automatica</button></div>
     </section>
     <section class="pit-panel" data-step="3">
-        <h2>Anteprima e pubblicazione</h2><div class="pit-summary" id="pit-review" aria-live="polite"></div>
+        <h2>Anteprima e pubblicazione</h2>
+        <div class="pit-card pit-review-card"><img id="pit-preview-img" alt="" hidden><div id="pit-preview-placeholder" class="pit-placeholder" aria-hidden="true">⌖</div><div class="pit-card-body"><small id="pit-preview-category"></small><h3 id="pit-preview-title"></h3><p id="pit-preview-description"></p><div id="pit-review" class="pit-summary" aria-live="polite"></div><ol id="pit-preview-stops"></ol></div></div>
         <label class="pit-check"><input type="checkbox" name="app" value="1" <?php checked(!$id||get_post_meta($id,'_psr_itin_app',true)==='1'); ?>> Disponibile anche per WebApp e ComuneApp</label>
         <label class="pit-check"><input type="checkbox" name="evidenza" value="1" <?php checked(!empty($m['evidenza'])); ?>> Metti in evidenza</label>
         <p>Il QR code viene generato automaticamente dopo il salvataggio, con un indirizzo stabile.</p>
         <?php if(!psr_itin_enabled()): ?><p><strong>Il modulo pubblico è disattivato.</strong> L'amministratore può attivarlo dall'elenco degli itinerari.</p><?php endif; ?>
         <div class="pit-actions"><button type="submit" class="button" name="status" value="draft">Salva bozza</button><?php if(current_user_can('publish_itinerari')): ?><button type="submit" class="button button-primary" name="status" value="publish">Pubblica itinerario</button><?php endif; ?></div>
     </section>
-    <div class="pit-actions pit-navigation"><button type="button" class="button" id="pit-prev">Indietro</button><button type="button" class="button button-primary" id="pit-next">Continua</button></div>
+    <div class="pit-actions pit-navigation"><button type="button" class="button" id="pit-prev">Indietro</button><button type="submit" class="button" name="status" value="draft" id="pit-quick-draft">Salva bozza</button><button type="button" class="button button-primary" id="pit-next">Continua</button></div>
     </form>
-    <?php if($p&&$p->post_status==='publish'): ?><section class="pit-panel"><h2>QR code automatico</h2><div data-pit-qr="<?php echo esc_attr(psr_itin_stable_url($id)); ?>"></div><p><a href="<?php echo esc_url(psr_itin_stable_url($id)); ?>">Apri pagina itinerario</a></p></section><?php endif; ?>
+    <?php if($p&&$p->post_status==='publish'): ?><section class="pit-panel" id="pit-qr"><h2>QR code automatico</h2><div data-pit-qr="<?php echo esc_attr(psr_itin_stable_url($id)); ?>"></div><p><a href="<?php echo esc_url(psr_itin_stable_url($id)); ?>">Apri pagina itinerario</a></p></section><?php endif; ?>
     </div><?php
 }
 function psr_itin_save_error($message){wp_die(esc_html($message),'Itinerario non salvato',array('response'=>400,'back_link'=>true));}
@@ -144,4 +159,22 @@ add_action('admin_post_psr_itin_save',static function(){
     if(is_wp_error($res)){psr_itin_save_error('Errore durante il salvataggio della categoria.');}
     if($publish&&get_post_status($saved)!=='publish'){$res=wp_update_post(array('ID'=>$saved,'post_status'=>'publish'),true);if(is_wp_error($res)){psr_itin_save_error('Impossibile pubblicare.');}}
     wp_safe_redirect(add_query_arg('saved','1',psr_itin_wizard_url($saved)));exit;
+});
+
+add_action('admin_post_psr_itin_duplicate',static function(){
+    $id=isset($_GET['id'])&&is_string($_GET['id'])?absint($_GET['id']):0;
+    check_admin_referer('psr_itin_duplicate_'.$id);
+    $p=$id?get_post($id):null;
+    if(!$p||$p->post_type!=='itinerario'||$p->post_status==='trash'||!current_user_can('edit_itinerari')||!current_user_can('edit_post',$id)){
+        wp_die('Non autorizzato.','',array('response'=>403));
+    }
+    $new=wp_insert_post(wp_slash(array('post_type'=>'itinerario','post_status'=>'draft','post_title'=>$p->post_title.' - copia','post_excerpt'=>$p->post_excerpt,'post_content'=>$p->post_content)),true);
+    if(is_wp_error($new)||!$new){psr_itin_save_error('Impossibile duplicare.');}
+    $m=get_post_meta($id,'_psr_itin_data',true);
+    if(is_array($m)){ $m['evidenza']=false;update_post_meta($new,'_psr_itin_data',wp_slash($m)); }
+    update_post_meta($new,'_psr_itin_app',get_post_meta($id,'_psr_itin_app',true)==='1'?'1':'0');
+    $terms=wp_get_object_terms($id,'psr_itin_categoria',array('fields'=>'ids'));
+    if(!is_wp_error($terms)){wp_set_object_terms($new,array_map('intval',$terms),'psr_itin_categoria');}
+    $cover=get_post_thumbnail_id($id);if($cover&&current_user_can('read_post',$cover)){set_post_thumbnail($new,$cover);}
+    wp_safe_redirect(psr_itin_wizard_url($new));exit;
 });

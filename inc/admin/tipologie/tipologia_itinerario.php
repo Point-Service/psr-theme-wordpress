@@ -63,7 +63,8 @@ function psr_itin_place($id) {
         'indirizzo'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_indirizzo',true)),
         'descrizione'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_descrizione_breve',true)),
         'accesso'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_modalita_accesso',true)),
-        'lat'=>$point?$point[0]:null,'lng'=>$point?$point[1]:null);
+        'lat'=>$point?$point[0]:null,'lng'=>$point?$point[1]:null,
+        'aggiornato_gmt'=>get_post_modified_time('c',true,$p));
 }
 function psr_itin_stops($rows) {
     $out=array();
@@ -134,15 +135,17 @@ function psr_itin_data($id,$include_stops=true) {
     $terms=wp_get_object_terms($p->ID,'psr_itin_categoria');
     $category=null;
     if (!is_wp_error($terms)&&$terms) { $category=array('slug'=>$terms[0]->slug,'nome'=>$terms[0]->name); }
+    $updated=get_post_modified_time('c',true,$p);
+    foreach($stops as $stop){if(strtotime($stop['aggiornato_gmt'])>strtotime($updated)){$updated=$stop['aggiornato_gmt'];}}
     $data=array('id'=>$p->ID,'titolo'=>get_the_title($p),'descrizione_breve'=>wp_strip_all_tags($p->post_excerpt),
         'descrizione'=>wp_strip_all_tags($p->post_content),'url'=>get_permalink($p),'qr_url'=>psr_itin_stable_url($p->ID),
         'immagine'=>get_the_post_thumbnail_url($p,'large')?:$cover,'categoria'=>$category,
-        'modalita'=>$mode,'difficolta'=>psr_itin_enum($m['difficolta']??null,psr_itin_levels(),'unknown'),
+        'modalita'=>$mode,'difficolta'=>$verified?psr_itin_enum($m['difficolta']??null,psr_itin_levels(),'unknown'):'unknown',
         'accessibilita'=>$verified?psr_itin_enum($m['accessibilita']??null,psr_itin_access(),'unknown'):'unknown',
         'durata_minuti'=>(int)$duration,'durata_stimata'=>$estimated,
         'distanza_metri'=>$distance,'distanza_linea_aria_metri'=>$straight,
         'numero_tappe'=>count($stops),'percorso_da_verificare'=>!$verified,
-        'in_evidenza'=>!empty($m['evidenza']),'aggiornato_gmt'=>get_post_modified_time('c',true,$p),
+        'in_evidenza'=>!empty($m['evidenza']),'aggiornato_gmt'=>$updated,
         'lingua'=>get_bloginfo('language'),'app'=>get_post_meta($p->ID,'_psr_itin_app',true)==='1',
         'avvertenze'=>is_string($m['avvertenze']??null)?$m['avvertenze']:'');
     if ($include_stops) {
@@ -205,16 +208,17 @@ add_action('pre_get_posts',static function($q){
 function psr_itin_assets($admin=false) {
     $uri=get_template_directory_uri();
     wp_enqueue_style('psr-itin-leaflet',$uri.'/assets/js/components/leaflet/leaflet.css',array(),'1');
-    wp_enqueue_script('psr-itin-leaflet',$uri.'/assets/js/components/leaflet/leaflet.js',array(),'1',true);
+    $leaflet=wp_script_is('dci-leaflet-js','enqueued')?'dci-leaflet-js':'psr-itin-leaflet';
+    if($leaflet==='psr-itin-leaflet'){wp_enqueue_script($leaflet,$uri.'/assets/js/components/leaflet/leaflet.js',array(),'1',true);}
     wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),'1.0.0');
     wp_enqueue_script('psr-itin-qr',$uri.'/assets/js/psr-itinerari/qrcode.js',array(),'1',true);
-    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array('psr-itin-leaflet','psr-itin-qr'),'1.0.0',true);
+    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array($leaflet,'psr-itin-qr'),'1.0.0',true);
     if($admin){
         wp_enqueue_media();
         wp_enqueue_script('psr-itin-wizard',$uri.'/assets/js/psr-itinerari/wizard.js',array('psr-itin-view'),'1.0.0',true);
         wp_localize_script('psr-itin-wizard','psrItin',array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('psr_itin_places')));
     }
 }
-add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_singular('itinerario')||is_post_type_archive('itinerario'))){psr_itin_assets();}});
+add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_singular('itinerario')||is_post_type_archive('itinerario'))){psr_itin_assets();}},20);
 add_action('admin_enqueue_scripts',static function(){if(isset($_GET['page'])&&$_GET['page']==='psr-itin-wizard'){psr_itin_assets(true);}});
 require_once get_template_directory().'/inc/psr-itinerari-admin.php';
