@@ -245,6 +245,13 @@ get_header();
           </article>
           <?php endif; ?>
 
+          <?php $psr_related_itinerari=function_exists('psr_itin_related')?psr_itin_related($post->ID):array();if($psr_related_itinerari): ?>
+          <article id="itinerari-collegati" class="it-page-section mb-5">
+            <h2 class="mb-3">Itinerari che includono questo luogo</h2>
+            <ul><?php foreach($psr_related_itinerari as $psr_itinerario): ?><li><a href="<?php echo esc_url($psr_itinerario['url']); ?>"><?php echo esc_html($psr_itinerario['titolo']); ?></a></li><?php endforeach; ?></ul>
+          </article>
+          <?php endif; ?>
+
           <?php if($orario_pubblico) {?>
           <article id="orario-pubblico" class="it-page-section mb-5">
             <h2 class="mb-3">Orario per il pubblico</h2>

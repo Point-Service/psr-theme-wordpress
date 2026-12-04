@@ -15,6 +15,9 @@ update_post_meta($a,'_dci_luogo_posizione_gps',array('lat'=>37.9,'lng'=>15.2));
 update_post_meta($b,'_dci_luogo_posizione_gps',array('lat'=>37.91,'lng'=>15.21));
 $pa=psr_itin_place($a);$pb=psr_itin_place($b);
 pit_assert($pa&&$pb,'Places could not be resolved');
+pit_assert(psr_itin_points_match(array($pa,$pb),array($pa,$pb)),'Matching points rejected');
+$changed=$pb;$changed['lat']=37.95;
+pit_assert(!psr_itin_points_match(array($pa,$pb),array($pa,$changed)),'Changed coordinates accepted');
 $id=wp_insert_post(array('post_type'=>'itinerario','post_status'=>'publish','post_title'=>'Itinerario test','post_excerpt'=>'Test'),true);
 pit_assert(is_int($id)&&$id,'Could not create itinerary');
 $m=array('tappe'=>array(array('luogo_id'=>$a,'visita_minuti'=>5),array('luogo_id'=>$b,'visita_minuti'=>10)),
@@ -25,6 +28,8 @@ $api=static function($url){return rest_do_request(new WP_REST_Request('GET','/ps
 pit_assert($api('/config')->get_data()['enabled']===false,'Disabled configuration incorrect');
 pit_assert($api('/'.$id)->get_status()===404,'Disabled API exposed itinerary');
 update_option('psr_itin_enabled','1');
+psr_itin_reindex($id,$m['tappe']);
+pit_assert(count(psr_itin_related($a))===1,'Related itineraries index failed');
 $detail=$api('/'.$id);$data=$detail->get_data();
 pit_assert($detail->get_status()===200&&count($data['tappe'])===2,'Detail missing stops');
 pit_assert($data['tracciato']['coordinates'][0]===array(15.2,37.9),'GeoJSON order must be longitude,latitude');
@@ -37,6 +42,7 @@ pit_assert($data['tracciato']===null&&$data['percorso_da_verificare']&&$data['ac
 wp_update_post(array('ID'=>$b,'post_status'=>'draft'));
 $data=$api('/'.$id)->get_data();
 pit_assert(count($data['tappe'])===1,'Unpublished place exposed');
+pit_assert(!psr_itin_related($b),'Draft place reverse link exposed');
 update_post_meta($id,'_psr_itin_app','0');
 pit_assert($api('/'.$id)->get_status()===404,'App-disabled itinerary exposed');
 wp_update_post(array('ID'=>$id,'post_status'=>'draft'));
@@ -54,4 +60,6 @@ delete_post_meta($c,'_dci_luogo_cap');
 pit_assert(psr_luogo_google_maps_url($c)==='','Incomplete address must not produce QR');
 $r=psr_itin_route_result(array('features'=>array(array('geometry'=>array('type'=>'LineString','coordinates'=>array(array(15.2,37.9),array(15.21,37.91))),'properties'=>array('summary'=>array('distance'=>1500,'duration'=>1200))))));
 pit_assert($r&&$r['distance']===1500&&$r['travel_minutes']===20&&$r['path'][0]===array(37.9,15.2),'Routing response parsing incorrect');
+update_post_meta($c,'_dci_luogo_posizione_gps',array('lat'=>0,'lng'=>0));
+pit_assert(psr_itin_place($c)['lat']===null,'Null Island accepted as a civic location');
 echo "PSR itineraries WordPress smoke passed\n";

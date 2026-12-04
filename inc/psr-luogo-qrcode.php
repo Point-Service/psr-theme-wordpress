@@ -34,9 +34,9 @@ function psr_luogo_google_maps_url($id,$require_public=true){
 }
 function psr_luogo_qr_assets(){
     $uri=get_template_directory_uri();
-    wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),'1.1.0');
+    wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),filemtime(get_template_directory().'/assets/css/psr-itinerari.css'));
     wp_enqueue_script('psr-itin-qr',$uri.'/assets/js/psr-itinerari/qrcode.js',array(),'1',true);
-    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array('psr-itin-qr'),'1.2.0',true);
+    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array('psr-itin-qr'),filemtime(get_template_directory().'/assets/js/psr-itinerari/view.js'),true);
 }
 add_action('wp_enqueue_scripts',static function(){
     if(is_singular('luogo')&&psr_luogo_google_maps_url(get_queried_object_id())){psr_luogo_qr_assets();}

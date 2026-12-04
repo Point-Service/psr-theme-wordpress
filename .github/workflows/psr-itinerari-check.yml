@@ -1,7 +1,18 @@
 name: PSR itinerari - syntax checks
 on:
   push:
-    branches: ['feature/psr-itinerari-turistici']
+    branches: ['feature/psr-itinerari-turistici', master]
+    paths:
+      - 'inc/admin/tipologie/tipologia_itinerario.php'
+      - 'inc/psr-itinerari*.php'
+      - 'inc/psr-luogo-qrcode.php'
+      - 'assets/js/psr-itinerari/**'
+      - 'assets/css/psr-itinerari.css'
+      - 'single-luogo.php'
+      - 'single-itinerario.php'
+      - 'archive-itinerario.php'
+      - 'tests/psr-itinerari-wordpress-smoke.php'
+      - '.github/workflows/psr-itinerari-check.yml'
   pull_request:
     paths:
       - 'inc/admin/tipologie/tipologia_itinerario.php'

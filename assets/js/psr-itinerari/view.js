@@ -20,7 +20,7 @@ window.psrItinPaint=function(map,layer,stops,path,fit){
 };
 function qr(node){
   if(!window.QRCode)return;
-  var host=document.createElement('div');host.className='pit-qr-image';host.setAttribute('role','img');host.setAttribute('aria-label','QR code dell’itinerario');
+  var host=document.createElement('div');host.className='pit-qr-image';host.setAttribute('role','img');host.setAttribute('aria-label',node.dataset.pitFilename?'QR code Google Maps':'QR code dell’itinerario');
   node.appendChild(host);try{new QRCode(host,{text:node.dataset.pitQr,width:256,height:256,correctLevel:QRCode.CorrectLevel.M});}catch(e){host.textContent='QR code non disponibile.';return;}
   var button=document.createElement('button');button.type='button';button.className='pit-button';button.textContent='Scarica QR code PNG';
   button.addEventListener('click',function(){

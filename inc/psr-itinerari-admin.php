@@ -97,6 +97,8 @@ function psr_itin_wizard() {
         <div id="pit-map" class="pit-map" role="region" aria-label="Mappa delle tappe"></div>
         <div class="pit-actions"><button type="button" class="button button-primary" id="pit-route">Calcola percorso automatico</button><button type="button" class="button" id="pit-draw" aria-pressed="false">Disegna tracciato</button><button type="button" class="button" id="pit-undo">Annulla ultimo punto</button><button type="button" class="button" id="pit-clear">Cancella tracciato</button></div>
         <p id="pit-route-status" role="status"><?php echo psr_itin_route_key()!==''?'Il percorso viene proposto automaticamente quando selezioni le tappe. Controlla sempre strade, sentieri e accessibilità.':'Calcolo stradale non configurato: usa il disegno manuale oppure configura la chiave dal pannello itinerari.'; ?></p>
+        <label class="pit-check"><input type="checkbox" name="anello" value="1" <?php checked(!empty($m['anello'])); ?>> Ritorno al luogo di partenza (percorso ad anello)</label>
+        <label>Importa tracciato GPX (facoltativo) <input type="file" id="pit-gpx" accept=".gpx,application/gpx+xml"></label><p class="description">Il file viene elaborato nel browser; non viene caricato sul server. Controlla che il tracciato corrisponda alle tappe selezionate.</p>
         <div id="pit-metrics" class="pit-summary" aria-live="polite"></div>
         <div class="pit-grid">
         <?php $field('modalita','Modalità di percorrenza',psr_itin_modes(),$m['modalita']??'walking');$field('difficolta','Difficoltà',psr_itin_levels(),$m['difficolta']??'unknown');$field('accessibilita','Accessibilità',psr_itin_access(),$m['accessibilita']??'unknown'); ?>
@@ -107,7 +109,7 @@ function psr_itin_wizard() {
     <section class="pit-panel" data-step="2">
         <h2>Completa le informazioni</h2>
         <button type="button" class="button" id="pit-suggest">Suggerisci titolo e descrizione dalle tappe</button>
-        <label>Titolo<input name="titolo" maxlength="160" value="<?php echo esc_attr($p?$p->post_title:''); ?>"></label>
+        <label>Titolo<input name="titolo" maxlength="160" value="<?php echo esc_attr($p&&$p->post_title!=='Itinerario senza titolo'?$p->post_title:''); ?>"></label>
         <label>Categoria<select name="categoria"><option value="0">Seleziona una categoria</option><?php if(!is_wp_error($terms)):foreach($terms as $term): ?><option value="<?php echo (int)$term->term_id; ?>" <?php selected($selected,$term->term_id); ?>><?php echo esc_html($term->name); ?></option><?php endforeach;endif; ?></select></label>
         <label>Descrizione breve<textarea name="descrizione_breve" rows="3" maxlength="600"><?php echo esc_textarea($p?$p->post_excerpt:''); ?></textarea></label>
         <details><summary>Informazioni aggiuntive (facoltative)</summary><label>Descrizione estesa<textarea name="descrizione" rows="5"><?php echo esc_textarea($p?$p->post_content:''); ?></textarea></label><label>Avvertenze e consigli<textarea name="avvertenze" rows="3"><?php echo esc_textarea($m['avvertenze']??''); ?></textarea></label></details>
@@ -139,6 +141,7 @@ add_action('admin_post_psr_itin_save',static function(){
     $raw=json_decode($get('tappe',240000),true);$rows=psr_itin_stops($raw);
     if(!is_array($raw)||count($raw)>40||count($rows)!==count($raw)){psr_itin_save_error('Tappe non valide (massimo 40).');}
     $places=array();foreach($rows as $row){$place=psr_itin_place($row['luogo_id']);if(!$place||$place['lat']===null){if($publish){psr_itin_save_error('Ogni tappa deve essere un luogo pubblicato con coordinate GPS valide.');}continue;}$places[]=$place;}
+    if($publish&&!psr_itin_points_match($raw,$places)){psr_itin_save_error('Le coordinate delle tappe sono cambiate durante la modifica. Ricarica il wizard e verifica il percorso.');}
     $path_raw=json_decode($get('percorso',200000),true);$path=psr_itin_path($path_raw);
     if(!is_array($path_raw)||($path_raw&&!$path)){psr_itin_save_error('Tracciato non valido (almeno 2 e massimo 3000 punti).');}
     $title=sanitize_text_field($get('titolo',640));$short=sanitize_textarea_field($get('descrizione_breve',2400));
@@ -146,10 +149,13 @@ add_action('admin_post_psr_itin_save',static function(){
     if($publish&&(!$title||!$short||!$places||!$term||is_wp_error($term))){psr_itin_save_error('Per pubblicare, completa titolo, descrizione breve, categoria e almeno una tappa valida.');}
     $cover=absint($get('cover'));if($cover&&(!wp_attachment_is_image($cover)||!current_user_can('read_post',$cover))){psr_itin_save_error('Copertina non valida.');}
     $mode=psr_itin_enum($get('modalita'),psr_itin_modes(),'walking');
-    $cached=$path&&$get('origine_tracciato')==='ors'?get_transient(psr_itin_route_cache_key($places,$mode)):false;
+    $ring=$get('anello')==='1'&&count($places)>1;
+    $route_places=$places;if($ring){$route_places[]=$places[0];}
+    if(!$publish&&!psr_itin_points_match($raw,$places)){$path=array();}
+    $cached=$path&&$get('origine_tracciato')==='ors'?get_transient(psr_itin_route_cache_key($route_places,$mode)):false;
     $previous=$id?get_post_meta($id,'_psr_itin_data',true):array();
-    $is_ors=$path && (($cached && psr_itin_path($cached['path']??array())===$path) || (is_array($previous)&&($previous['origine_tracciato']??'')==='ors'&&($previous['modalita']??'')===$mode&&($previous['firma']??'')===psr_itin_signature($places)&&psr_itin_path($previous['percorso']??array())===$path));
-    $m=array('tappe'=>$rows,'percorso'=>$path,'origine_tracciato'=>$path?($is_ors?'ors':'manuale'):'','firma'=>count($rows)===count($places)?psr_itin_signature($places):'',
+    $is_ors=$path && (($cached && psr_itin_path($cached['path']??array())===$path) || (is_array($previous)&&($previous['origine_tracciato']??'')==='ors'&&($previous['modalita']??'')===$mode&&(!empty($previous['anello'])===$ring)&&($previous['firma']??'')===psr_itin_signature($places)&&psr_itin_path($previous['percorso']??array())===$path));
+    $m=array('tappe'=>$rows,'percorso'=>$path,'anello'=>$ring,'origine_tracciato'=>$path?($is_ors?'ors':'manuale'):'','firma'=>psr_itin_points_match($raw,$places)?psr_itin_signature($places):'',
         'modalita'=>psr_itin_enum($get('modalita'),psr_itin_modes(),'walking'),'difficolta'=>psr_itin_enum($get('difficolta'),psr_itin_levels(),'unknown'),
         'accessibilita'=>psr_itin_enum($get('accessibilita'),psr_itin_access(),'unknown'),'distanza_metri'=>psr_itin_number($get('distanza_metri'),10000000),
         'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'durata_proposta'=>($get('origine_tracciato')==='ors'),'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),
@@ -159,6 +165,7 @@ add_action('admin_post_psr_itin_save',static function(){
     if($id){$post['ID']=$id;}
     $saved=wp_insert_post(wp_slash($post),true);if(is_wp_error($saved)||!$saved){psr_itin_save_error('Errore durante il salvataggio WordPress.');}
     update_post_meta($saved,'_psr_itin_data',wp_slash($m));
+    psr_itin_reindex($saved,$rows);
     update_post_meta($saved,'_psr_itin_app',$get('app')==='1'?'1':'0');
     if($cover){set_post_thumbnail($saved,$cover);}else{delete_post_thumbnail($saved);}
     $res=wp_set_object_terms($saved,$term&&!is_wp_error($term)?array($category):array(),'psr_itin_categoria');
@@ -177,7 +184,7 @@ add_action('admin_post_psr_itin_duplicate',static function(){
     $new=wp_insert_post(wp_slash(array('post_type'=>'itinerario','post_status'=>'draft','post_title'=>$p->post_title.' - copia','post_excerpt'=>$p->post_excerpt,'post_content'=>$p->post_content)),true);
     if(is_wp_error($new)||!$new){psr_itin_save_error('Impossibile duplicare.');}
     $m=get_post_meta($id,'_psr_itin_data',true);
-    if(is_array($m)){ $m['evidenza']=false;update_post_meta($new,'_psr_itin_data',wp_slash($m)); }
+    if(is_array($m)){ $m['evidenza']=false;update_post_meta($new,'_psr_itin_data',wp_slash($m));psr_itin_reindex($new,$m['tappe']??array()); }
     update_post_meta($new,'_psr_itin_app',get_post_meta($id,'_psr_itin_app',true)==='1'?'1':'0');
     $terms=wp_get_object_terms($id,'psr_itin_categoria',array('fields'=>'ids'));
     if(!is_wp_error($terms)){wp_set_object_terms($new,array_map('intval',$terms),'psr_itin_categoria');}
