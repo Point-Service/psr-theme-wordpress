@@ -552,56 +552,16 @@ if ($is_external_only && $should_fetch_external_footer && function_exists('dci_g
 </footer>
 <?php wp_footer(); ?>
 <?php
-// PSR / ComuneApp: ponte facoltativo per il traduttore gia' installato.
-// Nessuna traduzione automatica avviata dal tema, nessun endpoint o scrittura.
-if ( shortcode_exists('google-translator') && ! is_user_logged_in() && ! is_preview()
-    && ! is_404() && ! post_password_required()
-    && ( is_front_page() || is_home() || is_singular(array('post', 'page', 'notizia', 'evento', 'luogo', 'servizio')) || is_post_type_archive(array('notizia', 'evento', 'luogo', 'servizio')) ) ) :
+// ComuneApp: sola indicazione di compatibilita' per pagine pubbliche.
+// Nessun codice eseguibile, endpoint, parametro, cookie o operazione sul server.
+if ( is_ssl() && shortcode_exists('google-translator')
+    && ! is_user_logged_in() && ! is_preview() && ! is_404() && ! is_feed()
+    && ! post_password_required()
+    && ( is_singular(array('post', 'page', 'notizia', 'evento', 'luogo', 'servizio'))
+        ? 'publish' === get_post_status(get_queried_object_id())
+        : ( is_home() || is_front_page() || is_post_type_archive(array('notizia', 'evento', 'luogo', 'servizio')) ) ) ) :
 ?>
-<script id="psr-comuneapp-language-bridge">
-(function () {
-    'use strict';
-    if (typeof window.psrComuneAppSetLanguage === 'function') return;
-    function psrComuneAppSetLanguage(language) {
-    if (typeof language !== 'string' || !/^(it|en|de|fr|es|ar)$/.test(language)) return 'invalid';
-    if (window.location.protocol !== 'https:' ||
-        /(?:^|\/)(?:wp-admin|wp-login\.php|area-riservata|area-personale|accedi|login|spid|cie|segnala-disservizio|prenota-appuntamento)(?:\/|$)/i.test(window.location.pathname) ||
-        document.querySelector('form[method="post" i], input[type="password"], input[type="file"], input[type="email"], input[type="tel"], textarea, [contenteditable="true"]')) return 'blocked';
-    if (window.psrComuneAppRequestedLanguage === language) return 'requested';
-    try {
-        const selectors = document.querySelectorAll('select.gt_selector, .gtranslate_wrapper select, .gt_switcher select, #google_language_translator select.goog-te-combo, select.goog-te-combo');
-        for (const select of selectors) {
-            const option = Array.from(select.options).find(function (item) {
-                return item.value === language || item.value === 'it|' + language;
-            });
-            if (!option || select.disabled || option.disabled) continue;
-            if (select.value !== option.value) {
-                select.value = option.value;
-                select.dispatchEvent(new Event('change', {bubbles:true}));
-            }
-            window.psrComuneAppRequestedLanguage = language;
-            return 'requested';
-        }
-        const links = document.querySelectorAll('.gtranslate_wrapper [data-gt-lang], .gt_switcher [data-gt-lang], .gt_float_switcher [data-gt-lang], #flags a[data-lang], #google_language_translator a[data-lang], a.glink[data-gt-lang], a.glink[data-lang]');
-        for (const link of links) {
-            if ((link.getAttribute('data-gt-lang') || link.getAttribute('data-lang')) !== language) continue;
-            if (link.tagName === 'A') {
-                const href = (link.getAttribute('href') || '').trim();
-                if (href && href !== '#' && href !== 'javascript:void(0)' && href !== 'javascript:void(0);') continue;
-            }
-            if (typeof link.click !== 'function') continue;
-            link.click();
-            window.psrComuneAppRequestedLanguage = language;
-            return 'requested';
-        }
-    } catch (error) {
-        return 'unavailable';
-    }
-    return 'unavailable';
-}
-    window.psrComuneAppSetLanguage = psrComuneAppSetLanguage;
-})();
-</script>
+<span id="psr-comuneapp-language-bridge" data-version="2" hidden aria-hidden="true"></span>
 <?php endif; ?>
 
 <script>
