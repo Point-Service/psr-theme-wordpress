@@ -91,10 +91,10 @@ function setBusy(on){
 f.elements.anello.addEventListener('change',()=>{changed();if(psrItin.routing&&stops.length>1&&stops.every(valid))calculate();});
 by('pit-gpx').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
- const status=by('pit-route-status');
+ const status=by('pit-route-status'),seq=++routeSeq;routePending=true;setBusy(true);
  try{
   if(file.size>2*1024*1024)throw Error('Il GPX supera 2 MB.');
-  const raw=await file.text();if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error('GPX non valido.');
+  const raw=await file.text();if(seq!==routeSeq)return;if(/<!DOCTYPE|<!ENTITY/i.test(raw))throw Error('GPX non valido.');
   const doc=new DOMParser().parseFromString(raw,'application/xml');
   if(doc.querySelector('parsererror')||doc.documentElement.localName!=='gpx')throw Error('File GPX non valido.');
   const tracks=Array.from(doc.getElementsByTagNameNS('*','trkseg'));
@@ -103,10 +103,10 @@ by('pit-gpx').addEventListener('change',async e=>{
   const nodes=tracks.length?Array.from(tracks[0].getElementsByTagNameNS('*','trkpt')):routes.length?Array.from(routes[0].getElementsByTagNameNS('*','rtept')):[];
   if(nodes.length<2||nodes.length>3000)throw Error('Il GPX deve contenere da 2 a 3000 punti. Semplifica il tracciato se necessario.');
   const imported=nodes.map(n=>{const a=n.getAttribute('lat'),b=n.getAttribute('lon');if(a===null||b===null||a.trim()===''||b.trim()==='')throw Error('Coordinate mancanti.');const lat=Number(a),lng=Number(b);if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)throw Error('Coordinate non valide.');return [lat,lng];});
-  routeSeq++;routePending=false;setBusy(false);routeAttempted=true;drawing=false;path=imported;by('pit-origin').value='manuale';resetMetrics();
+  routeAttempted=true;drawing=false;path=imported;by('pit-origin').value='manuale';resetMetrics();
   if(map)window.psrItinPaint(map,layer,stops,path,true);stats();status.textContent='GPX importato. Verifica che il percorso segua tutte le tappe.';
- }catch(err){status.textContent=err.message||'Importazione GPX non riuscita.';}
- finally{e.target.value='';}
+ }catch(err){if(seq===routeSeq)status.textContent=err.message||'Importazione GPX non riuscita.';}
+ finally{if(seq===routeSeq){routePending=false;setBusy(false);}e.target.value='';}
 });
 async function calculate(){
  if(!psrItin.routing||stops.length<2||!stops.every(valid)){by('pit-route-status').textContent='Seleziona almeno due tappe con GPS valido.';return;}

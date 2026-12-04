@@ -48,7 +48,8 @@ add_action('admin_notices',static function(){
 add_action('admin_post_psr_itin_toggle',static function(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){wp_die('Non autorizzato.','',array('response'=>403));}
     check_admin_referer('psr_itin_toggle');
-    update_option('psr_itin_enabled',isset($_POST['enabled'])&&$_POST['enabled']==='1'?'1':'0',false);
+    $changed=update_option('psr_itin_enabled',isset($_POST['enabled'])&&$_POST['enabled']==='1'?'1':'0',false);
+    if($changed){delete_option('rewrite_rules');}
     wp_safe_redirect(admin_url('edit.php?post_type=itinerario'));exit;
 });
 add_action('wp_ajax_psr_itin_places',static function(){
