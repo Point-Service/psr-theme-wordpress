@@ -54,14 +54,18 @@ function psr_itin_point($lat,$lng) {
 function psr_itin_public_post($post,$type) {
     return $post instanceof WP_Post && $post->post_type===$type && $post->post_status==='publish' && $post->post_password==='' && (!function_exists('dci_members_can_user_view_post') || dci_members_can_user_view_post(0,$post->ID));
 }
-function psr_itin_place($id) {
+function psr_itin_place($id,$full=true) {
     $p=get_post(absint($id));
     if (!psr_itin_public_post($p,'luogo')) { return null; }
     $gps=get_post_meta($p->ID,'_dci_luogo_posizione_gps',true);
     $point=is_array($gps)?psr_itin_point($gps['lat']??null,$gps['lng']??null):null;
     if($point&&$point[0]==0.0&&$point[1]==0.0){$point=null;}
-    return array('luogo_id'=>$p->ID,'titolo'=>get_the_title($p),'url'=>get_permalink($p),
+    $base=array('luogo_id'=>$p->ID,'titolo'=>get_the_title($p),'url'=>get_permalink($p),
         'immagine'=>get_the_post_thumbnail_url($p,'medium_large')?:null,
+        'lat'=>$point?$point[0]:null,'lng'=>$point?$point[1]:null,
+        'aggiornato_gmt'=>get_post_modified_time('c',true,$p));
+    if(!$full){return $base;}
+    return $base+array(
         'nome_alternativo'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_nome_alternativo',true)),
         'cap'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_cap',true)),
         'ulteriori_informazioni'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_ulteriori_informazioni',true)),
@@ -70,9 +74,7 @@ function psr_itin_place($id) {
         'descrizione_estesa'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_descrizione_estesa',true)),
         'orari'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_orario_pubblico',true)),
         'accesso'=>wp_strip_all_tags((string)get_post_meta($p->ID,'_dci_luogo_modalita_accesso',true)),
-        'google_maps_url'=>function_exists('psr_luogo_google_maps_url')?psr_luogo_google_maps_url($p->ID):'',
-        'lat'=>$point?$point[0]:null,'lng'=>$point?$point[1]:null,
-        'aggiornato_gmt'=>get_post_modified_time('c',true,$p));
+        'google_maps_url'=>function_exists('psr_luogo_google_maps_url')?psr_luogo_google_maps_url($p->ID):'');
 }
 function psr_itin_stops($rows) {
     $out=array();
@@ -125,15 +127,20 @@ function psr_itin_points_match($raw,$places){
 }
 function psr_itin_stable_url($id) { return add_query_arg('psr_itinerario_id',absint($id),home_url('/')); }
 function psr_itin_guide_url($id) { return get_permalink($id).'#guida'; }
-function psr_itin_data($id,$include_stops=true) {
+function psr_itin_data($id,$include_stops=true,$api_compact=false) {
     $p=get_post($id);
     if (!psr_itin_public_post($p,'itinerario')) { return null; }
     $m=get_post_meta($p->ID,'_psr_itin_data',true);
     if (!is_array($m)) { return null; }
     $rows=psr_itin_stops($m['tappe']??array()); $stops=array(); $points=array(); $cover=null;
     foreach ($rows as $row) {
-        $place=psr_itin_place($row['luogo_id']);
+        $place=psr_itin_place($row['luogo_id'],$include_stops&&!$api_compact);
         if (!$place || $place['lat']===null) { continue; }
+        if($api_compact&&$include_stops){
+            // Not returned by the existing places REST field; useful for a guided visit.
+            $place['orari']=wp_strip_all_tags((string)get_post_meta($row['luogo_id'],'_dci_luogo_orario_pubblico',true));
+            $place['accesso']=wp_strip_all_tags((string)get_post_meta($row['luogo_id'],'_dci_luogo_modalita_accesso',true));
+        }
         $stops[]=array_merge($place,$row,array('ordine'=>count($stops)+1));
         $points[]=array($place['lat'],$place['lng']);
         if (!$cover && $place['immagine']) { $cover=$place['immagine']; }
@@ -171,43 +178,38 @@ function psr_itin_data($id,$include_stops=true) {
         'lingua'=>get_bloginfo('language'),'origine_tracciato'=>$path?(($m['origine_tracciato']??'')==='ors'?'ors':'manuale'):null,
         'app'=>get_post_meta($p->ID,'_psr_itin_app',true)==='1',
         'avvertenze'=>is_string($m['avvertenze']??null)?$m['avvertenze']:'');
-    $data['modalita_label']=psr_itin_modes()[$mode];
-    $data['difficolta_label']=psr_itin_levels()[$data['difficolta']];
-    $data['accessibilita_label']=psr_itin_access()[$data['accessibilita']];
-    $data['visita_minuti']=$visit;
-    $data['tipo_tracciato']=$path?'tracciato':($complete&&count($points)>1?'linea_aria':'solo_tappe');
-    $data['distanza_tipo']=$distance!==null?($verified&&$manual!==null&&$manual>0?'indicata':'tracciato'):($straight!==null?'linea_aria':null);
-    $data['partenza']=array('lat'=>$stops[0]['lat'],'lng'=>$stops[0]['lng'],'titolo'=>$stops[0]['titolo'],'luogo_id'=>$stops[0]['luogo_id']);
-    $last=$ring?$stops[0]:$stops[count($stops)-1];
-    $data['arrivo']=array('lat'=>$last['lat'],'lng'=>$last['lng'],'titolo'=>$last['titolo'],'luogo_id'=>$last['luogo_id']);
     if ($include_stops) {
-        foreach($stops as $i=>&$s){
-            $s['indicazioni_url']=add_query_arg(array('api'=>'1','destination'=>rawurlencode($s['lat'].','.$s['lng']),'travelmode'=>array('walking'=>'walking','cycling'=>'bicycling','driving'=>'driving')[$mode]),'https://www.google.com/maps/dir/');
-            $s['distanza_precedente_linea_aria_metri']=$i?psr_itin_metres(array($points[$i-1],$points[$i])):null;
-        }unset($s);
         $data['tappe']=$stops;
-        $data['percorso_indicativo']=$complete&&count($straight_points)>1?array('type'=>'LineString','coordinates'=>array_map(static function($q){return array($q[1],$q[0]);},$straight_points)):null;
         $data['tracciato']=$path?array('type'=>'LineString','coordinates'=>array_map(static function($q){return array($q[1],$q[0]);},$path)):null;
     }
     return $data;
 }
 
-/** The web guide keeps full local data; REST consumers reuse the existing public places API. */
+/** REST projections: do not expose fields merely because the web template uses them. */
+function psr_itin_api_summary($data){
+    $out=array_intersect_key($data,array_flip(array('id','titolo','descrizione_breve','immagine','categoria','modalita','difficolta','accessibilita','durata_minuti','durata_stimata','numero_tappe','anello','in_evidenza','aggiornato_gmt','percorso_da_verificare')));
+    // One distance value with its meaning, not two competing numbers.
+    $out['distanza_metri']=$data['distanza_metri']??$data['distanza_linea_aria_metri'];
+    $out['distanza_tipo']=$data['distanza_metri']!==null?'percorso':($data['distanza_linea_aria_metri']!==null?'linea_aria':null);
+    return $out;
+}
 function psr_itin_api_detail($data){
-    $ids=array();
-    foreach($data['tappe'] as &$stop){
-        $id=(int)$stop['luogo_id'];$ids[]=$id;
-        // Keep only route-specific data, minimal map fields, and public fields not already exposed by meta_luogo.
-        $stop=array_intersect_key($stop,array_flip(array('ordine','luogo_id','titolo','lat','lng','visita_minuti','nota','indicazioni_url','distanza_precedente_linea_aria_metri','aggiornato_gmt','orari','accesso','cap','nome_alternativo','ulteriori_informazioni')));
-        $stop['luogo_api_url']=rest_url('wp/v2/luoghi/'.$id);
-    }unset($stop);
-    $data['luoghi_ids']=array_values(array_unique($ids));
-    return $data;
+    $out=psr_itin_api_summary($data);
+    $out['descrizione']=$data['descrizione'];
+    $out['avvertenze']=$data['avvertenze'];
+    $out['qr_url']=$data['qr_url'];
+    $out['tracciato']=$data['tracciato'];
+    $out['tappe']=array();
+    foreach($data['tappe'] as $s){
+        // Authoritative current coordinates are retained to avoid relying on an older places API cache.
+        $out['tappe'][]=array_intersect_key($s,array_flip(array('ordine','luogo_id','lat','lng','visita_minuti','nota','orari','accesso')));
+    }
+    return $out;
 }
 function psr_itin_api() {
     $permission='__return_true';
     register_rest_route('psr/v1','/itinerari/config',array('methods'=>'GET','permission_callback'=>$permission,
-        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>1,'auth'=>'public','site_url'=>home_url('/'),'lingua'=>get_bloginfo('language'),'comune'=>dci_get_option('nome_comune')?:get_bloginfo('name'),'per_page_max'=>50,'luoghi_api_url'=>rest_url('wp/v2/luoghi'));}));
+        'callback'=>static function(){return array('enabled'=>psr_itin_enabled(),'archive_url'=>psr_itin_enabled()?get_post_type_archive_link('itinerario'):null,'schema_version'=>2,'auth'=>'public','site_url'=>home_url('/'),'lingua'=>get_bloginfo('language'),'comune'=>dci_get_option('nome_comune')?:get_bloginfo('name'),'per_page_max'=>50,'luoghi_api_url'=>rest_url('wp/v2/luoghi'),'valori'=>array('modalita'=>psr_itin_modes(),'difficolta'=>psr_itin_levels(),'accessibilita'=>psr_itin_access()));}));
     register_rest_route('psr/v1','/itinerari/categorie',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function(){
             if (!psr_itin_enabled()) { return array(); }
@@ -222,12 +224,12 @@ function psr_itin_api() {
                 'posts_per_page'=>(int)$request['per_page'],'paged'=>(int)$request['page'],
                 'meta_key'=>'_psr_itin_app','meta_value'=>'1','orderby'=>array('date'=>'DESC','ID'=>'DESC')));
             $items=array();
-            foreach ($q->posts as $p) { if ($data=psr_itin_data($p->ID,false)) { $items[]=$data; } }
+            foreach ($q->posts as $p) { if ($data=psr_itin_data($p->ID,false,true)) { $items[]=psr_itin_api_summary($data); } }
             return array('items'=>$items,'page'=>(int)$request['page'],'pages'=>(int)$q->max_num_pages);
         }));
     register_rest_route('psr/v1','/itinerari/(?P<id>[0-9]+)',array('methods'=>'GET','permission_callback'=>$permission,
         'callback'=>static function($request){
-            $data=psr_itin_enabled()?psr_itin_data((int)$request['id']):null;
+            $data=psr_itin_enabled()?psr_itin_data((int)$request['id'],true,true):null;
             return $data&&!empty($data['app'])?psr_itin_api_detail($data):new WP_Error('psr_itin_not_found','Itinerario non disponibile.',array('status'=>404));
         }));
 }
