@@ -27,7 +27,7 @@ function qr(node){
     var source=host.querySelector('canvas');if(!source){var img=host.querySelector('img');if(img&&img.complete&&img.naturalWidth)source=img;}
     if(!source){button.textContent='QR non disponibile per il download';return;}
     var canvas=document.createElement('canvas');canvas.width=320;canvas.height=320;var ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,320,320);ctx.drawImage(source,32,32,256,256);
-    var link=document.createElement('a');link.download='itinerario-qrcode.png';link.href=canvas.toDataURL('image/png');link.click();
+    var link=document.createElement('a');link.download=node.dataset.pitFilename||'itinerario-qrcode.png';link.href=canvas.toDataURL('image/png');link.click();
   });node.appendChild(button);
 }
 function init(){

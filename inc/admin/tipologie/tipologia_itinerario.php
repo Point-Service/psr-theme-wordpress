@@ -28,6 +28,7 @@ function psr_itin_install() {
     foreach (array('edit','edit_others','publish','read_private','delete','delete_private','delete_published','delete_others','edit_private','edit_published') as $cap) {
         $role->add_cap($cap.'_itinerari');
     }
+    wp_get_current_user()->get_role_caps(); // Refresh capabilities in the same request.
     foreach (array('passeggiate'=>'Passeggiate','cultura'=>'Storia e cultura','natura'=>'Natura','religioso'=>'Turismo religioso','enogastronomia'=>'Enogastronomia','mare'=>'Mare','trekking'=>'Trekking') as $slug=>$name) {
         if (!term_exists($slug,'psr_itin_categoria')) { $term=wp_insert_term($name,'psr_itin_categoria',array('slug'=>$slug)); if (is_wp_error($term)) { return; } }
     }
@@ -79,7 +80,7 @@ function psr_itin_stops($rows) {
     return $out;
 }
 function psr_itin_path($rows) {
-    if (!is_array($rows)||count($rows)>500) { return array(); }
+    if (!is_array($rows)||count($rows)>3000) { return array(); }
     $out=array();
     foreach ($rows as $row) {
         if (!is_array($row) || !($p=psr_itin_point($row[0]??null,$row[1]??null))) { return array(); }
@@ -146,7 +147,8 @@ function psr_itin_data($id,$include_stops=true) {
         'distanza_metri'=>$distance,'distanza_linea_aria_metri'=>$straight,
         'numero_tappe'=>count($stops),'percorso_da_verificare'=>!$verified,
         'in_evidenza'=>!empty($m['evidenza']),'aggiornato_gmt'=>$updated,
-        'lingua'=>get_bloginfo('language'),'app'=>get_post_meta($p->ID,'_psr_itin_app',true)==='1',
+        'lingua'=>get_bloginfo('language'),'origine_tracciato'=>$path?(($m['origine_tracciato']??'')==='ors'?'ors':'manuale'):null,
+        'app'=>get_post_meta($p->ID,'_psr_itin_app',true)==='1',
         'avvertenze'=>is_string($m['avvertenze']??null)?$m['avvertenze']:'');
     if ($include_stops) {
         $data['tappe']=$stops;
@@ -216,9 +218,11 @@ function psr_itin_assets($admin=false) {
     if($admin){
         wp_enqueue_media();
         wp_enqueue_script('psr-itin-wizard',$uri.'/assets/js/psr-itinerari/wizard.js',array('psr-itin-view'),'1.0.0',true);
-        wp_localize_script('psr-itin-wizard','psrItin',array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('psr_itin_places')));
+        wp_localize_script('psr-itin-wizard','psrItin',array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('psr_itin_places'),'routeNonce'=>wp_create_nonce('psr_itin_route'),'routing'=>psr_itin_route_key()!==''));
     }
 }
 add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_singular('itinerario')||is_post_type_archive('itinerario'))){psr_itin_assets();}},20);
 add_action('admin_enqueue_scripts',static function(){if(isset($_GET['page'])&&$_GET['page']==='psr-itin-wizard'){psr_itin_assets(true);}});
+require_once get_template_directory().'/inc/psr-itinerari-routing.php';
 require_once get_template_directory().'/inc/psr-itinerari-admin.php';
+require_once get_template_directory().'/inc/psr-luogo-qrcode.php';

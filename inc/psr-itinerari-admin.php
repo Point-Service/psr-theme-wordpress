@@ -43,7 +43,7 @@ add_action('admin_notices',static function(){
         <?php wp_nonce_field('psr_itin_toggle'); ?><input type="hidden" name="action" value="psr_itin_toggle">
         <input type="hidden" name="enabled" value="<?php echo psr_itin_enabled()?'0':'1'; ?>">
         <p><button class="button"><?php echo psr_itin_enabled()?'Disattiva sito e API':'Attiva sito e API'; ?></button></p>
-    </form></div><?php
+    </form><?php psr_itin_route_config(); ?></div><?php
 });
 add_action('admin_post_psr_itin_toggle',static function(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){wp_die('Non autorizzato.','',array('response'=>403));}
@@ -82,6 +82,7 @@ function psr_itin_wizard() {
     <?php wp_nonce_field('psr_itin_save_'.$id); ?><input type="hidden" name="action" value="psr_itin_save"><input type="hidden" name="id" value="<?php echo (int)$id; ?>">
     <input type="hidden" name="tappe" id="pit-stops-json" value="<?php echo esc_attr(wp_json_encode($stops)); ?>">
     <input type="hidden" name="percorso" id="pit-path-json" value="<?php echo esc_attr(wp_json_encode($saved_path)); ?>">
+    <input type="hidden" name="origine_tracciato" id="pit-origin" value="<?php echo esc_attr($saved_path?($m['origine_tracciato']??'manuale'):''); ?>">
     <noscript><p>Per utilizzare il wizard è necessario attivare JavaScript.</p></noscript>
     <ol class="pit-steps" aria-label="Passaggi"><li>1. Luoghi</li><li>2. Percorso</li><li>3. Informazioni</li><li>4. Pubblicazione</li></ol>
     <section class="pit-panel" data-step="0">
@@ -94,7 +95,8 @@ function psr_itin_wizard() {
     <section class="pit-panel" data-step="1">
         <h2>Controlla il percorso</h2><p>I punti sono collegati solo a scopo indicativo. Per un tracciato reale, disegna il percorso sulla mappa seguendo strade e sentieri verificati.</p>
         <div id="pit-map" class="pit-map" role="region" aria-label="Mappa delle tappe"></div>
-        <div class="pit-actions"><button type="button" class="button" id="pit-draw" aria-pressed="false">Disegna tracciato</button><button type="button" class="button" id="pit-undo">Annulla ultimo punto</button><button type="button" class="button" id="pit-clear">Cancella tracciato</button></div>
+        <div class="pit-actions"><button type="button" class="button button-primary" id="pit-route">Calcola percorso automatico</button><button type="button" class="button" id="pit-draw" aria-pressed="false">Disegna tracciato</button><button type="button" class="button" id="pit-undo">Annulla ultimo punto</button><button type="button" class="button" id="pit-clear">Cancella tracciato</button></div>
+        <p id="pit-route-status" role="status"><?php echo psr_itin_route_key()!==''?'Il percorso viene proposto automaticamente quando selezioni le tappe. Controlla sempre strade, sentieri e accessibilità.':'Calcolo stradale non configurato: usa il disegno manuale oppure configura la chiave dal pannello itinerari.'; ?></p>
         <div id="pit-metrics" class="pit-summary" aria-live="polite"></div>
         <div class="pit-grid">
         <?php $field('modalita','Modalità di percorrenza',psr_itin_modes(),$m['modalita']??'walking');$field('difficolta','Difficoltà',psr_itin_levels(),$m['difficolta']??'unknown');$field('accessibilita','Accessibilità',psr_itin_access(),$m['accessibilita']??'unknown'); ?>
@@ -137,13 +139,17 @@ add_action('admin_post_psr_itin_save',static function(){
     $raw=json_decode($get('tappe',240000),true);$rows=psr_itin_stops($raw);
     if(!is_array($raw)||count($raw)>40||count($rows)!==count($raw)){psr_itin_save_error('Tappe non valide (massimo 40).');}
     $places=array();foreach($rows as $row){$place=psr_itin_place($row['luogo_id']);if(!$place||$place['lat']===null){if($publish){psr_itin_save_error('Ogni tappa deve essere un luogo pubblicato con coordinate GPS valide.');}continue;}$places[]=$place;}
-    $path_raw=json_decode($get('percorso',40000),true);$path=psr_itin_path($path_raw);
-    if(!is_array($path_raw)||($path_raw&&!$path)){psr_itin_save_error('Tracciato non valido (almeno 2 e massimo 500 punti).');}
+    $path_raw=json_decode($get('percorso',200000),true);$path=psr_itin_path($path_raw);
+    if(!is_array($path_raw)||($path_raw&&!$path)){psr_itin_save_error('Tracciato non valido (almeno 2 e massimo 3000 punti).');}
     $title=sanitize_text_field($get('titolo',640));$short=sanitize_textarea_field($get('descrizione_breve',2400));
     $category=absint($get('categoria'));$term=$category?get_term($category,'psr_itin_categoria'):null;
     if($publish&&(!$title||!$short||!$places||!$term||is_wp_error($term))){psr_itin_save_error('Per pubblicare, completa titolo, descrizione breve, categoria e almeno una tappa valida.');}
     $cover=absint($get('cover'));if($cover&&(!wp_attachment_is_image($cover)||!current_user_can('read_post',$cover))){psr_itin_save_error('Copertina non valida.');}
-    $m=array('tappe'=>$rows,'percorso'=>$path,'firma'=>count($rows)===count($places)?psr_itin_signature($places):'',
+    $mode=psr_itin_enum($get('modalita'),psr_itin_modes(),'walking');
+    $cached=$path&&$get('origine_tracciato')==='ors'?get_transient(psr_itin_route_cache_key($places,$mode)):false;
+    $previous=$id?get_post_meta($id,'_psr_itin_data',true):array();
+    $is_ors=$path && (($cached && psr_itin_path($cached['path']??array())===$path) || (is_array($previous)&&($previous['origine_tracciato']??'')==='ors'&&($previous['modalita']??'')===$mode&&($previous['firma']??'')===psr_itin_signature($places)&&psr_itin_path($previous['percorso']??array())===$path));
+    $m=array('tappe'=>$rows,'percorso'=>$path,'origine_tracciato'=>$path?($is_ors?'ors':'manuale'):'','firma'=>count($rows)===count($places)?psr_itin_signature($places):'',
         'modalita'=>psr_itin_enum($get('modalita'),psr_itin_modes(),'walking'),'difficolta'=>psr_itin_enum($get('difficolta'),psr_itin_levels(),'unknown'),
         'accessibilita'=>psr_itin_enum($get('accessibilita'),psr_itin_access(),'unknown'),'distanza_metri'=>psr_itin_number($get('distanza_metri'),10000000),
         'durata_minuti'=>psr_itin_number($get('durata_minuti'),10080),'avvertenze'=>sanitize_textarea_field($get('avvertenze',12000)),

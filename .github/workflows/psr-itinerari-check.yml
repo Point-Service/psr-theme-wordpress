@@ -20,6 +20,10 @@ jobs:
       - run: |
           php -l inc/admin/tipologie/tipologia_itinerario.php
           php -l inc/psr-itinerari-admin.php
+          php -l inc/psr-itinerari-routing.php
+          php -l inc/psr-luogo-qrcode.php
+          php -l single-luogo.php
+          php -l tests/psr-itinerari-wordpress-smoke.php
           php -l archive-itinerario.php
           php -l single-itinerario.php
           php -l inc/comuni_config.php

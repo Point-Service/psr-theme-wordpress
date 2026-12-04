@@ -238,6 +238,13 @@ get_header();
           <?php } ?>  
 
 
+          <?php if(function_exists('psr_luogo_google_maps_url') && psr_luogo_google_maps_url($post->ID)): ?>
+          <article id="qr-google-maps" class="it-page-section mb-5">
+            <h2 class="mb-3">Posizione su Google Maps</h2>
+            <?php psr_luogo_qr_render($post->ID); ?>
+          </article>
+          <?php endif; ?>
+
           <?php if($orario_pubblico) {?>
           <article id="orario-pubblico" class="it-page-section mb-5">
             <h2 class="mb-3">Orario per il pubblico</h2>
