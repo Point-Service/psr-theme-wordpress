@@ -17,6 +17,19 @@ function init(root){
  const signature=JSON.stringify(stops.map(s=>[s.luogo_id,s.lat,s.lng,!!s.ritorno]));
  let index=0,visited=[],running=false,watch=null,gpsGeneration=0,position=null,map=null,mapLayer=null,focusLayer=null,utterance=null;
  const get=n=>q(root,n);
+ const firstPending=()=>stops.findIndex((s,i)=>!visited.includes(i));
+ const afterConfirm=()=>stops.findIndex((s,i)=>i!==index&&!visited.includes(i));
+ const stopName=i=>(stops[i].ritorno?'Ritorno: ':'')+stops[i].titolo;
+ const wide=window.matchMedia('(min-width: 992px)');
+ function layout(){get('list-panel').open=wide.matches;}
+ layout();
+ if(wide.addEventListener)wide.addEventListener('change',layout);else if(wide.addListener)wide.addListener(layout);
+ function feedback(message){text(get('feedback'),message);}
+ function focusCurrent(node){
+   node.focus({preventScroll:true});
+   const r=root.getBoundingClientRect();
+   if(r.top<100||r.top>window.innerHeight-180)root.scrollIntoView({block:'start',behavior:'auto'});
+ }
  try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&saved.signature===signature){index=Number.isInteger(saved.index)?Math.max(0,Math.min(total,saved.index)):0;visited=Array.isArray(saved.visited)?[...new Set(saved.visited.filter(n=>Number.isInteger(n)&&n>=0&&n<total))]:[];if(index===total&&visited.length!==total)index=0;}}catch(e){}
  function save(){try{localStorage.setItem(key,JSON.stringify({signature,index,visited}));}catch(e){}}
  function stopAudio(){if(utterance){utterance=null;try{window.speechSynthesis.cancel();}catch(e){}}get('audio-stop').hidden=true;}
@@ -73,12 +86,27 @@ function init(root){
  function render(focus){
    stopAudio();text(get('audio-status'),'');
    get('progress').max=total;get('progress').value=visited.length;text(get('count'),visited.length+' di '+total+' visitate');
-   const done=index===total;
+   text(get('percent'),Math.round(100*visited.length/total)+'%');
+   const done=index===total,pending=firstPending();
    get('active').hidden=done;get('finish').hidden=!done;
    text(get('counter'),done?'Visita completata':'Tappa '+(index+1)+' di '+total);
+   const resume=get('resume');resume.hidden=done||index===pending;
+   text(resume,pending<0?'Torna al riepilogo':'Vai alla prossima tappa da visitare');
    const list=get('list');list.replaceChildren();
-   stops.forEach((s,i)=>{const li=document.createElement('li'),b=document.createElement('button');b.type='button';b.className='pit-guide-step';b.textContent=(visited.includes(i)?'✓ ':String(i+1)+'. ')+(s.ritorno?'Ritorno: ':'')+s.titolo;if(i===index)b.setAttribute('aria-current','step');b.addEventListener('click',()=>{index=i;save();render(true);});li.append(b);list.append(li);});
-   if(done){stopGps();if(focus)get('done').focus();return;}
+   stops.forEach((s,i)=>{
+     const li=document.createElement('li'),b=document.createElement('button'),num=document.createElement('span'),body=document.createElement('span'),title=document.createElement('span'),state=document.createElement('small');
+     const complete=visited.includes(i),selected=i===index,recommended=i===pending;
+     b.type='button';b.className='pit-guide-step';b.dataset.state=complete?'visited':recommended?'next':'pending';
+     num.className='pit-step-number';num.textContent=complete?'✓':String(i+1);num.setAttribute('aria-hidden','true');
+     body.className='pit-step-body';title.className='pit-step-name';title.textContent=stopName(i);
+     state.className='pit-step-state';state.textContent=selected?(complete?'In consultazione · Visitata':recommended?'Tappa corrente':'In consultazione'):(complete?'Visitata':recommended?'Prossima da visitare':'Da visitare');
+     b.setAttribute('aria-label','Tappa '+(i+1)+': '+stopName(i)+' — '+state.textContent);
+     if(selected)b.setAttribute('aria-current','step');
+     body.append(title,state);b.append(num,body);
+     b.addEventListener('click',()=>{index=i;save();feedback('Tappa selezionata: '+stopName(i)+'. I progressi non sono cambiati.');if(!wide.matches)get('list-panel').open=false;render(true);});
+     li.append(b);list.append(li);
+   });
+   if(done){stopGps();if(focus)focusCurrent(get('done'));return;}
    const s=stops[index];
    text(get('step-label'),s.ritorno?'Ritorno al punto di partenza':'Tappa '+(index+1));
    text(get('title'),s.titolo);text(get('address'),s.indirizzo||'');text(get('time'),s.visita_minuti>0?'Tempo di visita consigliato: '+s.visita_minuti+' min':'');
@@ -90,19 +118,29 @@ function init(root){
    const place=link(s.url);get('place').hidden=!place;if(place)get('place').href=place;
    const mode={walking:'walking',cycling:'bicycling',driving:'driving'}[data.modalita]||'walking';
    get('nav').href='https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',destination:s.lat+','+s.lng,travelmode:mode}).toString();
-   get('prev').disabled=index===0;get('next').textContent=index===total-1?'Concludi visita ✓':'Ho visitato la tappa →';
+   const next=afterConfirm(),already=visited.includes(index);
+   get('prev').disabled=index===0;
+   text(get('next-label'),next<0?'Ultimo passaggio':'Prossima tappa');
+   text(get('next-title'),next<0?'Riepilogo della visita':stopName(next));
+   text(get('next'),already?(next<0?'Torna al riepilogo':'Continua alla prossima tappa →'):(next<0?'Conferma e concludi visita ✓':'Conferma tappa e continua →'));
    get('audio').hidden=!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
    if(!position)text(get('distance'),watch!==null?'Ricerca della posizione…':'Attiva il GPS per conoscere la distanza dalla tappa.');
-   paint();updateDistance();if(focus)get('title').focus();
+   paint();updateDistance();if(focus)focusCurrent(get('title'));
  }
  function start(){running=true;get('body').hidden=false;get('start').hidden=true;render(true);}
  function pause(){running=false;stopGps();stopAudio();save();get('body').hidden=true;get('start').hidden=false;text(get('start'),visited.length||index?'Riprendi itinerario':'Inizia itinerario');get('start').focus();}
  get('start').hidden=false;text(get('start'),visited.length||index?'Riprendi itinerario':'Inizia itinerario');
  get('start').addEventListener('click',start);get('pause').addEventListener('click',pause);get('gps').addEventListener('click',toggleGps);get('audio').addEventListener('click',speak);get('audio-stop').addEventListener('click',stopAudio);
- get('prev').addEventListener('click',()=>{if(index>0){index--;save();render(true);}});
- get('next').addEventListener('click',()=>{if(!visited.includes(index))visited.push(index);if(index===total-1&&visited.length<total){index=stops.findIndex((s,i)=>!visited.includes(i));}else index++;save();render(true);});
- get('review').addEventListener('click',()=>{index=total-1;save();render(true);});
- get('reset').addEventListener('click',()=>{if((visited.length||index)&&!window.confirm('Vuoi ricominciare la visita? Verranno cancellate le tappe visitate su questo dispositivo.'))return;index=0;visited=[];stopGps();save();render(true);});
+ get('prev').addEventListener('click',()=>{if(index>0){index--;save();feedback('Consultazione della tappa precedente.');render(true);}});
+ get('resume').addEventListener('click',()=>{const pending=firstPending();index=pending<0?total:pending;save();feedback(pending<0?'Visita completata.':'Ripresa dalla prossima tappa da visitare.');render(true);});
+ get('next').addEventListener('click',()=>{
+   const name=stopName(index),already=visited.includes(index);
+   if(!already)visited.push(index);
+   const pending=firstPending();index=pending<0?total:pending;
+   save();feedback(pending<0?'Tutte le tappe sono state visitate.':(already?'Tappa già visitata. ':name+' confermata. ')+'Prossima tappa: '+stopName(pending)+'.');render(true);
+ });
+ get('review').addEventListener('click',()=>{index=total-1;save();feedback('Rivedi una tappa già visitata.');render(true);});
+ get('reset').addEventListener('click',()=>{if((visited.length||index)&&!window.confirm('Vuoi ricominciare la visita? Verranno cancellate le tappe visitate su questo dispositivo.'))return;index=0;visited=[];stopGps();save();feedback('Visita ricominciata.');render(true);});
  window.addEventListener('pagehide',()=>{stopGps();stopAudio();});
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopGps();stopAudio();}});
 }
