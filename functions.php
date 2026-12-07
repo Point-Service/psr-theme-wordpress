@@ -2400,8 +2400,12 @@ function dci_get_servizi_attivi_rest_payload(WP_REST_Request $request) {
     return rest_ensure_response($response);
 }
 add_action('rest_api_init', function () {
+    $consiglio_api = get_template_directory() . '/inc/psr-consiglio-agenda-api.php';
+    if (is_readable($consiglio_api)) {
+        require_once $consiglio_api;
+        psr_consiglio_register_agenda_routes();
+    }
 
-    
     register_rest_route('wp/v2', '/servizi-attivi', [
         'methods'  => WP_REST_Server::READABLE,
         'callback' => 'dci_get_servizi_attivi_rest_payload',
