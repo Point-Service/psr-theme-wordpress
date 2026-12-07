@@ -20,6 +20,15 @@ const jsqr=require.resolve('jsqr');
   await page.route('http://localhost/wizard-fixture',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><html><head></head><body>'+html+'</body></html>'}));
   await page.goto('http://localhost/wizard-fixture');
   await page.addStyleTag({path:path.join(dir,'assets/css/psr-itinerari.css')});
+  const alertColors=await page.evaluate(()=>{
+    const hero=document.querySelector('.pit-hero');
+    const warning=document.createElement('div');warning.className='pit-admin-alert pit-admin-alert-warning';warning.innerHTML='<p><strong>Avviso</strong></p>';hero.append(warning);
+    const success=document.createElement('div');success.className='pit-admin-alert pit-admin-alert-success';success.innerHTML='<p>Salvato</p>';hero.append(success);
+    const native=document.createElement('div');native.className='notice notice-warning';native.innerHTML='<p>Avviso nativo</p>';hero.append(native);
+    const result=[getComputedStyle(warning.querySelector('strong')).color,getComputedStyle(success.querySelector('p')).color,getComputedStyle(native.querySelector('p')).color];
+    warning.remove();success.remove();native.remove();return result;
+  });
+  assert.deepEqual(alertColors,['rgb(97, 67, 11)','rgb(33, 83, 57)','rgb(38, 55, 71)'],'Wizard alert contrast must not inherit the white hero text');
   await page.evaluate(()=>{window.psrItin={ajax:'http://localhost/admin-ajax.php',nonce:'test'};});
   await page.addScriptTag({path:path.join(dir,'assets/js/psr-itinerari/qrcode.js')});
   await page.addScriptTag({path:path.join(dir,'assets/js/psr-itinerari/view.js')});

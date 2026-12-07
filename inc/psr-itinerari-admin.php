@@ -82,8 +82,8 @@ function psr_itin_wizard() {
     ?>
     <div class="wrap psr-itin">
     <div class="pit-hero"><span>PSR · Servizi e territorio</span><h1><?php echo $id?'Modifica itinerario':'Crea un itinerario turistico'; ?></h1><p>Seleziona i luoghi già presenti nel sito. Il wizard prepara mappa, riepilogo, copertina e QR code.</p><a href="<?php echo esc_url(admin_url('edit.php?post_type=itinerario')); ?>">← Tutti gli itinerari</a></div>
-    <?php if(isset($_GET['saved'])): ?><div class="notice notice-success inline"><p>Itinerario salvato.</p></div><?php endif; ?>
-    <?php if($stale): ?><div class="notice notice-warning inline"><p>Una o più tappe sono cambiate: controlla nuovamente tracciato, difficoltà e accessibilità prima di pubblicare.</p></div><?php endif; ?>
+    <?php if(isset($_GET['saved'])): ?><div class="pit-admin-alert pit-admin-alert-success" role="status"><p><strong>Itinerario salvato.</strong></p></div><?php endif; ?>
+    <?php if($stale): ?><div class="pit-admin-alert pit-admin-alert-warning" role="status"><p><strong>Percorso da verificare.</strong> Una o più tappe sono cambiate: controlla nuovamente tracciato, difficoltà e accessibilità prima di pubblicare.</p></div><?php endif; ?>
     <form id="pit-wizard" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
     <?php wp_nonce_field('psr_itin_save_'.$id); ?><input type="hidden" name="action" value="psr_itin_save"><input type="hidden" name="id" value="<?php echo (int)$id; ?>">
     <input type="hidden" name="tappe" id="pit-stops-json" value="<?php echo esc_attr(wp_json_encode($stops)); ?>">
