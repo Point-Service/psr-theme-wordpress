@@ -2,12 +2,17 @@
 /** PSR: anteprima pubblica degli itinerari in homepage, senza interrogare REST. */
 defined('ABSPATH') || exit;
 
+function psr_itin_home_option($key,$default) {
+    // Read the persisted option, not CMB2's request-local snapshot.
+    $options=get_option('homepage',array());
+    return is_array($options)&&array_key_exists($key,$options)?$options[$key]:$default;
+}
 function psr_itin_home_enabled() {
-    return psr_itin_enabled() && in_array(dci_get_option('ck_show_itinerari','homepage','true'), array('true',true,'1',1), true);
+    return psr_itin_enabled() && in_array(psr_itin_home_option('ck_show_itinerari','true'), array('true',true,'1',1), true);
 }
 function psr_itin_home_items() {
     if (!psr_itin_home_enabled()) { return array(); }
-    $limit = (int) dci_get_option('numero_itinerari_home','homepage',3) === 6 ? 6 : 3;
+    $limit = (int) psr_itin_home_option('numero_itinerari_home',3) === 6 ? 6 : 3;
     $items = array(); $seen = array();
     // In evidenza è già memorizzato come booleano nell'unico record PSR.
     // Nessun nuovo archivio: prima i contrassegnati, poi i più recenti.
