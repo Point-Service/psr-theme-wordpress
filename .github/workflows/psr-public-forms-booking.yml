@@ -33,6 +33,8 @@ on:
       - "template-parts/prenotazione/**"
       - "template-parts/segnalazione/tabs.php"
       - "assets/js/booking.js"
+      - "assets-src/js/booking.js"
+      - "tests/psr-booking-browser-smoke.cjs"
       - "inc/psr-booking-tracking.php"
       - "tests/psr-case-*"
   workflow_dispatch:
@@ -95,7 +97,7 @@ jobs:
           fi
 
   wordpress-integration:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     name: WordPress real integration and public pages
     services:
       mysql:
@@ -242,6 +244,12 @@ jobs:
           test "$status" = "200"
           grep -q '"success":true' /tmp/psr-ajax-disservice.json
           echo "PASS: disservice AJAX submission recorded"
+      - name: Install browser regression dependencies
+        run: |
+          npm install --prefix /tmp/psr-booking-browser --no-audit --no-fund playwright@1.58.2
+          /tmp/psr-booking-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Booking office, seat and month browser regression
+        run: NODE_PATH=/tmp/psr-booking-browser/node_modules node tests/psr-booking-browser-smoke.cjs
       - name: Case tracking with verified email, GPS, admin progression and logout
         run: |
           set -eu
