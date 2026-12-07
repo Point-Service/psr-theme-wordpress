@@ -103,6 +103,30 @@ try {
         remove_filter('pre_option_timezone_string', $utc_site);
     }
 
+    // Furci Siculo and Itala use different dashes when entering the same kind of office hours.
+    $thursday_noon = new DateTimeImmutable('2026-12-10 12:01', psr_booking_timezone());
+    $request->set_param('year', 2026);
+    $request->set_param('month', 12);
+    $expected_starts = array('12:30', '13:15', '15:00', '15:45', '16:30', '17:15');
+    foreach (array('hyphen' => '-', 'en dash' => '–') as $format => $dash) {
+        update_post_meta($hours, '_dci_orario_gio_mattina', "08:00 $dash 14:00");
+        update_post_meta($hours, '_dci_orario_gio_pomeriggio', "15:00 $dash 18:00");
+        $starts = array();
+        foreach (dci_get_appuntamenti_ufficio($request, $thursday_noon) as $row) {
+            if (substr($row['startDate'], 0, 10) === '2026-12-10') {
+                $starts[] = substr($row['startDate'], 11);
+            }
+        }
+        psr_pf_assert($starts === $expected_starts, "Morning, afternoon and lunch break with $format");
+        $afternoon = array('startDate' => '2026-12-10T15:00', 'endDate' => '2026-12-10T15:45');
+        $lunch = array('startDate' => '2026-12-10T14:00', 'endDate' => '2026-12-10T14:45');
+        psr_pf_assert(psr_booking_slot_available($valid_office, $afternoon, $thursday_noon), "Submission accepts the afternoon opening with $format");
+        psr_pf_assert(!psr_booking_slot_available($valid_office, $lunch, $thursday_noon), "Submission rejects the lunch break with $format");
+    }
+    foreach (array('Chiuso', '08:00 – 14:75', '14:00 – 08:00', '08:00 – 14:00 su richiesta') as $invalid_hours) {
+        psr_pf_assert(dci_parse_orario_range($invalid_hours) === null, 'Not a bookable interval: ' . $invalid_hours);
+    }
+
     $booking = array(
       'action'=>'save_appuntamento','privacy'=>'1',
       'name'=>'Giulia','surname'=>'Rossi', 'email'=>'giulia@example.test',

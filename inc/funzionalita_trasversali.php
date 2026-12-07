@@ -988,7 +988,7 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutab
         return array();
     }
     $is_current_month = $requested_month === $current_month;
-    $cache_key = 'dci_slots_rome_v2_' . $office_id . '_' . $year . '_' . $month;
+    $cache_key = 'dci_slots_rome_v3_' . $office_id . '_' . $year . '_' . $month;
 
     if (!$is_current_month) {
         $cached_slots = get_transient($cache_key);
@@ -1151,7 +1151,7 @@ function dci_is_regione_sicilia() {
 }
 
 /**
- * Parsing range orario "08:30 - 12:30".
+ * Legge una fascia come "08:30 - 12:30" o "08:30 – 12:30".
  *
  * @param string $range
  * @return array|null
@@ -1161,7 +1161,7 @@ function dci_parse_orario_range($range) {
         return null;
     }
 
-    if (!preg_match('/^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$/', $range, $matches)) {
+    if (!preg_match('/^\s*([0-9]{1,2}):([0-9]{2})\s*[\p{Pd}\x{2212}]\s*([0-9]{1,2}):([0-9]{2})\s*$/uD', $range, $matches)) {
         return null;
     }
 
