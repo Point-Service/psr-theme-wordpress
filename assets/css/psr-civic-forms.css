@@ -552,3 +552,164 @@
 .psr-civic-service .psr-native-camera[hidden],.psr-civic-service .psr-native-camera input[hidden]{display:none!important}
 .psr-civic-service .psr-native-camera{display:inline-flex;max-width:100%}
 .psr-civic-service .psr-camera-trigger{display:inline-flex;align-items:center;justify-content:center;margin:0;min-height:44px}
+
+/* Scelta del giorno e dell'orario nel fuso del Comune. */
+.psr-civic-booking #appointment-available .booking-slot-hint {
+  margin: 0 0 1rem;
+  color: #41576a;
+}
+.psr-civic-booking .booking-calendar-layout {
+  container-type: inline-size;
+}
+.psr-civic-booking .booking-month-view,
+.psr-civic-booking .booking-time-view {
+  min-width: 0;
+}
+.psr-civic-booking .booking-month-controls {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.psr-civic-booking .booking-month-select {
+  flex: 1;
+  min-width: 0;
+}
+.psr-civic-booking #booking-calendar-panel #appointment {
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  padding: .4rem 1.6rem .4rem .6rem;
+  border: 1px solid var(--psr-form-edge);
+  border-radius: .5rem;
+  color: var(--psr-form-text);
+  background-color: white;
+  font-weight: 650;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.psr-civic-booking .booking-month-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--psr-form-edge);
+  border-radius: .5rem;
+  background: white;
+  color: var(--psr-form-accent);
+  font-family: inherit;
+  cursor: pointer;
+}
+.psr-civic-booking .booking-month-arrow span { font-size: 1.6rem; line-height: 1; }
+.psr-civic-booking .booking-month-arrow:disabled { color: #77838b; background: #f5f7f8; cursor: default; }
+@container (max-width: 17rem) {
+  .psr-civic-booking .booking-month-controls .booking-month-arrow { display: none; }
+}
+.psr-civic-booking .booking-weekdays,
+.psr-civic-booking .booking-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(2px, 1cqw, 6px);
+  text-align: center;
+}
+.psr-civic-booking .booking-weekdays {
+  margin: 1.1rem 0 .45rem;
+  color: #4c5f6f;
+  font-size: .78rem;
+  font-weight: 650;
+}
+.psr-civic-booking .booking-calendar-day {
+  position: relative;
+  min-width: 0;
+  min-height: 42px;
+  padding: .25rem 0;
+  border: 1px solid #a8becd;
+  border-radius: .45rem;
+  background: white;
+  color: var(--psr-form-text);
+  font: inherit;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.psr-civic-booking .booking-calendar-day:enabled:hover,
+.psr-civic-booking .booking-month-arrow:enabled:hover {
+  background: #edf4f8;
+  border-color: var(--psr-form-accent);
+}
+.psr-civic-booking .booking-calendar-day:disabled {
+  border-color: transparent;
+  background: transparent;
+  color: #687780;
+  font-weight: 400;
+  cursor: default;
+}
+.psr-civic-booking .booking-calendar-day[aria-pressed="true"],
+.psr-civic-booking .booking-calendar-day[aria-pressed="true"]:hover {
+  color: white;
+  background: var(--psr-form-accent);
+  border-color: var(--psr-form-accent);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.psr-civic-booking .booking-calendar-day:focus-visible,
+.psr-civic-booking .booking-month-arrow:focus-visible {
+  outline: 3px solid var(--psr-form-text);
+  outline-offset: 2px;
+}
+.psr-civic-booking #booking-calendar-status:not(:empty) { margin-top: .65rem; font-size: .9rem; }
+.psr-civic-booking .booking-time-view {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: .65rem;
+  background: var(--psr-form-subtle);
+}
+.psr-civic-booking #booking-times-heading {
+  margin: 0 0 .6rem;
+  color: var(--psr-form-text);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.psr-civic-booking .booking-calendar-layout.is-enhanced #radio-appointment {
+  grid-template-columns: repeat(auto-fit, minmax(min(5.25rem, 100%), 1fr));
+  gap: .45rem;
+  max-height: none;
+  padding: .15rem;
+  border: 0;
+  overflow: visible;
+}
+.psr-civic-booking .booking-calendar-layout.is-enhanced #radio-appointment > :is(p,legend,button) { grid-column: 1 / -1; }
+.psr-civic-booking .booking-calendar-layout.is-enhanced #radio-appointment > p { padding: 0; background: transparent; }
+.psr-civic-booking #radio-appointment .booking-calendar-time {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #a8becd !important;
+  border-radius: .45rem;
+  background: white;
+  color: var(--psr-form-text);
+  text-align: center;
+}
+.psr-civic-booking #radio-appointment .booking-calendar-time input {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+}
+.psr-civic-booking #radio-appointment .booking-calendar-time label {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: .3rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.psr-civic-booking #radio-appointment .booking-calendar-time label::before,
+.psr-civic-booking #radio-appointment .booking-calendar-time label::after { display: none; }
+.psr-civic-booking #radio-appointment .booking-calendar-time:has(input:checked) { background: var(--psr-form-accent); }
+.psr-civic-booking #radio-appointment .booking-calendar-time input:checked + label { color: white; text-decoration: underline; text-underline-offset: .18em; }
+.psr-civic-booking #radio-appointment .booking-calendar-time:focus-within { outline: 3px solid var(--psr-form-text); outline-offset: 2px; }
+.psr-civic-booking .booking-calendar-layout:not(.is-enhanced) :is(.booking-month-arrow,.booking-weekdays,.booking-calendar-days,#booking-times-heading) { display: none; }
+@container (min-width: 38rem) {
+  .psr-civic-booking .booking-month-view { display: inline-block; width: 53%; vertical-align: top; }
+  .psr-civic-booking .booking-time-view { display: inline-block; width: calc(47% - 1.5rem); margin: 0 0 0 1.15rem; vertical-align: top; }
+}

@@ -93,7 +93,11 @@ add_action('rest_api_init', 'dci_register_uffici_responsabili_route');
 function dci_register_appuntamenti_ufficio_route() {
     register_rest_route('wp/v2', '/appuntamenti/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_appuntamenti_ufficio',
+        'callback' => static function (WP_REST_Request $request) {
+            $response = rest_ensure_response(dci_get_appuntamenti_ufficio($request));
+            $response->header('Cache-Control', 'no-store');
+            return $response;
+        },
         'permission_callback' => '__return_true'
     ));
 }
@@ -944,17 +948,23 @@ function dci_get_external_header_html() {
     return '';
 }
 
+// Gli orari di sportello dei Comuni italiani sono espressi nell'ora civile italiana.
+function psr_booking_timezone() {
+    return new DateTimeZone('Europe/Rome');
+}
+
 /**
  * Genera gli slot appuntamento del mese richiesto a partire dall'orario UO.
  *
  * @param WP_REST_Request $request
  * @return array
  */
-function dci_get_appuntamenti_ufficio(WP_REST_Request $request) {
+function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutable $now = null) {
     $office_id = dci_booking_public_office_id($request);
     $month = absint($request->get_param('month'));
     $year = absint($request->get_param('year'));
-    $timezone = wp_timezone();
+    $timezone = psr_booking_timezone();
+    $now = ($now ?? current_datetime())->setTimezone($timezone);
 
     if ($office_id <= 0) {
         return array(
@@ -966,14 +976,19 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request) {
     }
 
     if ($month < 1 || $month > 12) {
-        $month = (int) wp_date('n');
+        $month = (int) $now->format('n');
     }
     if ($year < 1) {
-        $year = (int) wp_date('Y');
+        $year = (int) $now->format('Y');
     }
 
-    $is_current_month = ((int) wp_date('n') === $month && (int) wp_date('Y') === $year);
-    $cache_key = 'dci_slots_uo_' . $office_id . '_' . $year . '_' . $month;
+    $requested_month = sprintf('%04d-%02d', $year, $month);
+    $current_month = $now->format('Y-m');
+    if ($requested_month < $current_month) {
+        return array();
+    }
+    $is_current_month = $requested_month === $current_month;
+    $cache_key = 'dci_slots_rome_v2_' . $office_id . '_' . $year . '_' . $month;
 
     if (!$is_current_month) {
         $cached_slots = get_transient($cache_key);
@@ -1020,7 +1035,6 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request) {
 
     $slots = array();
     $cursor = clone $first_day;
-    $now = new DateTime('now', $timezone);
 
     while ($cursor <= $last_day) {
         if ($cursor >= $data_inizio && $cursor <= $data_fine && !dci_is_festivo_nazionale($cursor)) {
@@ -1051,6 +1065,7 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request) {
                     $slots[] = array(
                         'startDate' => $slot_start->format('Y-m-d\TH:i'),
                         'endDate' => $slot_end->format('Y-m-d\TH:i'),
+                        'startTimestamp' => $slot_start->getTimestamp(),
                     );
                     $slot_start = $slot_end;
                 }
@@ -2125,7 +2140,7 @@ function dci_send_richiesta_assistenza_notification($postId, $params, $ticket_ti
  * Controlla lato server lo slot effettivamente esposto dal calendario pubblico.
  * Nessuna modifica agli orari: si riutilizza la stessa funzione della REST API.
  */
-function psr_booking_slot_available($office, $appointment) {
+function psr_booking_slot_available($office, $appointment, ?DateTimeImmutable $now = null) {
     if (!is_array($office) || !is_array($appointment)) { return false; }
     $office_id = absint($office['id'] ?? 0);
     $office_post = $office_id ? get_post($office_id) : null;
@@ -2138,17 +2153,19 @@ function psr_booking_slot_available($office, $appointment) {
         || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $start_raw)
         || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/D', $end_raw)) { return false; }
 
-    $start = DateTime::createFromFormat('!Y-m-d\TH:i', $start_raw, wp_timezone());
-    $end = DateTime::createFromFormat('!Y-m-d\TH:i', $end_raw, wp_timezone());
+    $timezone = psr_booking_timezone();
+    $now = ($now ?? current_datetime())->setTimezone($timezone);
+    $start = DateTime::createFromFormat('!Y-m-d\TH:i', $start_raw, $timezone);
+    $end = DateTime::createFromFormat('!Y-m-d\TH:i', $end_raw, $timezone);
     if (!$start || !$end || $start->format('Y-m-d\TH:i') !== $start_raw
         || $end->format('Y-m-d\TH:i') !== $end_raw || $end <= $start
-        || $start <= new DateTime('now', wp_timezone())) { return false; }
+        || $start <= $now) { return false; }
 
     $request = new WP_REST_Request('GET', '/wp/v2/appuntamenti/ufficio/');
     $request->set_param('id', $office_id);
     $request->set_param('month', (int) $start->format('n'));
     $request->set_param('year', (int) $start->format('Y'));
-    $available = dci_get_appuntamenti_ufficio($request);
+    $available = dci_get_appuntamenti_ufficio($request, $now);
     if (!is_array($available)) { return false; }
     foreach ($available as $slot) {
         if (is_array($slot) && ($slot['startDate'] ?? null) === $start_raw
@@ -2192,6 +2209,7 @@ function dci_save_appuntamento(){
         ? json_decode($params['office'], true) : null;
     if (!psr_booking_slot_available($office_obj, $appointment_obj)) {
         wp_send_json_error(array(
+            'code' => 'booking_slot_unavailable',
             'message' => 'L’orario richiesto non è disponibile per l’ufficio selezionato. Aggiorna il calendario e riprova.'
         ), 422);
     }
@@ -2218,18 +2236,18 @@ function dci_save_appuntamento(){
         $params['place']=wp_json_encode(array('wp_id'=>$pid,'nome'=>$pp->post_title));
     }
     $appointment_start = !empty($appointment_obj['startDate'])
-        ? DateTime::createFromFormat('!Y-m-d\TH:i', $appointment_obj['startDate'], wp_timezone())
+        ? DateTime::createFromFormat('!Y-m-d\TH:i', $appointment_obj['startDate'], psr_booking_timezone())
         : false;
-    $now = new DateTime('now', wp_timezone());
+    $now = new DateTimeImmutable('now', psr_booking_timezone());
 
     if (!$appointment_start || $appointment_start <= $now) {
         wp_send_json_error(array(
+            'code' => 'booking_slot_unavailable',
             'message' => 'L’orario selezionato non è più disponibile. Seleziona una data e un orario successivi.'
-        ), 400);
+        ), 422);
     }
 
-    date_default_timezone_set('Europe/Rome');
-    $data = date('Y-m-d\TH:i:s');
+    $data = $now->format('Y-m-d\TH:i:s');
 
     if(array_key_exists("name", $params) && array_key_exists("email", $params) &&  array_key_exists("surname", $params) && array_key_exists("moreDetails", $params) && array_key_exists("service", $params)  && array_key_exists("office", $params) ) {
 

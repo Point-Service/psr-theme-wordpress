@@ -1,7 +1,7 @@
 <?php
 /** Test-only setup: isolated WordPress CI database, never production. */
 if (!defined('ABSPATH')) { exit(1); }
-$today = new DateTime('now', wp_timezone());
+$today = new DateTime('now', psr_booking_timezone());
 $start = (clone $today)->modify('-1 day');
 $end = (clone $today)->modify('+70 days');
 $office_id = wp_insert_post(array(

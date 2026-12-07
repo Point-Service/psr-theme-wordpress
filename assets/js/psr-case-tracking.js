@@ -158,7 +158,7 @@
       if(!events.length)body.appendChild(node('p','small mb-0',booking?'Richiesta ricevuta, in attesa della conferma del Comune.':assistance?'Richiesta ricevuta, in attesa di aggiornamenti.':'Segnalazione ricevuta, in attesa di aggiornamenti.'));
       events.forEach(function(e){
         var item=node('div','psr-case-event');
-        item.appendChild(node('strong','d-block',e.state));item.appendChild(node('span','small text-muted d-block',e.date));
+        item.appendChild(node('strong','d-block',e.state));item.appendChild(node('span','small text-muted d-block',e.date_label || e.date));
         if(e.message)item.appendChild(node('p','psr-case-multiline mb-2',e.message));
         if(e.file){var b=button('Scarica '+(e.file_label||'allegato'),'btn-outline-primary');b.addEventListener('click',function(){download(r,e,b);});item.appendChild(b);}
         body.appendChild(item);

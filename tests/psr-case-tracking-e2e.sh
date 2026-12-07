@@ -233,6 +233,7 @@ if grep -q 'ASSIST_INTERNAL_CI' /tmp/assist-progress.json; then exit 1; fi
 echo 'PASS: assistance OTP, separate archive, receipt with JPEG/PDF and admin progression'
 rm -f /tmp/psr-wordpress/psr-ci-case-upload.php /tmp/psr-ci-case.jpg
 # Verified booking flow with simulated email transport.
+"${wp[@]}" eval-file "${GITHUB_WORKSPACE}/tests/psr-case-booking-history-smoke.php"
 grep -q 'I miei appuntamenti' /tmp/case-booking-page.html
 grep -q 'psr-case-tracking.js' /tmp/case-booking-page.html
 office=$(python3 -c 'import json;print(json.load(open("/tmp/psr-e2e-fixture.json"))["office"])')
@@ -282,6 +283,14 @@ grep -q 'Rifiutata' /tmp/booking-refused.json
 grep -q 'Annullata' /tmp/booking-refused.json
 python3 - <<'PY'
 import json
+items={int(item['id']):item for item in json.load(open('/tmp/booking-refused.json'))['data']['items']}
+cancelled=items[int(open('/tmp/booking-id').read())]
+rejected_id=json.load(open('/tmp/booking-reject-submitted.json'))['appuntamento']['id']
+rejected=items[int(rejected_id)]
+assert [e['state'] for e in cancelled['events']] == ['In attesa di conferma','Accettata','Annullata']
+assert [e['message'] for e in cancelled['events'][1:]] == ['Conferma CI','Chiusura straordinaria']
+assert [e['state'] for e in rejected['events']] == ['In attesa di conferma','Rifiutata']
+assert rejected['events'][-1]['message'] == 'Ufficio non disponibile'
 m=[json.loads(line) for line in open('/tmp/psr-ci-booking-mails.jsonl')]
 assert any('Richiesta appuntamento rifiutata' in x['subject'] and x['to']=='case-citizen@example.test' and 'Ufficio non disponibile' in x['message'] for x in m)
 assert any('Appuntamento annullato' in x['subject'] and x['to']=='case-citizen@example.test' for x in m)

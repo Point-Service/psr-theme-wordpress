@@ -37,29 +37,13 @@
         ),
     ));
 
-    $months = array();
-    $currentMonth = intval(date('m'));
-
-    for ($i=0; $i < 12; $i++) {
-        array_push($months, $currentMonth);
-        if($currentMonth >= 12) $currentMonth = 0;
-        $currentMonth++;
-    }
+    $booking_timezone = psr_booking_timezone();
+    $first_month = current_datetime()->setTimezone($booking_timezone)->modify('first day of this month')->setTime(0, 0);
+    $month_names = array(1 => 'Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre');
     $privacy_url = dci_get_template_page_url('page-templates/privacy.php') ?: home_url('/page-templates/privacy');
     $area_riservata_url = dci_get_option('area_riservata') ?: wp_login_url();
 ?>
 
-<style>
-    #radio-appointment {
-        max-height: 420px;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    #radio-appointment .radio-body label {
-        overflow-wrap: anywhere;
-    }
-</style>
 
 <div class="it-page-sections-container">
 
@@ -149,29 +133,40 @@
                     </div>
                 </div>
                 <div class="card-body p-0">
-                    <div class="select-wrapper p-0 mt-1 select-partials">
-                        <label for="appointment" class="booking-field-label">
-                            Seleziona un mese
-                        </label>
-                        <select id="appointment" class="">
-                            <option selected="selected" value="">
-                                Seleziona un mese
-                            </option>
-                            <?php foreach ($months as $month) {
-                                echo '<option value="'.$month.'">'.date_i18n('F', mktime(0, 0, 0, $month, 10)).'</option>';
-                            } ?>
-                        </select>
-                    </div>
-                    <p class="booking-slot-hint">Scegli una data e un orario tra quelli disponibili.</p>
-                    <div class="cmp-card-radio-list mt-4">
-                        <div class="card p-3">
-                            <div class="card-body p-0">
-                                <div class="form-check m-0" >
-                                    <fieldset id="radio-appointment">
-                                        <p>Seleziona un mese per visualizzare gli appuntamenti disponibili.</p>
-                                    </fieldset>
+                    <p class="booking-slot-hint">Scegli un giorno disponibile, poi l’orario dell’appuntamento.</p>
+                    <div id="booking-calendar-panel" class="booking-calendar-layout">
+                        <div class="booking-month-view">
+                            <div class="booking-month-controls">
+                                <button type="button" id="booking-prev-month" class="booking-month-arrow" aria-label="Mese precedente" disabled>
+                                    <span aria-hidden="true">‹</span>
+                                </button>
+                                <div class="booking-month-select">
+                                    <label for="appointment" class="visually-hidden">Seleziona un mese</label>
+                                    <select id="appointment">
+                                        <option selected value="">Seleziona un mese</option>
+                                        <?php for ($i = 0; $i < 12; $i++) :
+                                            $month = $first_month->modify("+{$i} months"); ?>
+                                            <option value="<?php echo esc_attr($month->format('n')); ?>" data-year="<?php echo esc_attr($month->format('Y')); ?>"><?php echo esc_html($month_names[(int) $month->format('n')] . ' ' . $month->format('Y')); ?></option>
+                                        <?php endfor; ?>
+                                    </select>
                                 </div>
+                                <button type="button" id="booking-next-month" class="booking-month-arrow" aria-label="Mese successivo" disabled>
+                                    <span aria-hidden="true">›</span>
+                                </button>
                             </div>
+                            <div class="booking-weekdays" aria-hidden="true">
+                                <?php foreach (array('Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom') as $weekday) : ?>
+                                    <span><?php echo esc_html($weekday); ?></span>
+                                <?php endforeach; ?>
+                            </div>
+                            <div id="booking-calendar-days" class="booking-calendar-days" role="group" aria-label="Giorni del mese"></div>
+                            <div id="booking-calendar-status" role="status" aria-live="polite"></div>
+                        </div>
+                        <div class="booking-time-view">
+                            <h3 id="booking-times-heading">Orari disponibili</h3>
+                            <fieldset id="radio-appointment" aria-label="Orari disponibili">
+                                <p>Seleziona un giorno per visualizzare gli orari.</p>
+                            </fieldset>
                         </div>
                     </div>
                 </div>

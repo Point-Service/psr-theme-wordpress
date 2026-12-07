@@ -19,7 +19,7 @@ foreach (array('2024-03-25', '2026-03-30', '2026-04-13', '2038-04-19') as $monda
     psr_pf_assert(!dci_is_festivo_nazionale(new DateTime($monday, wp_timezone())), 'Ordinary Monday: ' . $monday);
 }
 
-$now = new DateTime('now', wp_timezone());
+$now = new DateTime('now', psr_booking_timezone());
 $first_day = (clone $now)->modify('-3 days');
 $last_day = (clone $now)->modify('+70 days');
 $office = wp_insert_post(array('post_type'=>'unita_organizzativa','post_status'=>'publish','post_title'=>'CI Booking Office'), true);
@@ -58,7 +58,7 @@ try {
     $slots = dci_get_appuntamenti_ufficio($request);
     psr_pf_assert(is_array($slots) && count($slots)>0, 'Existing public calendar produces available slots');
     $slot = $slots[0];
-    $start = DateTime::createFromFormat('!Y-m-d\TH:i', $slot['startDate'], wp_timezone());
+    $start = DateTime::createFromFormat('!Y-m-d\TH:i', $slot['startDate'], psr_booking_timezone());
     psr_pf_assert($start instanceof DateTime && $start > $now, 'Calendar returns a future slot');
     $valid_office = array('id'=>(string)$office, 'name'=>'CI Booking Office');
     psr_pf_assert(psr_booking_slot_available($valid_office, $slot), 'Valid calendar slot is accepted');
@@ -68,6 +68,40 @@ try {
     psr_pf_assert(!psr_booking_slot_available(array('id'=>$hours), $slot), 'Non-office content rejected');
     psr_pf_assert(!psr_booking_slot_available(array('id'=>0), $slot), 'Missing office rejected');
     psr_pf_assert(!psr_booking_slot_available($valid_office, array('startDate'=>'oops','endDate'=>'oops')), 'Malformed dates rejected');
+
+    // The same municipal wall time must be enforced even when WordPress runs in UTC.
+    $utc_site = static function () { return 'UTC'; };
+    add_filter('pre_option_timezone_string', $utc_site);
+    try {
+        update_post_meta($hours, '_dci_orario_data_inizio', '01-01-2026');
+        update_post_meta($hours, '_dci_orario_data_fine', '03-01-2027');
+        update_post_meta($hours, '_dci_orario_lun_mattina', '08:00-14:00');
+        foreach (array('2026-12-07T11:01:00Z','2026-07-06T10:01:00Z') as $instant) {
+            $clock = new DateTimeImmutable($instant);
+            $civil = $clock->setTimezone(psr_booking_timezone());
+            $date = $civil->format('Y-m-d');
+            $request->set_param('year', (int) $civil->format('Y'));
+            $request->set_param('month', (int) $civil->format('n'));
+            $rows = dci_get_appuntamenti_ufficio($request, $clock);
+            $today_slots = array_values(array_filter($rows, static function ($row) use ($date) {
+                return substr($row['startDate'], 0, 10) === $date;
+            }));
+            psr_pf_assert(array_column($today_slots, 'startDate') === array($date.'T12:30', $date.'T13:15'), 'At 12:01 Italian time the first slot is 12:30 on '.$date);
+            $upcoming = $today_slots[0];
+            $slot_time = new DateTimeImmutable($upcoming['startDate'], psr_booking_timezone());
+            psr_pf_assert($upcoming['startTimestamp'] === $slot_time->getTimestamp(), 'Public slot has the correct absolute start time in summer and winter');
+            $expired = array('startDate'=>$date.'T11:45','endDate'=>$date.'T12:30');
+            psr_pf_assert(!psr_booking_slot_available($valid_office, $expired, $clock), 'Submission rejects 11:45 even though the appointment would still be in progress');
+            psr_pf_assert(psr_booking_slot_available($valid_office, $upcoming, $clock), '12:30 can still be booked at 12:01');
+            psr_pf_assert(!psr_booking_slot_available($valid_office, $upcoming, $slot_time), 'Submission rejects a slot at its exact start');
+        }
+        $request->set_param('year', 0);
+        $request->set_param('month', 0);
+        $turn_of_year = dci_get_appuntamenti_ufficio($request, new DateTimeImmutable('2026-12-31T23:01:00Z'));
+        psr_pf_assert($turn_of_year && substr($turn_of_year[0]['startDate'], 0, 7) === '2027-01', 'Default month and year turn over at Italian midnight');
+    } finally {
+        remove_filter('pre_option_timezone_string', $utc_site);
+    }
 
     $booking = array(
       'action'=>'save_appuntamento','privacy'=>'1',
