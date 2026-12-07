@@ -41,8 +41,7 @@ function psr_itin_home_items() {
 }
 add_action('wp_enqueue_scripts',static function(){
     if (psr_itin_home_enabled() && (is_home() || is_front_page())) {
-        $path='/assets/css/psr-itinerari.css';
-        wp_enqueue_style('psr-itin-style',get_template_directory_uri().$path,array(),filemtime(get_template_directory().$path));
+        psr_itin_theme_assets();
     }
 },20);
 

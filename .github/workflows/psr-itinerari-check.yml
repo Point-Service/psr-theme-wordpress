@@ -16,6 +16,7 @@ on:
       - 'inc/admin/options/pagina_home.php'
       - 'inc/admin/psr-home-contextual.php'
       - 'tests/psr-itinerari-guide-smoke.cjs'
+      - 'tests/psr-itinerari-theme-smoke.cjs'
       - 'archive-itinerario.php'
       - 'tests/psr-itinerari-wordpress-smoke.php'
       - '.github/workflows/psr-itinerari-check.yml'
@@ -57,6 +58,8 @@ jobs:
         with:
           node-version: '22'
       - run: |
+          node --check assets/js/psr-itinerari/theme.js
+          node tests/psr-itinerari-theme-smoke.cjs
           node --check assets/js/psr-itinerari/view.js
           node --check assets/js/psr-itinerari/guide.js
           node --check assets/js/psr-itinerari/wizard.js

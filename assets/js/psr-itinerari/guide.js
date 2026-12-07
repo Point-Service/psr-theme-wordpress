@@ -26,13 +26,13 @@ function init(root){
    const amount=d>=1000?(d/1000).toLocaleString('it-IT',{maximumFractionDigits:1})+' km':Math.round(d)+' m';
    const near=d<=50&&accuracy<=50;
    text(get('distance'),(near?'Sei vicino alla tappa. ':'Distanza in linea d’aria: '+amount+'. ')+'Precisione GPS circa '+Math.round(accuracy)+' m.');
-   if(map&&focusLayer){focusLayer.clearLayers();const p=stops[index];L.circleMarker([p.lat,p.lng],{radius:17,color:'#006650',weight:3,fillOpacity:0.1}).addTo(focusLayer);L.circleMarker([position.lat,position.lng],{radius:7,color:'#fff',weight:2,fillColor:'#146bd1',fillOpacity:1}).bindTooltip('La tua posizione').addTo(focusLayer);}
+   if(map&&focusLayer){focusLayer.clearLayers();const p=stops[index];L.circleMarker([p.lat,p.lng],{radius:17,color:typeof window.psrItinAccent==='function'?window.psrItinAccent():'#245c9f',weight:3,fillOpacity:0.1}).addTo(focusLayer);L.circleMarker([position.lat,position.lng],{radius:7,color:'#fff',weight:2,fillColor:'#146bd1',fillOpacity:1}).bindTooltip('La tua posizione').addTo(focusLayer);}
  }
  function stopGps(message){
    gpsGeneration++;if(watch!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watch);}watch=null;position=null;
    get('gps').setAttribute('aria-pressed','false');text(get('gps'),'Attiva posizione GPS');
    text(get('distance'),message||'Attiva il GPS per conoscere la distanza dalla tappa.');
-   if(map&&focusLayer){focusLayer.clearLayers();if(index<total)L.circleMarker([stops[index].lat,stops[index].lng],{radius:17,color:'#006650',weight:3,fillOpacity:0.1}).addTo(focusLayer);}
+   if(map&&focusLayer){focusLayer.clearLayers();if(index<total)L.circleMarker([stops[index].lat,stops[index].lng],{radius:17,color:typeof window.psrItinAccent==='function'?window.psrItinAccent():'#245c9f',weight:3,fillOpacity:0.1}).addTo(focusLayer);}
  }
  function toggleGps(){
    if(watch!==null){stopGps();return;}
@@ -53,7 +53,7 @@ function init(root){
     const trace=data.tracciato&&Array.isArray(data.tracciato.coordinates)?data.tracciato.coordinates.map(p=>[p[1],p[0]]):[];
     window.psrItinPaint(map,mapLayer,stops.filter(s=>!s.ritorno),trace,false,!!data.anello);
     focusLayer.clearLayers();
-    if(index<total){const s=stops[index];L.circleMarker([s.lat,s.lng],{radius:17,color:'#006650',weight:3,fillOpacity:0.1}).addTo(focusLayer);map.invalidateSize();map.setView([s.lat,s.lng],16);}
+    if(index<total){const s=stops[index];L.circleMarker([s.lat,s.lng],{radius:17,color:typeof window.psrItinAccent==='function'?window.psrItinAccent():'#245c9f',weight:3,fillOpacity:0.1}).addTo(focusLayer);map.invalidateSize();map.setView([s.lat,s.lng],16);}
     get('map-note').hidden=false;updateDistance();
    }catch(e){host.hidden=true;get('map-note').hidden=true;}
  }

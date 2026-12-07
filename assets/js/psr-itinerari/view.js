@@ -14,8 +14,9 @@ window.psrItinPaint=function(map,layer,stops,path,fit,ring){
     var p=[Number(s.lat),Number(s.lng)];coords.push(p);var title=document.createElement('span');title.textContent=s.titolo||'Tappa';
     L.marker(p,{icon:markerIcon(i+1),title:s.titolo||'Tappa'}).bindPopup(title).addTo(layer);
   });
-  if(path.length>1)L.polyline(path,{color:'#006650',weight:5}).addTo(layer);
-  else if(coords.length>1)L.polyline(ring?coords.concat([coords[0]]):coords,{color:'#607d70',dashArray:'5 8',weight:3}).addTo(layer);
+  var accent=typeof window.psrItinAccent==='function'?window.psrItinAccent():'#245c9f';
+  if(path.length>1)L.polyline(path,{color:accent,weight:5}).addTo(layer);
+  else if(coords.length>1)L.polyline(ring?coords.concat([coords[0]]):coords,{color:accent,opacity:.75,dashArray:'5 8',weight:3}).addTo(layer);
   if(fit&&coords.length){map.invalidateSize();map.fitBounds(L.latLngBounds(coords.concat(path)),{padding:[24,24],maxZoom:16});}
 };
 function qr(node){

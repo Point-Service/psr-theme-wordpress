@@ -279,14 +279,19 @@ function psr_itin_reindex_migration(){
     elseif($ids){update_option('psr_itin_index_cursor',(int)end($ids),false);}
 }
 add_action('admin_init','psr_itin_reindex_migration',6);
+function psr_itin_theme_assets() {
+    $uri=get_template_directory_uri();$dir=get_template_directory();
+    wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),filemtime($dir.'/assets/css/psr-itinerari.css'));
+    wp_enqueue_script('psr-itin-theme',$uri.'/assets/js/psr-itinerari/theme.js',array(),filemtime($dir.'/assets/js/psr-itinerari/theme.js'),true);
+}
 function psr_itin_assets($admin=false) {
+    psr_itin_theme_assets();
     $uri=get_template_directory_uri();
     wp_enqueue_style('psr-itin-leaflet',$uri.'/assets/js/components/leaflet/leaflet.css',array(),'1');
     $leaflet=wp_script_is('dci-leaflet-js','enqueued')?'dci-leaflet-js':'psr-itin-leaflet';
     if($leaflet==='psr-itin-leaflet'){wp_enqueue_script($leaflet,$uri.'/assets/js/components/leaflet/leaflet.js',array(),'1',true);}
-    wp_enqueue_style('psr-itin-style',$uri.'/assets/css/psr-itinerari.css',array(),filemtime(get_template_directory().'/assets/css/psr-itinerari.css'));
     wp_enqueue_script('psr-itin-qr',$uri.'/assets/js/psr-itinerari/qrcode.js',array(),'1',true);
-    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array($leaflet,'psr-itin-qr'),filemtime(get_template_directory().'/assets/js/psr-itinerari/view.js'),true);
+    wp_enqueue_script('psr-itin-view',$uri.'/assets/js/psr-itinerari/view.js',array($leaflet,'psr-itin-qr','psr-itin-theme'),filemtime(get_template_directory().'/assets/js/psr-itinerari/view.js'),true);
     if(!$admin&&is_singular('itinerario')){wp_enqueue_script('psr-itin-guide',$uri.'/assets/js/psr-itinerari/guide.js',array('psr-itin-view'),filemtime(get_template_directory().'/assets/js/psr-itinerari/guide.js'),true);}
     if($admin){
         wp_enqueue_media();
