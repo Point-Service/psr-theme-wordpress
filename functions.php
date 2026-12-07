@@ -769,7 +769,7 @@ function dci_scripts() {
 		'timeoutMs' => 20000,
 	) );
 	wp_script_add_data( 'dci-async-template-parts', 'defer', true );
-	wp_add_inline_script( 'dci-comuni', 'window.wpRestApi = "' . get_rest_url() . '"', 'before' );
+	wp_add_inline_script( 'dci-comuni', 'window.wpRestApi = ' . wp_json_encode( get_rest_url(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'before' );
 
 	wp_enqueue_script( 'dci-jquery-easing', get_template_directory_uri() . '/assets/js/components/jquery-easing/jquery.easing.js', array(), false, true);
 	wp_enqueue_script( 'dci-jquery-scrollto', get_template_directory_uri() . '/assets/js/components/jquery.scrollto/jquery.scrollTo.js', array(), false, true);

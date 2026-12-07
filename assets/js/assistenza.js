@@ -283,27 +283,6 @@
     }
   }
 
-  function resetServizio(selectServizio) {
-    if (!selectServizio) return;
-    var firstSelectChild = selectServizio.firstElementChild;
-    selectServizio.innerHTML = '';
-    if (firstSelectChild) selectServizio.append(firstSelectChild);
-    selectServizio.disabled = true;
-  }
-
-  function getServices(categoria) {
-    if (!window.wpRestApi) return Promise.resolve([]);
-
-    return fetch(window.wpRestApi + 'wp/v2/servizi' + (categoria ? '?categorie_servizio=' + categoria : ''))
-      .then(function (response) {
-        return response.json();
-      })
-      .catch(function (error) {
-        console.error(error);
-        return [];
-      });
-  }
-
   function submitRequest() {
     if (submitting || photoBusy) return;
     if(window.psrCaseTracking && !window.psrCaseTracking.canSubmit(getValue('email'))){goToStep(3);showError('Verifica prima la tua e-mail.');window.psrCaseTracking.focusVerification();return;}
@@ -368,33 +347,80 @@
   var selectCategoria = getEl('category');
   var selectServizio = getEl('service');
 
-  if (selectCategoria && selectServizio) {
-    selectCategoria.addEventListener('change', function (event) {
-      resetServizio(selectServizio);
-      updateNextState();
+  var serviceStatus = getEl('assistance-service-status');
+  var serviceRetry = getEl('assistance-service-retry');
+  var serviceContact = getEl('assistance-service-contact');
+  var serviceRequest = null;
 
-      var categoria = event.target.value;
-      if (!categoria) return;
+  async function loadCategoryServices() {
+    if (serviceRequest) serviceRequest.abort();
+    serviceRequest = null;
 
-      getServices(categoria).then(function (servizi) {
-        if (!Array.isArray(servizi) || selectCategoria.value!==categoria) return;
+    var category = selectCategoria.value;
+    selectServizio.options.length = 1;
+    selectServizio.value = '';
+    selectServizio.disabled = true;
+    serviceRetry.hidden = true;
+    serviceContact.hidden = true;
+    serviceStatus.textContent = '';
+    updateNextState();
+    if (!category) return;
 
-        for (var i = 0; i < servizi.length; i++) {
-          var title = servizi[i] && servizi[i].title && servizi[i].title.rendered ? decodeHtmlEntities(servizi[i].title.rendered) : '';
-          if (!title) continue;
-
-          var option = document.createElement('option');
-          option.value = title;
-          option.text = title;
-          selectServizio.add(option);
-        }
-
-        if (selectServizio.childElementCount > 1) {
-          selectServizio.disabled = false;
-        }
+    var controller = new AbortController();
+    serviceRequest = controller;
+    var timer = window.setTimeout(function () { controller.abort(); }, 20000);
+    serviceStatus.textContent = 'Caricamento dei servizi…';
+    try {
+      var url = new URL(data_assistenza.servicesUrl, document.baseURI);
+      url.searchParams.set('categorie_servizio', category);
+      url.searchParams.set('per_page', '100');
+      url.searchParams.set('_fields', 'title');
+      url.searchParams.set('orderby', 'id');
+      url.searchParams.set('order', 'asc');
+      var names = [];
+      var page = 1;
+      var pages;
+      do {
+        url.searchParams.set('page', String(page));
+        var response = await fetch(url.toString(), {signal: controller.signal});
+        if (!response.ok) throw new Error('service-list');
+        var services = await response.json();
+        if (!Array.isArray(services)) throw new Error('service-list');
+        services.forEach(function (service) {
+          var title = service && service.title && service.title.rendered;
+          if (title) names.push(decodeHtmlEntities(title));
+        });
+        pages = Number(response.headers.get('X-WP-TotalPages')) || 1;
+        page++;
+      } while (page <= pages && serviceRequest === controller);
+      if (serviceRequest !== controller) return;
+      if (!names.length) {
+        serviceStatus.textContent = 'Nessun servizio disponibile per questa categoria. Scegli un’altra categoria o contatta il Comune.';
+        serviceContact.hidden = false;
+      } else {
+        names.sort(function (a, b) { return a.localeCompare(b, 'it'); });
+        names.forEach(function (name) { selectServizio.add(new Option(name, name)); });
+        serviceStatus.textContent = '';
+        selectServizio.disabled = false;
+      }
+    } catch (error) {
+      if (serviceRequest !== controller) return;
+      serviceStatus.textContent = 'Caricamento dei servizi non riuscito. Riprova o scegli un’altra categoria.';
+      serviceRetry.hidden = false;
+      serviceContact.hidden = false;
+    } finally {
+      window.clearTimeout(timer);
+      if (serviceRequest === controller) {
+        serviceRequest = null;
         updateNextState();
-      });
-    });
+      }
+    }
+  }
+
+  if (selectCategoria && selectServizio && serviceStatus && serviceRetry && serviceContact) {
+    selectCategoria.addEventListener('change', loadCategoryServices);
+    serviceRetry.addEventListener('click', loadCategoryServices);
+    if (selectCategoria.value) loadCategoryServices();
   }
 
   if (btnNext) {

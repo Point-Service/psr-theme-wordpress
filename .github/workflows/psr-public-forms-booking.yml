@@ -35,6 +35,8 @@ on:
       - "assets/js/booking.js"
       - "assets-src/js/booking.js"
       - "tests/psr-booking-browser-smoke.cjs"
+      - "tests/psr-assistance-browser-*"
+      - "functions.php"
       - "inc/psr-booking-tracking.php"
       - "tests/psr-case-*"
   workflow_dispatch:
@@ -127,6 +129,9 @@ jobs:
           curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
           php /tmp/wp-cli.phar core download --path=/tmp/psr-wordpress --skip-content
           php /tmp/wp-cli.phar config create --path=/tmp/psr-wordpress --dbname=wordpress --dbuser=wp --dbpass=wp --dbhost=127.0.0.1:3306
+          # The PHP HTTP server serves the WordPress installation at the URL root.
+          php /tmp/wp-cli.phar config set WP_HOME 'http://127.0.0.1:8765' --path=/tmp/psr-wordpress
+          php /tmp/wp-cli.phar config set WP_SITEURL 'http://127.0.0.1:8765' --path=/tmp/psr-wordpress
           php /tmp/wp-cli.phar core install --path=/tmp/psr-wordpress --url=http://127.0.0.1:8765 --title=PSR-Security-Test --admin_user=ci_admin --admin_password=ci_dummy_password_only --admin_email=ci@example.test
           ln -s "${GITHUB_WORKSPACE}" /tmp/psr-wordpress/wp-content/themes/psr-theme-wordpress
           php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-wordpress
@@ -250,6 +255,10 @@ jobs:
           /tmp/psr-booking-browser/node_modules/.bin/playwright install --with-deps chromium
       - name: Booking office, seat and month browser regression
         run: NODE_PATH=/tmp/psr-booking-browser/node_modules node tests/psr-booking-browser-smoke.cjs
+      - name: Assistance category lookup, retry and submission on mobile
+        run: |
+          php /tmp/wp-cli.phar eval-file "${GITHUB_WORKSPACE}/tests/psr-assistance-browser-fixture.php" --path=/tmp/psr-wordpress
+          NODE_PATH=/tmp/psr-booking-browser/node_modules node tests/psr-assistance-browser-smoke.cjs
       - name: Case tracking with verified email, GPS, admin progression and logout
         run: |
           set -eu

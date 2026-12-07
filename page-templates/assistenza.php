@@ -29,7 +29,8 @@ function dci_enqueue_dci_assistence_script()  {
     );
 
     $variables = array(
-        'url' => admin_url( 'admin-ajax.php' )
+        'url' => admin_url( 'admin-ajax.php' ),
+        'servicesUrl' => rest_url('wp/v2/servizi'),
     );
     wp_localize_script('dci-assistenza', "data_assistenza", $variables);
     if (function_exists('psr_case_options') && psr_case_options()['enabled']) {
@@ -289,9 +290,12 @@ get_header();
                                                     <label for="service">
                                                         Servizio <span class="text-danger" aria-hidden="true">*</span>
                                                     </label>
-                                                    <select id="service" name="service" disabled required>
+                                                    <select id="service" name="service" aria-describedby="assistance-service-status" disabled required>
                                                         <option selected value="">Scegli il servizio</option>
                                                     </select>
+                                                    <p class="small mb-1" id="assistance-service-status" role="status"><?php if (!$categorie_servizio) { echo 'Il Comune non ha ancora pubblicato categorie di servizio per questo modulo.'; } ?></p>
+                                                    <a id="assistance-service-contact" href="<?php echo esc_url(dci_get_template_page_url('page-templates/contatti.php') ?: '#footer'); ?>"<?php if ($categorie_servizio) { echo ' hidden'; } ?>>Consulta i contatti del Comune</a>
+                                                    <button type="button" class="btn btn-outline-primary btn-sm" id="assistance-service-retry" hidden>Riprova a caricare i servizi</button>
                                                 </div>
 
                                                 <div class="cmp-text-area p-0">
