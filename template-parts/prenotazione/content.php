@@ -212,6 +212,7 @@
                         <select id="motivo-appuntamento" class="" required>
                         </select>
                     </div>
+                    <div id="booking-services-status"></div>
                 </div>
             </div>
         </div>

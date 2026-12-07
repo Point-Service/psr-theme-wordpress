@@ -1101,13 +1101,24 @@ function dci_is_festivo_nazionale(DateTime $date) {
         return true;
     }
 
-    $year = (int) $date->format('Y');
-    $easter_timestamp = easter_date($year);
-    $easter = (new DateTime('@' . $easter_timestamp))->setTimezone(wp_timezone());
-    $easter_monday = (clone $easter)->modify('+1 day');
+    // Easter Sunday is covered above. Compute Easter Monday on the local civil calendar.
+    if ((int) $date->format('N') !== 1 || $day_month < '03-23' || $day_month > '04-26') {
+        return false;
+    }
 
-    return $date->format('Y-m-d') === $easter->format('Y-m-d') ||
-        $date->format('Y-m-d') === $easter_monday->format('Y-m-d');
+    // Gregorian computus: find the ecclesiastical full moon on or after March 21.
+    $year = (int) $date->format('Y');
+    $century = intdiv($year, 100);
+    $lunar_cycle = $year % 19;
+    $days_after_march_21 = (19 * $lunar_cycle + 15 + $century - intdiv($century, 4)
+        - intdiv(8 * $century + 13, 25)) % 30;
+    if ($days_after_march_21 === 29 || ($days_after_march_21 === 28 && $lunar_cycle > 10)) {
+        --$days_after_march_21;
+    }
+
+    $full_moon = (clone $date)->setDate($year, 3, 21)->modify("+{$days_after_march_21} days");
+    $easter_monday = $full_moon->modify('next Sunday')->modify('+1 day');
+    return $day_month === $easter_monday->format('m-d');
 }
 
 /**

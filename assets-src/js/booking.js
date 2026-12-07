@@ -39,14 +39,30 @@ function psrBookingEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&
       class="text-decoration-none"
       >${psrBookingEscape(answers?.office?.name)}</a
     >  
-  `,document.getElementById("address-recap").textContent=answers?.place?.nome||'',document.getElementById("form-steps").classList.add("d-none"),document.getElementById("final-step").classList.remove("d-none")}const confirmAppointment=()=>{if(submitting)return;if(window.psrCaseTracking&&!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();return;}var alert=document.getElementById("booking-submit-error");if(alert){alert.hidden=true;}setBookingSubmitting(!0);var e,t=new URLSearchParams;for(e in answers)"object"==typeof answers[e]?t.append(e,JSON.stringify(answers[e])):t.append(e,answers[e]);t.append("action","save_appuntamento"),window.psrCaseConfig&&t.append("nonce",window.psrCaseConfig.nonce),fetch(urlConfirm,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/x-www-form-urlencoded","Cache-Control":"no-cache"},body:t}) .then(async r=>{var data=await r.json();if(!r.ok||!data.success){var error=new Error(data?.data?.message||data?.error?.message||"Invio non riuscito. Riprova.");error.status=r.status;throw error;}return data;}).then(e=>{successFeedback(e);var t=document.querySelector("#main-container");t&&t.scrollIntoView({behavior:"smooth"})}).catch(e=>{setBookingSubmitting(!1);checkMandatoryFields();var box=document.getElementById("booking-submit-error");if(box){box.textContent=e.message;box.hidden=false;}if(e.status===403&&window.psrCaseTracking){window.psrCaseTracking.checkSession().then(function(){if(!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();}});}})};async function getServiceDetail(e){try{return await fetch(window.wpRestApi+"wp/v2/servizi/"+e).then(e=>{if(e.ok)return e.json();throw new Error("HTTP error "+e.status)}).then(e=>e?.cmb2?._dci_servizio_box_cosa_serve).catch(e=>{console.log("err",e)})}catch(e){console.error(e)}}
+  `,document.getElementById("address-recap").textContent=answers?.place?.nome||'',document.getElementById("form-steps").classList.add("d-none"),document.getElementById("final-step").classList.remove("d-none")}const confirmAppointment=()=>{if(submitting)return;if(window.psrCaseTracking&&!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();return;}var alert=document.getElementById("booking-submit-error");if(alert){alert.hidden=true;}setBookingSubmitting(!0);var e,t=new URLSearchParams;for(e in answers)"object"==typeof answers[e]?t.append(e,JSON.stringify(answers[e])):t.append(e,answers[e]);t.append("action","save_appuntamento"),window.psrCaseConfig&&t.append("nonce",window.psrCaseConfig.nonce),fetch(urlConfirm,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/x-www-form-urlencoded","Cache-Control":"no-cache"},body:t}) .then(async r=>{var data=await r.json();if(!r.ok||!data.success){var error=new Error(data?.data?.message||data?.error?.message||"Invio non riuscito. Riprova.");error.status=r.status;throw error;}return data;}).then(e=>{successFeedback(e);var t=document.querySelector("#main-container");t&&t.scrollIntoView({behavior:"smooth"})}).catch(e=>{setBookingSubmitting(!1);checkMandatoryFields();var box=document.getElementById("booking-submit-error");if(box){box.textContent=e.message;box.hidden=false;}if(e.status===403&&window.psrCaseTracking){window.psrCaseTracking.checkSession().then(function(){if(!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();}});}})};async function getServiceDetail(e){try{return await fetch(psrBookingRestUrl('wp/v2/servizi/'+encodeURIComponent(e))).then(e=>{if(e.ok)return e.json();throw new Error("HTTP error "+e.status)}).then(e=>e?.cmb2?._dci_servizio_box_cosa_serve).catch(e=>{console.log("err",e)})}catch(e){console.error(e)}}
 
+// Cached pages and child templates can still have the previous service dropdown markup.
+const psrBookingServicesStatus=document.getElementById('booking-services-status')||document.createElement('div');
+if(!psrBookingServicesStatus.isConnected){
+  psrBookingServicesStatus.id='booking-services-status';
+  (serviceSelect.closest('.select-wrapper')||serviceSelect).after(psrBookingServicesStatus);
+}
 let psrBookingOfficeSeq=0,psrBookingSlotSeq=0;
-function psrBookingFetch(route,params){
+function psrBookingRestUrl(path){
+  const root=document.querySelector('link[rel="https://api.w.org/"]')?.href||window.wpRestApi;
+  if(!root)throw new Error('Indirizzo API non disponibile');
+  const url=new URL(root,document.baseURI);
+  if(url.searchParams.has('rest_route')){
+    url.searchParams.set('rest_route','/'+path);
+  }else{
+    url.pathname=url.pathname.replace(/\/?$/,'/')+path;
+  }
+  return url;
+}
+async function psrBookingFetch(route,params){
   const paths={sedi:'sedi/ufficio/',servizi:'servizi/ufficio/',appuntamenti:'appuntamenti/ufficio/'};
-  const base=window.psrBookingRoutes?.[route]||(window.wpRestApi?window.wpRestApi+'wp/v2/'+paths[route]:'');
-  if(!base)return Promise.reject(new Error('Indirizzo API non disponibile'));
-  const u=new URL(base,window.location.href);
+  const localized=window.psrBookingRoutes?.[route];
+  const u=localized?new URL(localized,document.baseURI):psrBookingRestUrl('wp/v2/'+paths[route]);
   for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));
   return fetch(u.href,{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
 }
@@ -60,7 +76,7 @@ function psrBookingOfficeChanged(){
   const id=officeSelect.value, name=officeSelect.options[officeSelect.selectedIndex]?.textContent?.trim()||'';
   saveAnswerByValue('office',id?{id,name}:null);
   const host=document.getElementById('place-cards-wrapper'),services=document.getElementById('motivo-appuntamento'),month=document.getElementById('appointment'),slots=document.getElementById('radio-appointment');
-  host.replaceChildren();services.replaceChildren(new Option('Seleziona opzione',''));services.disabled=true;month.value='';
+  host.replaceChildren();psrBookingServicesStatus.replaceChildren();services.replaceChildren(new Option('Seleziona opzione',''));services.disabled=true;month.value='';
   document.getElementById('selected-place-card').replaceChildren();psrBookingMessage(slots,'Seleziona un mese per visualizzare gli appuntamenti disponibili.');
   if(!id)return;
   psrBookingMessage(host,'Caricamento delle sedi…');
@@ -85,14 +101,30 @@ function psrBookingOfficeChanged(){
     }
     borderCardRadio();
   }).catch(()=>{if(seq===psrBookingOfficeSeq)psrBookingMessage(host,'Impossibile caricare le sedi dell’ufficio. Riprova.',psrBookingOfficeChanged);});
+  psrBookingLoadServices(id,seq);
+}
+function psrBookingLoadServices(id,seq){
+  if(seq!==psrBookingOfficeSeq)return;
+  const services=document.getElementById('motivo-appuntamento');
+  const status=psrBookingServicesStatus;
+  services.disabled=true;
+  services.replaceChildren(new Option('Caricamento servizi…',''));
+  status.replaceChildren();
   psrBookingFetch('servizi',{id}).then(data=>{
     if(seq!==psrBookingOfficeSeq)return;
     if(!Array.isArray(data))throw new Error('Risposta servizi non valida');
+    services.replaceChildren(new Option('Seleziona opzione',''));
     for(const s of data){if(Number.isSafeInteger(Number(s.ID))&&Number(s.ID)>0)services.add(new Option(String(s.post_title??''),String(s.ID)));}
-    services.disabled=false;
-    if(services.options.length===1)services.options[0].textContent='Nessun servizio disponibile';
-  }).catch(()=>{if(seq===psrBookingOfficeSeq){services.options[0].textContent='Caricamento servizi non riuscito';services.disabled=false;}});
+    if(services.options.length>1){services.disabled=false;return;}
+    services.options[0].textContent='Nessun servizio disponibile';
+    psrBookingMessage(status,'Nessun servizio disponibile per questo ufficio. Scegli un altro ufficio o contatta il Comune.');
+  }).catch(()=>{
+    if(seq!==psrBookingOfficeSeq)return;
+    services.options[0].textContent='Servizi non disponibili';
+    psrBookingMessage(status,'Impossibile caricare i servizi dell’ufficio.',()=>psrBookingLoadServices(id,seq));
+  });
 }
+
 function psrBookingMonthChanged(){
   const seq=++psrBookingSlotSeq,officeSeq=psrBookingOfficeSeq,host=document.getElementById('radio-appointment');
   answers.appointment=null;checkMandatoryFields();

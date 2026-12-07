@@ -320,22 +320,30 @@ get_header();
 <?php if (function_exists('psr_case_options') && psr_case_options()['enabled'] && psr_case_options()['gps']) : ?>
 <div id="psr-assistance-gps"></div>
 <?php endif; ?>
-<?php if (function_exists('psr_case_options') && psr_case_options()['enabled'] && function_exists('psr_report_photos_available') && psr_report_photos_available()) : ?>
+<?php
+$tracking_enabled = function_exists('psr_case_options') && psr_case_options()['enabled'];
+$allow_images = $tracking_enabled && function_exists('psr_report_photos_available') && psr_report_photos_available();
+$allow_pdf = $tracking_enabled && function_exists('psr_report_pdf_available') && psr_report_pdf_available();
+if ($allow_images || $allow_pdf) : ?>
 <div class="border-top border-light pt-3 mt-4" id="report-photo-section">
                         <h3 class="title-medium-semi-bold mb-2">Allegati (facoltativi)</h3>
-                        <p class="text-paragraph-small mb-3">Puoi allegare fino a 3 file, scattando foto direttamente o scegliendole dalla galleria. <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>È consentito anche un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
+                        <p class="text-paragraph-small mb-3"><?php if ($allow_images) : ?>Puoi allegare fino a 3 file, scattando foto o scegliendo immagini dalla galleria. <?php endif; ?><?php if ($allow_pdf) : ?>Puoi allegare un PDF semplice (massimo 2 MB), senza password o elementi interattivi. <?php endif; ?>Gli allegati saranno visibili agli operatori autorizzati del Comune. Evita dati personali non necessari.</p>
                         <div class="d-flex flex-wrap gap-2 mb-3">
+                            <?php if ($allow_images) : ?>
                             <div class="psr-native-camera" id="report-camera-box" hidden>
                                 <button type="button" class="btn btn-primary btn-sm psr-camera-trigger" id="report-camera-button"><span id="report-camera-label">Scatta foto</span></button>
                                 <input type="file" accept="image/jpeg" id="report-camera" name="files" capture="environment" aria-labelledby="report-camera-label" hidden />
                             </div>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-gallery-button">Scegli immagini</button>
-                            <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
+                            <?php endif; ?>
+                            <?php if ($allow_pdf) : ?>
                             <button type="button" class="btn btn-outline-primary btn-sm" id="report-pdf-button">Allega PDF</button>
                             <?php endif; ?>
                         </div>
+                        <?php if ($allow_images) : ?>
                         <input type="file" id="report-gallery" accept="image/*" multiple hidden>
-                        <?php if (function_exists('psr_report_pdf_available') && psr_report_pdf_available()) : ?>
+                        <?php endif; ?>
+                        <?php if ($allow_pdf) : ?>
                         <input type="file" id="report-pdf" accept=".pdf,application/pdf" hidden>
                         <?php endif; ?>
                         <p class="text-paragraph-small mb-2" id="report-photo-status" role="status" aria-live="polite">Nessun allegato selezionato.</p>

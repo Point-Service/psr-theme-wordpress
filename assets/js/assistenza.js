@@ -57,7 +57,8 @@
       });
       col.appendChild(img); col.appendChild(btn); previews.appendChild(col);
     });
-    status.textContent = message || (photos.length ? photos.length + '/3 allegati pronti per l’invio.' : 'Nessun allegato selezionato.');
+    var ready = gallery ? photos.length + '/3 allegati pronti per l’invio.' : 'PDF pronto per l’invio.';
+    status.textContent = message || (photos.length ? ready : 'Nessun allegato selezionato.');
     if (camera) camera.disabled = photoBusy || submitting || photos.length >= 3;
     if (cameraButton) cameraButton.disabled = photoBusy || submitting || photos.length >= 3;
     if (gallery) gallery.disabled = photoBusy || submitting || photos.length >= 3;
@@ -352,6 +353,53 @@
   var serviceContact = getEl('assistance-service-contact');
   var serviceRequest = null;
 
+  // Older cached copies of the form lack the status, retry and contacts controls.
+  if (selectCategoria && selectServizio) {
+    var serviceWrapper = selectServizio.parentElement;
+    if (!serviceStatus) {
+      serviceStatus = document.createElement('p');
+      serviceStatus.id = 'assistance-service-status';
+      serviceStatus.className = 'small mb-1';
+      serviceStatus.setAttribute('role', 'status');
+      serviceWrapper.appendChild(serviceStatus);
+      selectServizio.setAttribute('aria-describedby', serviceStatus.id);
+      if (selectCategoria.options.length < 2) {
+        serviceStatus.textContent = 'Il Comune non ha ancora pubblicato categorie di servizio per questo modulo.';
+      }
+    }
+    if (!serviceContact) {
+      serviceContact = document.createElement('a');
+      serviceContact.id = 'assistance-service-contact';
+      serviceContact.href = '#footer';
+      serviceContact.textContent = 'Consulta i contatti del Comune';
+      serviceContact.hidden = selectCategoria.options.length > 1;
+      serviceWrapper.appendChild(serviceContact);
+    }
+    if (!serviceRetry) {
+      serviceRetry = document.createElement('button');
+      serviceRetry.type = 'button';
+      serviceRetry.id = 'assistance-service-retry';
+      serviceRetry.className = 'btn btn-outline-primary btn-sm';
+      serviceRetry.textContent = 'Riprova a caricare i servizi';
+      serviceRetry.hidden = true;
+      serviceWrapper.appendChild(serviceRetry);
+    }
+  }
+
+  function catalogUrl() {
+    if (data_assistenza.servicesUrl) return new URL(data_assistenza.servicesUrl, document.baseURI);
+    var discovery = document.querySelector('link[rel="https://api.w.org/"]');
+    var root = discovery ? discovery.href : window.wpRestApi;
+    if (typeof root !== 'string' || !root) throw new Error('service-list');
+    var url = new URL(root, document.baseURI);
+    if (url.searchParams.has('rest_route')) {
+      url.searchParams.set('rest_route', '/wp/v2/servizi');
+    } else {
+      url.pathname = url.pathname.replace(/\/$/, '') + '/wp/v2/servizi';
+    }
+    return url;
+  }
+
   async function loadCategoryServices() {
     if (serviceRequest) serviceRequest.abort();
     serviceRequest = null;
@@ -371,7 +419,7 @@
     var timer = window.setTimeout(function () { controller.abort(); }, 20000);
     serviceStatus.textContent = 'Caricamento dei servizi…';
     try {
-      var url = new URL(data_assistenza.servicesUrl, document.baseURI);
+      var url = catalogUrl();
       url.searchParams.set('categorie_servizio', category);
       url.searchParams.set('per_page', '100');
       url.searchParams.set('_fields', 'title');
@@ -417,7 +465,7 @@
     }
   }
 
-  if (selectCategoria && selectServizio && serviceStatus && serviceRetry && serviceContact) {
+  if (selectCategoria && selectServizio) {
     selectCategoria.addEventListener('change', loadCategoryServices);
     serviceRetry.addEventListener('click', loadCategoryServices);
     if (selectCategoria.value) loadCategoryServices();

@@ -36,6 +36,7 @@ on:
       - "assets-src/js/booking.js"
       - "tests/psr-booking-browser-smoke.cjs"
       - "tests/psr-assistance-browser-*"
+      - "tests/psr-disservice-browser-smoke.cjs"
       - "functions.php"
       - "inc/psr-booking-tracking.php"
       - "tests/psr-case-*"
@@ -259,6 +260,8 @@ jobs:
         run: |
           php /tmp/wp-cli.phar eval-file "${GITHUB_WORKSPACE}/tests/psr-assistance-browser-fixture.php" --path=/tmp/psr-wordpress
           NODE_PATH=/tmp/psr-booking-browser/node_modules node tests/psr-assistance-browser-smoke.cjs
+      - name: Disservice report, editable summary, retry and receipt on desktop and mobile
+        run: NODE_PATH=/tmp/psr-booking-browser/node_modules node tests/psr-disservice-browser-smoke.cjs
       - name: Case tracking with verified email, GPS, admin progression and logout
         run: |
           set -eu

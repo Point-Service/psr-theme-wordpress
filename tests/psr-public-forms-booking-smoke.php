@@ -12,6 +12,13 @@ psr_pf_assert(function_exists('psr_booking_slot_available'), 'Server booking gua
 psr_pf_assert(function_exists('psr_public_guard_rate_allow'), 'Public rate guard loaded');
 psr_pf_assert(function_exists('psr_auth_lock'), 'Atomic authentication locks available');
 
+foreach (array('2008-03-24', '2011-04-25', '2024-04-01', '2026-04-06', '2038-04-26', '2285-03-23') as $monday) {
+    psr_pf_assert(dci_is_festivo_nazionale(new DateTime($monday, wp_timezone())), 'Easter Monday: ' . $monday);
+}
+foreach (array('2024-03-25', '2026-03-30', '2026-04-13', '2038-04-19') as $monday) {
+    psr_pf_assert(!dci_is_festivo_nazionale(new DateTime($monday, wp_timezone())), 'Ordinary Monday: ' . $monday);
+}
+
 $now = new DateTime('now', wp_timezone());
 $first_day = (clone $now)->modify('-3 days');
 $last_day = (clone $now)->modify('+70 days');
