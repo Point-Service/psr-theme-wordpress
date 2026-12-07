@@ -3,7 +3,7 @@
 defined('ABSPATH') || exit;
 
 function psr_itin_home_enabled() {
-    return psr_itin_enabled() && in_array(dci_get_option('ck_show_itinerari','homepage'), array('true',true,'1',1), true);
+    return psr_itin_enabled() && in_array(dci_get_option('ck_show_itinerari','homepage','true'), array('true',true,'1',1), true);
 }
 function psr_itin_home_items() {
     if (!psr_itin_home_enabled()) { return array(); }
@@ -40,3 +40,20 @@ add_action('wp_enqueue_scripts',static function(){
         wp_enqueue_style('psr-itin-style',get_template_directory_uri().$path,array(),filemtime(get_template_directory().$path));
     }
 },20);
+
+/** CMB2 legge e salva lo stesso interruttore generale usato dal wizard PSR.
+ * Non memorizzare un secondo flag nell'opzione homepage.
+ */
+add_filter('cmb2_override_ck_enable_itinerari_meta_value',static function($value,$object_id,$args){
+    if (($args['type']??'')!=='options-page'||$object_id!=='homepage') { return $value; }
+    return psr_itin_enabled()?'true':'false';
+},10,3);
+add_filter('cmb2_override_ck_enable_itinerari_meta_save',static function($override,$args){
+    if (($args['type']??'')!=='options-page'||($args['id']??'')!=='homepage') { return $override; }
+    if (!current_user_can('manage_options')||!in_array($args['value']??null,array('true','false'),true)) { return false; }
+    return psr_itin_set_enabled($args['value']==='true');
+},10,2);
+// Se il campo manca dal POST non modificare l'impostazione generale.
+add_filter('cmb2_override_ck_enable_itinerari_meta_remove',static function($override,$args){
+    return (($args['type']??'')==='options-page'&&($args['id']??'')==='homepage')?false:$override;
+},10,2);

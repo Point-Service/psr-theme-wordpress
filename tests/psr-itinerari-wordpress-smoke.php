@@ -48,7 +48,7 @@ $wpdb->query($wpdb->prepare("DELETE FROM {$wpdb->options} WHERE option_name=%s",
 pit_assert($api('/config')->get_data()['enabled']===false,'Disabled configuration incorrect');
 pit_assert($api('/'.$id)->get_status()===404,'Disabled API exposed itinerary');
 update_option('psr_itin_enabled','1');
-pit_assert(!psr_itin_home_enabled() && !psr_itin_home_items(),'Home itineraries must default to off');
+pit_assert(psr_itin_home_enabled(),'Home preview should default to on when general module is enabled');
 $home_original=get_option('homepage',array());
 $home_options=is_array($home_original)?$home_original:array();
 $home_options['ck_show_itinerari']='true';$home_options['numero_itinerari_home']='3';update_option('homepage',$home_options);
@@ -64,6 +64,17 @@ pit_assert(strpos($home_html,'pit-home-heading')!==false && strpos($home_html,'T
 update_option('psr_itin_enabled','0');
 pit_assert(!psr_itin_home_enabled() && !psr_itin_home_items(),'Disabled module visible in home');
 update_option('psr_itin_enabled','1');
+$home_options['ck_show_itinerari']='false';update_option('homepage',$home_options);
+pit_assert(psr_itin_enabled() && !psr_itin_home_enabled() && !psr_itin_home_items(),'Home opt-out must not disable public module');
+wp_set_current_user($admins[0]->ID);
+$master_args=array('type'=>'options-page','id'=>'homepage','field_id'=>'ck_enable_itinerari','value'=>'false');
+pit_assert(apply_filters('cmb2_override_ck_enable_itinerari_meta_value','', 'homepage',$master_args)==='true','Master display out of sync');
+pit_assert(apply_filters('cmb2_override_ck_enable_itinerari_meta_save',null,$master_args)===true&&!psr_itin_enabled(),'Master switch did not disable module');
+$master_args['value']='true';
+pit_assert(apply_filters('cmb2_override_ck_enable_itinerari_meta_save',null,$master_args)===true&&psr_itin_enabled(),'Master switch did not enable module');
+wp_set_current_user(0);
+$master_args['value']='false';
+pit_assert(apply_filters('cmb2_override_ck_enable_itinerari_meta_save',null,$master_args)===false&&psr_itin_enabled(),'Unauthorized master toggle accepted');
 update_option('homepage',$home_original);
 wp_delete_post($featured,true);wp_delete_post($private,true);
 psr_itin_reindex($id,$m['tappe']);

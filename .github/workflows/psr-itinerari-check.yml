@@ -1,7 +1,7 @@
 name: PSR itinerari - syntax checks
 on:
   push:
-    branches: ['feature/psr-itinerari-turistici', master]
+    branches: ['feature/psr-itinerari-turistici', 'feature/psr-itinerari-home', master]
     paths:
       - 'inc/admin/tipologie/tipologia_itinerario.php'
       - 'inc/psr-itinerari*.php'

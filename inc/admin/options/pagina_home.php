@@ -363,11 +363,19 @@ for ($i = 1; $i <= $num_argomenti; $i++) {
         'type' => 'title',
     ));
     $home_options->add_field(array(
-        'id' => $prefix . 'ck_show_itinerari',
-        'name' => __('Mostra itinerari nella Home Page', 'design_comuni_italia'),
-        'desc' => __('Mostra le schede e il collegamento a tutti gli itinerari. Se non ci sono itinerari pubblici validi, la sezione resta nascosta.', 'design_comuni_italia'),
+        'id' => $prefix . 'ck_enable_itinerari',
+        'name' => __('Abilita modulo Itinerari turistici', 'design_comuni_italia'),
+        'desc' => __('Interruttore generale: abilita archivio, schede, guida, QR e API. Disattivandolo, tutte le pagine pubbliche e i collegamenti automatici vengono nascosti; gli itinerari restano modificabili in amministrazione.', 'design_comuni_italia'),
         'type' => 'radio_inline',
         'default' => 'false',
+        'options' => array('true' => __('Sì', 'design_comuni_italia'), 'false' => __('No', 'design_comuni_italia')),
+    ));
+    $home_options->add_field(array(
+        'id' => $prefix . 'ck_show_itinerari',
+        'name' => __('Mostra itinerari nella Home Page', 'design_comuni_italia'),
+        'desc' => __('Impostazione subordinata al modulo generale. No nasconde solo la sezione Home, mantenendo attive le pagine e le API. Se non ci sono itinerari pubblici validi, la Home non mostra riquadri vuoti.', 'design_comuni_italia'),
+        'type' => 'radio_inline',
+        'default' => 'true',
         'options' => array('true' => __('Sì', 'design_comuni_italia'), 'false' => __('No', 'design_comuni_italia')),
     ));
     $home_options->add_field(array(

@@ -45,11 +45,16 @@ add_action('admin_notices',static function(){
         <p><button class="button"><?php echo psr_itin_enabled()?'Disattiva sito e API':'Attiva sito e API'; ?></button></p>
     </form><p>Le API pubbliche sono disponibili automaticamente quando il modulo è attivo. <code><?php echo esc_html(rest_url('psr/v1/itinerari')); ?></code></p></div><?php
 });
+function psr_itin_set_enabled($enabled) {
+    if (!current_user_can('manage_options')) { return false; }
+    $changed=update_option('psr_itin_enabled',$enabled?'1':'0',false);
+    if($changed){delete_option('rewrite_rules');}
+    return $changed;
+}
 add_action('admin_post_psr_itin_toggle',static function(){
     if(!current_user_can('manage_options')||($_SERVER['REQUEST_METHOD']??'')!=='POST'){wp_die('Non autorizzato.','',array('response'=>403));}
     check_admin_referer('psr_itin_toggle');
-    $changed=update_option('psr_itin_enabled',isset($_POST['enabled'])&&$_POST['enabled']==='1'?'1':'0',false);
-    if($changed){delete_option('rewrite_rules');}
+    psr_itin_set_enabled(isset($_POST['enabled'])&&$_POST['enabled']==='1');
     wp_safe_redirect(admin_url('edit.php?post_type=itinerario'));exit;
 });
 add_action('wp_ajax_psr_itin_places',static function(){
