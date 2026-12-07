@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "fix/psr-public-forms-booking-20261110"
+      - "fix/psr-booking-office-20261207"
       - master
       - "qa/psr-case-tracking-20261203"
       - "qa/psr-civic-forms-receipt"
@@ -70,6 +71,7 @@ jobs:
             php -l template-parts/prenotazione/content.php
             php -l template-parts/prenotazione/final-step.php
             node --check assets/js/booking.js
+            node --check assets-src/js/booking.js
             php -l page-templates/assistenza.php
             php -l tests/psr-case-tracking-smoke.php
             node --check assets/js/psr-case-tracking.js

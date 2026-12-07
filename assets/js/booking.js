@@ -1,51 +1,4 @@
-function psrBookingEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}function borderCardRadio(){var t=document.querySelectorAll(".radio-card");document.querySelectorAll(".radio-input").forEach(function(e,n){e.addEventListener("change",function(){t.forEach(function(e,t){n==t?e.classList.add("has-border-green"):e.classList.remove("has-border-green")})})})}var content=document.querySelector(".section-wrapper"),currentStep=1,navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]')),progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]')),btnNext=content.querySelector(".btn-next-step"),btnBack=content.querySelector(".btn-back-step"),submitting=!1;function setBookingSubmitting(e){if(submitting=e,btnNext){btnNext.disabled=e,btnNext.setAttribute("aria-busy",e?"true":"false");var t=btnNext.querySelector("span");t&&(t.innerHTML=e?'<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Invio in corso...':currentStep==content.querySelectorAll("[data-steps]").length?"Invia":"Avanti")}btnBack&&(btnBack.disabled=e||1==currentStep)}function pageSteps(){var e;content&&(e=content.querySelectorAll(".saveBtn"),navscroll.classList.add("d-lg-block"),progressBar.classList.remove("d-none"),e.forEach(function(e){e.classList.add("invisible")}),btnNext&&btnNext.addEventListener("click",function(){openNext()}),btnBack)&&btnBack.addEventListener("click",function(){backPrevious()})}function openNext(){if(submitting)return;if(currentStep===5&&window.psrCaseTracking&&!window.psrCaseTracking.canSubmit(document.getElementById('email').value)){window.psrCaseTracking.focusVerification();return;}if(currentStep===content.querySelectorAll('[data-steps]').length){confirmAppointment();return;}btnBack.disabled=!1;var e=content.querySelectorAll(".saveBtn"),t=content.querySelectorAll("[data-steps]"),n=content.querySelector('[data-steps="'.concat(currentStep+1,'"]')),r=content.querySelector("[data-steps].active");navscroll.classList.remove("d-lg-block"),progressBar.classList.remove("d-block"),progressBar.classList.add("d-none"),currentStep==t.length?confirmAppointment():(r.classList.add("d-none"),r.classList.remove("active"),n.classList.add("active"),n.classList.remove("d-none"),currentStep+=1,checkMandatoryFields(),(progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]'))).classList.add("d-block"),progressBar.classList.remove("d-none"),currentStep<=t.length&&(navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]'))).classList.add("d-lg-block"),currentStep==t.length&&(btnNext.disabled=!1,content.querySelector(".steppers-btn-confirm span").innerHTML="Invia",e.forEach(function(e){e.classList.remove("invisible"),e.classList.add("visible"),setReviews()})))}function backPrevious(){btnNext.disabled=!1;var e=content.querySelectorAll(".saveBtn"),t=content.querySelectorAll("[data-steps]"),n=content.querySelector("[data-steps].active"),r=content.querySelector('[data-steps="'.concat(currentStep-1,'"]'));1!=currentStep&&(r.classList.remove("d-none"),r.classList.add("active"),n.classList.add("d-none"),n.classList.remove("active"),navscroll.classList.remove("d-lg-block"),progressBar.classList.add("d-none"),currentStep-=1,(progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]'))).classList.toggle("d-none"),content.querySelector(".steppers-btn-confirm span").innerHTML="Avanti",currentStep<t.length&&((navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]'))).classList.add("d-lg-block"),content.classList.add("offset-lg-1")),currentStep<t.length&&e.forEach(function(e){e.classList.remove("visible"),e.classList.add("invisible")}),1==currentStep)&&(btnBack.disabled=!0)}function goToStep(e){var t,n,r,a=content.querySelectorAll("[data-steps]");e<1||e>a.length||(r=content.querySelector("[data-steps].active"),t=content.querySelector('[data-steps="'.concat(e,'"]')),n=content.querySelectorAll(".saveBtn"),r&&(r.classList.add("d-none"),r.classList.remove("active")),navscroll&&navscroll.classList.remove("d-lg-block"),progressBar&&progressBar.classList.add("d-none"),t.classList.remove("d-none"),t.classList.add("active"),currentStep=e,progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]')),navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]')),progressBar.classList.remove("d-none"),progressBar.classList.add("d-block"),navscroll.classList.add("d-lg-block"),content.classList.add("offset-lg-1"),btnBack.disabled=1===currentStep,content.querySelector(".steppers-btn-confirm span").innerHTML=currentStep===a.length?"Invia":"Avanti",n.forEach(function(e){e.classList.toggle("invisible",currentStep!==a.length),e.classList.toggle("visible",currentStep===a.length)}),currentStep===a.length&&setReviews(),checkMandatoryFields(),(r=document.querySelector(".cmp-hero"))&&r.scrollIntoView({behavior:"smooth",block:"start"}))}pageSteps();const answers={},encodeObject=e=>encodeURIComponent(JSON.stringify(e)),decodeObj=e=>JSON.parse(decodeURIComponent(e)),saveAnswerByValue=(e,t,n=!1)=>{if("office"==e)for(const r in answers)"privacy"!==r&&delete answers[r];n?(n=decodeObj(t),answers[e]=n):answers[e]=t,checkMandatoryFields()},saveAnswerById=(e,t,n)=>{t=document.getElementById(t)?.value;answers[e]=JSON.parse(t),"function"==typeof n&&n(),checkMandatoryFields()},privacyConsent=document.getElementById("booking-privacy-consent"),officeSelect=(privacyConsent.addEventListener("change",()=>{saveAnswerByValue("privacy",privacyConsent.checked?"1":"")}),document.getElementById("office-choice")),appointment=(officeSelect.addEventListener("change",()=>{var e=officeSelect?.value,t=officeSelect?.querySelector(`[value="${e}"]`)?.innerText;saveAnswerByValue("office",encodeObject({id:e,name:t}),!0),officeSelect?.value?(e=new URLSearchParams({id:officeSelect.value}),fetch(window.wpRestApi+"wp/v2/sedi/ufficio/?"+e).then(e=>e.json()).then(e=>{document.querySelector("#place-cards-wrapper").innerHTML='<legend class="visually-hidden">Seleziona un ufficio</legend>';for(const n of e){if(!Number.isSafeInteger(Number(n.ID))||Number(n.ID)<=0)continue;var t={nome:n.post_title,indirizzo:n.indirizzo,apertura:n.apertura,id:n.identificativo,wp_id:Number(n.ID)};document.querySelector("#place-cards-wrapper").innerHTML+=`
-          <div class="cmp-info-radio radio-card">
-            <div class="card p-3 p-lg-4">
-              <div class="card-header mb-0 p-0">
-                <div class="form-check m-0">
-                    <input
-                    class="radio-input"
-                    name="beneficiaries"
-                    type="radio"
-                    id=${n?.ID}
-                    value='${psrBookingEscape(JSON.stringify(t))}'
-                    onclick="saveAnswerById('place', ${n?.ID}, ${()=>setSelectedPlace()})"
-                    />
-                    <label for=${n?.ID}>
-                    <h3 class="big-title mb-0 pb-0">
-                        ${psrBookingEscape(n?.post_title)}
-                    </h3></label
-                    >
-                </div>
-              </div>
-              <div class="card-body p-0">
-                <div class="info-wrapper">
-                  <span class="info-wrapper__label">Indirizzo</span>
-                  <p class="info-wrapper__value">
-                  ${psrBookingEscape(n?.indirizzo)}
-                  </p>
-                </div>
-                <div class="info-wrapper">
-                    <span class="info-wrapper__label">Apertura</span>
-                    <p class="info-wrapper__value">
-                    ${psrBookingEscape(n?.apertura)}
-                    </p>
-                </div>
-              </div>
-            </div>
-          </div>
-          `}borderCardRadio()}).catch(e=>{console.log("err",e)}),fetch(window.wpRestApi+"wp/v2/servizi/ufficio?"+e).then(e=>e.json()).then(e=>{document.querySelector("#motivo-appuntamento").innerHTML='<option selected="selected" value="">Seleziona opzione</option>';for(const t of e)document.querySelector("#motivo-appuntamento").innerHTML+=`
-          <option value="${psrBookingEscape(t?.ID)}">${psrBookingEscape(t?.post_title)}</option>
-          `}).catch(e=>{console.log("err",e)})):document.querySelector("#place-cards-wrapper").innerHTML=""}),document.getElementById("appointment")),setSelectedPlace=(appointment.addEventListener("change",()=>{answers.appointment=null,checkMandatoryFields();var e=new Date,t=Number(appointment?.value),e=t<e.getMonth()+1?e.getFullYear()+1:e.getFullYear(),t=new URLSearchParams({id:answers?.office?.id,month:t,year:e});fetch(window.wpRestApi+"wp/v2/appuntamenti/ufficio/?"+t).then(e=>{if(e.ok)return e.json();throw new Error("HTTP error "+e.status)}).then(e=>{e=Array.isArray(e)?e:e?.[appointment?.value]||[];const t=new Date;if(e=e.filter(e=>{e=new Date(e?.startDate);return!Number.isNaN(e.getTime())&&e>t}),document.querySelector("#radio-appointment").innerHTML='<legend class="visually-hidden">Seleziona un giorno e orario</legend>',e.length)for(const o of e){var{startDate:n,endDate:r}=o,a=n.split("T")[0],a=new Date(a).toLocaleString([],{weekday:"long",day:"2-digit",month:"long",year:"numeric"}),s=n+"/"+r,r=encodeObject({startDate:n,endDate:r});document.querySelector("#radio-appointment").innerHTML+=`
-        <div
-        class="radio-body border-bottom border-light"
-        >
-        <input name="radio" type="radio" id="${s}" onclick="saveAnswerByValue('appointment', '${r}', true)"/>
-        <label for="${s}" class="text-capitalize">${a} ore ${n.split("T")[1]}</label>
-        </div>
-        `}else document.querySelector("#radio-appointment").innerHTML+=`
-        <p class="mt-2 mb-0">Nessun appuntamento disponibile per il mese selezionato.</p>
-        `}).catch(e=>{console.log("err",e)})}),()=>{var e=answers?.place;document.querySelector("#selected-place-card").innerHTML=`  
+function psrBookingEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}function borderCardRadio(){var t=document.querySelectorAll(".radio-card");document.querySelectorAll(".radio-input").forEach(function(e,n){e.addEventListener("change",function(){t.forEach(function(e,t){n==t?e.classList.add("has-border-green"):e.classList.remove("has-border-green")})})})}var content=document.querySelector(".section-wrapper"),currentStep=1,navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]')),progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]')),btnNext=content.querySelector(".btn-next-step"),btnBack=content.querySelector(".btn-back-step"),submitting=!1;function setBookingSubmitting(e){if(submitting=e,btnNext){btnNext.disabled=e,btnNext.setAttribute("aria-busy",e?"true":"false");var t=btnNext.querySelector("span");t&&(t.innerHTML=e?'<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Invio in corso...':currentStep==content.querySelectorAll("[data-steps]").length?"Invia":"Avanti")}btnBack&&(btnBack.disabled=e||1==currentStep)}function pageSteps(){var e;content&&(e=content.querySelectorAll(".saveBtn"),navscroll.classList.add("d-lg-block"),progressBar.classList.remove("d-none"),e.forEach(function(e){e.classList.add("invisible")}),btnNext&&btnNext.addEventListener("click",function(){openNext()}),btnBack)&&btnBack.addEventListener("click",function(){backPrevious()})}function openNext(){if(submitting)return;if(currentStep===5&&window.psrCaseTracking&&!window.psrCaseTracking.canSubmit(document.getElementById('email').value)){window.psrCaseTracking.focusVerification();return;}if(currentStep===content.querySelectorAll('[data-steps]').length){confirmAppointment();return;}btnBack.disabled=!1;var e=content.querySelectorAll(".saveBtn"),t=content.querySelectorAll("[data-steps]"),n=content.querySelector('[data-steps="'.concat(currentStep+1,'"]')),r=content.querySelector("[data-steps].active");navscroll.classList.remove("d-lg-block"),progressBar.classList.remove("d-block"),progressBar.classList.add("d-none"),currentStep==t.length?confirmAppointment():(r.classList.add("d-none"),r.classList.remove("active"),n.classList.add("active"),n.classList.remove("d-none"),currentStep+=1,checkMandatoryFields(),(progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]'))).classList.add("d-block"),progressBar.classList.remove("d-none"),currentStep<=t.length&&(navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]'))).classList.add("d-lg-block"),currentStep==t.length&&(btnNext.disabled=!1,content.querySelector(".steppers-btn-confirm span").innerHTML="Invia",e.forEach(function(e){e.classList.remove("invisible"),e.classList.add("visible"),setReviews()})))}function backPrevious(){btnNext.disabled=!1;var e=content.querySelectorAll(".saveBtn"),t=content.querySelectorAll("[data-steps]"),n=content.querySelector("[data-steps].active"),r=content.querySelector('[data-steps="'.concat(currentStep-1,'"]'));1!=currentStep&&(r.classList.remove("d-none"),r.classList.add("active"),n.classList.add("d-none"),n.classList.remove("active"),navscroll.classList.remove("d-lg-block"),progressBar.classList.add("d-none"),currentStep-=1,(progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]'))).classList.toggle("d-none"),content.querySelector(".steppers-btn-confirm span").innerHTML="Avanti",currentStep<t.length&&((navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]'))).classList.add("d-lg-block"),content.classList.add("offset-lg-1")),currentStep<t.length&&e.forEach(function(e){e.classList.remove("visible"),e.classList.add("invisible")}),1==currentStep)&&(btnBack.disabled=!0)}function goToStep(e){var t,n,r,a=content.querySelectorAll("[data-steps]");e<1||e>a.length||(r=content.querySelector("[data-steps].active"),t=content.querySelector('[data-steps="'.concat(e,'"]')),n=content.querySelectorAll(".saveBtn"),r&&(r.classList.add("d-none"),r.classList.remove("active")),navscroll&&navscroll.classList.remove("d-lg-block"),progressBar&&progressBar.classList.add("d-none"),t.classList.remove("d-none"),t.classList.add("active"),currentStep=e,progressBar=document.querySelector('[data-progress="'.concat(currentStep,'"]')),navscroll=document.querySelector('[data-index="'.concat(currentStep,'"]')),progressBar.classList.remove("d-none"),progressBar.classList.add("d-block"),navscroll.classList.add("d-lg-block"),content.classList.add("offset-lg-1"),btnBack.disabled=1===currentStep,content.querySelector(".steppers-btn-confirm span").innerHTML=currentStep===a.length?"Invia":"Avanti",n.forEach(function(e){e.classList.toggle("invisible",currentStep!==a.length),e.classList.toggle("visible",currentStep===a.length)}),currentStep===a.length&&setReviews(),checkMandatoryFields(),(r=document.querySelector(".cmp-hero"))&&r.scrollIntoView({behavior:"smooth",block:"start"}))}pageSteps();const answers={},encodeObject=e=>encodeURIComponent(JSON.stringify(e)),decodeObj=e=>JSON.parse(decodeURIComponent(e)),saveAnswerByValue=(e,t,n=!1)=>{if("office"==e)for(const r in answers)"privacy"!==r&&delete answers[r];n?(n=decodeObj(t),answers[e]=n):answers[e]=t,checkMandatoryFields()},saveAnswerById=(e,t,n)=>{t=document.getElementById(t)?.value;answers[e]=JSON.parse(t),"function"==typeof n&&n(),checkMandatoryFields()},privacyConsent=document.getElementById("booking-privacy-consent"),officeSelect=(privacyConsent.addEventListener("change",()=>{saveAnswerByValue("privacy",privacyConsent.checked?"1":"")}),document.getElementById("office-choice")),appointment=document.getElementById("appointment"),setSelectedPlace=()=>{var e=answers?.place;document.querySelector("#selected-place-card").innerHTML=`  
   <div class="cmp-info-summary bg-white mb-4 mb-lg-30 p-4">
   <div class="card">
       <div
@@ -87,3 +40,80 @@ function psrBookingEscape(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&
       >${psrBookingEscape(answers?.office?.name)}</a
     >  
   `,document.getElementById("address-recap").textContent=answers?.place?.nome||'',document.getElementById("form-steps").classList.add("d-none"),document.getElementById("final-step").classList.remove("d-none")}const confirmAppointment=()=>{if(submitting)return;if(window.psrCaseTracking&&!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();return;}var alert=document.getElementById("booking-submit-error");if(alert){alert.hidden=true;}setBookingSubmitting(!0);var e,t=new URLSearchParams;for(e in answers)"object"==typeof answers[e]?t.append(e,JSON.stringify(answers[e])):t.append(e,answers[e]);t.append("action","save_appuntamento"),window.psrCaseConfig&&t.append("nonce",window.psrCaseConfig.nonce),fetch(urlConfirm,{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/x-www-form-urlencoded","Cache-Control":"no-cache"},body:t}) .then(async r=>{var data=await r.json();if(!r.ok||!data.success){var error=new Error(data?.data?.message||data?.error?.message||"Invio non riuscito. Riprova.");error.status=r.status;throw error;}return data;}).then(e=>{successFeedback(e);var t=document.querySelector("#main-container");t&&t.scrollIntoView({behavior:"smooth"})}).catch(e=>{setBookingSubmitting(!1);checkMandatoryFields();var box=document.getElementById("booking-submit-error");if(box){box.textContent=e.message;box.hidden=false;}if(e.status===403&&window.psrCaseTracking){window.psrCaseTracking.checkSession().then(function(){if(!window.psrCaseTracking.canSubmit(document.getElementById("email").value)){goToStep(5);window.psrCaseTracking.focusVerification();}});}})};async function getServiceDetail(e){try{return await fetch(window.wpRestApi+"wp/v2/servizi/"+e).then(e=>{if(e.ok)return e.json();throw new Error("HTTP error "+e.status)}).then(e=>e?.cmb2?._dci_servizio_box_cosa_serve).catch(e=>{console.log("err",e)})}catch(e){console.error(e)}}
+
+let psrBookingOfficeSeq=0,psrBookingSlotSeq=0;
+function psrBookingFetch(route,params){
+  const paths={sedi:'sedi/ufficio/',servizi:'servizi/ufficio/',appuntamenti:'appuntamenti/ufficio/'};
+  const base=window.psrBookingRoutes?.[route]||(window.wpRestApi?window.wpRestApi+'wp/v2/'+paths[route]:'');
+  if(!base)return Promise.reject(new Error('Indirizzo API non disponibile'));
+  const u=new URL(base,window.location.href);
+  for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));
+  return fetch(u.href,{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+}
+function psrBookingMessage(host,message,retry){
+  host.replaceChildren();
+  const p=document.createElement('p');p.className='mt-2 mb-0';p.setAttribute('role','status');p.textContent=message;host.appendChild(p);
+  if(retry){const b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm mt-2';b.textContent='Riprova';b.addEventListener('click',retry);host.appendChild(b);}
+}
+function psrBookingOfficeChanged(){
+  const seq=++psrBookingOfficeSeq;++psrBookingSlotSeq;
+  const id=officeSelect.value, name=officeSelect.options[officeSelect.selectedIndex]?.textContent?.trim()||'';
+  saveAnswerByValue('office',id?{id,name}:null);
+  const host=document.getElementById('place-cards-wrapper'),services=document.getElementById('motivo-appuntamento'),month=document.getElementById('appointment'),slots=document.getElementById('radio-appointment');
+  host.replaceChildren();services.replaceChildren(new Option('Seleziona opzione',''));services.disabled=true;month.value='';
+  document.getElementById('selected-place-card').replaceChildren();psrBookingMessage(slots,'Seleziona un mese per visualizzare gli appuntamenti disponibili.');
+  if(!id)return;
+  psrBookingMessage(host,'Caricamento delle sedi…');
+  psrBookingFetch('sedi',{id}).then(data=>{
+    if(seq!==psrBookingOfficeSeq)return;
+    if(!Array.isArray(data))throw new Error('Risposta sedi non valida');
+    const places=data.filter(p=>Number.isSafeInteger(Number(p.ID))&&Number(p.ID)>0);
+    if(!places.length){psrBookingMessage(host,'Nessuna sede disponibile per questo ufficio. Contatta il Comune.',psrBookingOfficeChanged);return;}
+    host.replaceChildren();const legend=document.createElement('legend');legend.className='visually-hidden';legend.textContent='Seleziona una sede';host.appendChild(legend);
+    for(const p of places){
+      const place={nome:String(p.post_title??''),indirizzo:String(p.indirizzo??''),apertura:String(p.apertura??''),id:p.identificativo,wp_id:Number(p.ID)};
+      // Treat the HTML returned by the historic API as text, preserving line breaks without executing markup.
+      const doc=new DOMParser().parseFromString(place.apertura,'text/html');
+      doc.querySelectorAll('script,style,template').forEach(n=>n.remove());
+      place.apertura=doc.body.textContent||'';
+      const card=document.createElement('div');card.className='cmp-info-radio radio-card';
+      card.innerHTML='<div class="card p-3 p-lg-4"><div class="card-header mb-0 p-0"><div class="form-check m-0"><input class="radio-input" name="beneficiaries" type="radio"><label><h3 class="big-title mb-0 pb-0"></h3></label></div></div><div class="card-body p-0"><div class="info-wrapper"><span class="info-wrapper__label">Indirizzo</span><p class="info-wrapper__value"></p></div><div class="info-wrapper"><span class="info-wrapper__label">Apertura</span><p class="info-wrapper__value"></p></div></div></div>';
+      const input=card.querySelector('input');input.id='booking-place-'+place.wp_id;input.value=JSON.stringify(place);card.querySelector('label').htmlFor=input.id;
+      card.querySelector('h3').textContent=place.nome;
+      const fields=card.querySelectorAll('.info-wrapper__value');fields[0].textContent=place.indirizzo;fields[1].textContent=place.apertura;
+      input.addEventListener('change',()=>{if(seq!==psrBookingOfficeSeq)return;answers.place=place;setSelectedPlace();checkMandatoryFields();});host.appendChild(card);
+    }
+    borderCardRadio();
+  }).catch(()=>{if(seq===psrBookingOfficeSeq)psrBookingMessage(host,'Impossibile caricare le sedi dell’ufficio. Riprova.',psrBookingOfficeChanged);});
+  psrBookingFetch('servizi',{id}).then(data=>{
+    if(seq!==psrBookingOfficeSeq)return;
+    if(!Array.isArray(data))throw new Error('Risposta servizi non valida');
+    for(const s of data){if(Number.isSafeInteger(Number(s.ID))&&Number(s.ID)>0)services.add(new Option(String(s.post_title??''),String(s.ID)));}
+    services.disabled=false;
+    if(services.options.length===1)services.options[0].textContent='Nessun servizio disponibile';
+  }).catch(()=>{if(seq===psrBookingOfficeSeq){services.options[0].textContent='Caricamento servizi non riuscito';services.disabled=false;}});
+}
+function psrBookingMonthChanged(){
+  const seq=++psrBookingSlotSeq,officeSeq=psrBookingOfficeSeq,host=document.getElementById('radio-appointment');
+  answers.appointment=null;checkMandatoryFields();
+  const selectedMonth=Number(appointment.value),id=answers.office?.id;
+  if(!id||selectedMonth<1||selectedMonth>12){psrBookingMessage(host,'Seleziona un mese per visualizzare gli appuntamenti disponibili.');return;}
+  const now=new Date(),year=selectedMonth<now.getMonth()+1?now.getFullYear()+1:now.getFullYear();
+  psrBookingMessage(host,'Caricamento degli orari…');
+  psrBookingFetch('appuntamenti',{id,month:selectedMonth,year}).then(data=>{
+    if(seq!==psrBookingSlotSeq||officeSeq!==psrBookingOfficeSeq)return;
+    const rows=Array.isArray(data)?data:data?.[selectedMonth];
+    if(!Array.isArray(rows))throw new Error('Risposta orari non valida');
+    const valid=rows.filter(s=>typeof s?.startDate==='string'&&typeof s?.endDate==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.startDate)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.endDate));
+    // The municipal server already filters past slots in its configured timezone.
+    if(!valid.length){psrBookingMessage(host,'Nessun appuntamento disponibile per il mese selezionato.');return;}
+    host.replaceChildren();const legend=document.createElement('legend');legend.className='visually-hidden';legend.textContent='Seleziona un giorno e orario';host.appendChild(legend);
+    valid.forEach((s,i)=>{const div=document.createElement('div');div.className='radio-body border-bottom border-light';
+      const input=document.createElement('input');input.type='radio';input.name='radio';input.id='booking-slot-'+i;
+      const label=document.createElement('label');label.htmlFor=input.id;label.className='text-capitalize';label.textContent=new Date(s.startDate.split('T')[0]+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' ore '+s.startDate.split('T')[1];
+      input.addEventListener('change',()=>{if(seq!==psrBookingSlotSeq)return;saveAnswerByValue('appointment',{startDate:s.startDate,endDate:s.endDate});});div.append(input,label);host.appendChild(div);
+    });
+  }).catch(()=>{if(seq===psrBookingSlotSeq&&officeSeq===psrBookingOfficeSeq)psrBookingMessage(host,'Impossibile caricare gli orari. Riprova.',psrBookingMonthChanged);});
+}
+
+officeSelect.addEventListener('change',psrBookingOfficeChanged);appointment.addEventListener('change',psrBookingMonthChanged);

@@ -25,6 +25,25 @@ try {
     foreach (array('lun','mar','mer','gio','ven','sab','dom') as $day) {
         update_post_meta($hours, '_dci_orario_' . $day . '_mattina', '08:00-12:00');
     }
+    $place=wp_insert_post(array('post_type'=>'luogo','post_status'=>'publish','post_title'=>"Sede dell'ufficio"),true);
+    $other_place=wp_insert_post(array('post_type'=>'luogo','post_status'=>'publish','post_title'=>'Altra sede non associata'),true);
+    $service=wp_insert_post(array('post_type'=>'servizio','post_status'=>'publish','post_title'=>'Servizio CI'),true);
+    psr_pf_assert(is_int($place)&&is_int($other_place)&&is_int($service),'Booking relationship fixtures created');
+    $rest=new WP_REST_Request('GET','/wp/v2/sedi/ufficio/');
+    $rest->set_query_params(array('id'=>$office));
+    $res=rest_do_request($rest);
+    psr_pf_assert($res->get_status()===200&&$res->get_data()===array(),'No associated seat returns empty list, never all places');
+    update_post_meta($office,'_dci_unita_organizzativa_sede_principale',array($place));
+    update_post_meta($office,'_dci_unita_organizzativa_altre_sedi',array($place));
+    update_post_meta($place,'_dci_luogo_indirizzo','Via Roma');
+    $res=rest_do_request($rest);
+    $seats=$res->get_data();
+    psr_pf_assert($res->get_status()===200&&count($seats)===1&&(int)$seats[0]->ID===$place,'Public REST returns only the associated seat, with scalar/array compatibility');
+    update_post_meta($office,'_dci_unita_organizzativa_elenco_servizi_offerti',$service);
+    $rest_service=new WP_REST_Request('GET','/wp/v2/servizi/ufficio/');
+    $rest_service->set_query_params(array('id'=>$office));
+    $res=rest_do_request($rest_service);
+    psr_pf_assert($res->get_status()===200&&count($res->get_data())===1,'Public REST supports a scalar service association');
     $request = new WP_REST_Request('GET', '/wp/v2/appuntamenti/ufficio/');
     $request->set_param('id', (int) $office);
     $request->set_param('month', (int) $now->format('n'));
@@ -77,6 +96,7 @@ try {
         if ($old_ip===null) { unset($_SERVER['REMOTE_ADDR']); } else { $_SERVER['REMOTE_ADDR']=$old_ip; }
     }
 } finally {
+    foreach(array($place??0,$other_place??0,$service??0) as $fixture){if(is_int($fixture)&&$fixture>0){wp_delete_post($fixture,true);}}
     wp_delete_post($office, true);
     wp_delete_post($hours, true);
 }

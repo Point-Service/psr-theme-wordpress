@@ -6,7 +6,8 @@
 function dci_register_sedi_route() {
     register_rest_route('wp/v2', '/sedi/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_sedi_ufficio'
+        'callback' => 'dci_get_sedi_ufficio',
+        'permission_callback' => '__return_true'
     ));
 }
 add_action('rest_api_init', 'dci_register_sedi_route');
@@ -16,59 +17,37 @@ add_action('rest_api_init', 'dci_register_sedi_route');
  * @param WP_REST_Request $request
  * @return array[]
  */
+function dci_booking_public_office_id(WP_REST_Request $request) {
+    $id=$request->get_param('id');
+    $title=$request->get_param('title');
+    if($id!==null&&$id!==''){
+        if(!is_scalar($id)||!ctype_digit((string)$id)||(int)$id<1){return 0;}
+        $office=get_post((int)$id);
+    }elseif(is_string($title)&&trim($title)!==''){
+        $matches=get_posts(array('post_type'=>'unita_organizzativa','post_status'=>'publish','title'=>$title,'numberposts'=>1,'has_password'=>false));
+        $office=$matches[0]??null;
+    }else{return 0;}
+    return $office instanceof WP_Post&&$office->post_type==='unita_organizzativa'&&$office->post_status==='publish'&&$office->post_password===''&&(!function_exists('dci_members_can_user_view_post')||dci_members_can_user_view_post(0,$office->ID))?(int)$office->ID:0;
+}
 function dci_get_sedi_ufficio(WP_REST_Request $request) {
-
-    $params = $_GET;
-    if (array_key_exists('title', $params)) {
-        $ufficio  = get_page_by_title($params['title'], OBJECT, 'unita_organizzativa');
-        $id = $ufficio -> ID;
+    $id=dci_booking_public_office_id($request);
+    if(!$id){return new WP_Error('psr_office_invalid','Ufficio non disponibile.',array('status'=>400));}
+    $primary=dci_normalize_meta_ids(dci_get_meta('sede_principale','_dci_unita_organizzativa_',$id));
+    $other=dci_normalize_meta_ids(dci_get_meta('altre_sedi','_dci_unita_organizzativa_',$id));
+    $ids=array_values(array_unique(array_filter(array_merge($primary,$other),static function($v){return $v>0;})));
+    // WP_Query ignores an empty post__in: never expose unrelated places.
+    if(!$ids){return array();}
+    $sedi=get_posts(array('post_type'=>'luogo','post_status'=>'publish','has_password'=>false,'numberposts'=>-1,'post__in'=>$ids,'orderby'=>'post__in'));
+    $result=array();
+    foreach($sedi as $sede){
+        if(function_exists('dci_members_can_user_view_post')&&!dci_members_can_user_view_post(0,$sede->ID)){continue;}
+        $sede->indirizzo=dci_get_meta('indirizzo','_dci_luogo_',$sede->ID);
+        $hours=dci_get_meta('orario_pubblico','_dci_luogo_',$sede->ID);
+        $sede->apertura=is_scalar($hours)?wpautop((string)$hours):'';
+        $sede->identificativo=dci_get_meta('id','_dci_luogo_',$sede->ID);
+        $result[]=$sede;
     }
-    else if (array_key_exists('id', $params)) {
-        $id = $params['id'];
-    }
-
-    $sedi_ids = array();
-    $sede_principale = dci_get_meta('sede_principale','_dci_unita_organizzativa_', $id);
-
-    if ($sede_principale != '') {
-        $sedi_ids [] = $sede_principale;
-    }
-
-    $altre_sedi [] = dci_get_meta('altre_sedi','_dci_unita_organizzativa_', $id);
-
-    if (!empty($altre_sedi[0])) {
-        foreach ($altre_sedi[0] as $sede) {
-            if ($sede != $sede_principale) {
-                $sedi_ids [] = $sede;
-            }
-        }
-    }
-
-    if (!isset($id)) {
-        return array(
-            "error" => array(
-                "code" =>  400,
-                "message" => "Oops, qualcosa è andato storto!"
-            ));
-    }
-
-    $sedi = array();
-
-    $sedi = get_posts([
-        'post_type' => 'luogo',
-        'post_status' => 'publish',
-        'numberposts' => -1,
-        'post__in' => $sedi_ids,
-        'order_by' => 'post__in'
-    ]);
-
-    foreach ($sedi as $sede) {
-        $sede -> indirizzo = dci_get_meta('indirizzo','_dci_luogo_', $sede ->ID);
-        $sede -> apertura = dci_get_wysiwyg_field('orario_pubblico','_dci_luogo_', $sede ->ID);
-        $sede -> identificativo = dci_get_meta('id','_dci_luogo_', $sede ->ID);
-    }
-
-    return $sedi;
+    return $result;
 }
 
 
@@ -78,7 +57,8 @@ function dci_get_sedi_ufficio(WP_REST_Request $request) {
 function dci_register_servizi_ufficio_route() {
     register_rest_route('wp/v2', '/servizi/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_servizi_ufficio'
+        'callback' => 'dci_get_servizi_ufficio',
+        'permission_callback' => '__return_true'
     ));
 }
 add_action('rest_api_init', 'dci_register_servizi_ufficio_route');
@@ -113,7 +93,8 @@ add_action('rest_api_init', 'dci_register_uffici_responsabili_route');
 function dci_register_appuntamenti_ufficio_route() {
     register_rest_route('wp/v2', '/appuntamenti/ufficio/', array(
         'methods' => 'GET',
-        'callback' => 'dci_get_appuntamenti_ufficio'
+        'callback' => 'dci_get_appuntamenti_ufficio',
+        'permission_callback' => '__return_true'
     ));
 }
 add_action('rest_api_init', 'dci_register_appuntamenti_ufficio_route');
@@ -970,7 +951,7 @@ function dci_get_external_header_html() {
  * @return array
  */
 function dci_get_appuntamenti_ufficio(WP_REST_Request $request) {
-    $office_id = absint($request->get_param('id'));
+    $office_id = dci_booking_public_office_id($request);
     $month = absint($request->get_param('month'));
     $year = absint($request->get_param('year'));
     $timezone = wp_timezone();
@@ -1180,41 +1161,14 @@ function dci_parse_orario_range($range) {
  * @return array[]
  */
 function dci_get_servizi_ufficio(WP_REST_Request $request) {
-
-    $params = $_GET;
-    if (array_key_exists('title', $params)) {
-        $ufficio  = get_page_by_title($params['title'], OBJECT, 'unita_organizzativa');
-        $id = $ufficio -> ID;
-    }
-    else if (array_key_exists('id', $params)) {
-        $id = $params['id'];
-    }
-
-    if (!isset($id)) {
-        return array(
-            "error" => array(
-                "code" =>  400,
-                "message" => "Oops, qualcosa è andato storto!"
-            ));
-    }
-
-    $servizi_ids = array();
-    $servizi_ids = dci_get_meta('elenco_servizi_offerti','_dci_unita_organizzativa_', $id);
-
-    $servizi = array();
-
-    if (!empty($servizi_ids)) {
-        $servizi = get_posts([
-            'post_type' => 'servizio',
-            'post_status' => 'publish',
-            'numberposts' => -1,
-            'post__in' => $servizi_ids,
-            'order_by' => 'post__in'
-        ]);
-    }
-
-    return $servizi;
+    $id=dci_booking_public_office_id($request);
+    if(!$id){return new WP_Error('psr_office_invalid','Ufficio non disponibile.',array('status'=>400));}
+    $ids=array_values(array_filter(dci_normalize_meta_ids(dci_get_meta('elenco_servizi_offerti','_dci_unita_organizzativa_',$id)),static function($v){return $v>0;}));
+    if(!$ids){return array();}
+    $services=get_posts(array('post_type'=>'servizio','post_status'=>'publish','has_password'=>false,'numberposts'=>-1,'post__in'=>$ids,'orderby'=>'post__in'));
+    return array_values(array_filter($services,static function($p){return !function_exists('dci_members_can_user_view_post')||dci_members_can_user_view_post(0,$p->ID);}));
 }
+
 
 /**
  * Normalizza una lista di ID salvata in meta (array/stringa/scalare).

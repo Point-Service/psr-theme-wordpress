@@ -249,162 +249,83 @@ privacyConsent.addEventListener("change", () => {
 
 /* Get Luoghi by Unità organizzativa - Step 2 */
 const officeSelect = document.getElementById("office-choice");
-officeSelect.addEventListener("change", () => {
-  const id = officeSelect?.value;
-  const name = officeSelect?.querySelector(`[value="${id}"]`)?.innerText;
-  saveAnswerByValue("office", encodeObject({ id, name }), true);
-
-  if (officeSelect?.value) {
-    const urlParam = new URLSearchParams({ id: officeSelect.value });
-    fetch(`${window.wpRestApi}wp/v2/sedi/ufficio/?${urlParam}`)
-      .then((response) => response.json())
-      .then((data) => {
-        document.querySelector("#place-cards-wrapper").innerHTML =
-          '<legend class="visually-hidden">Seleziona un ufficio</legend>';
-        for (const place of data) {
-          const reducedPlace = {
-            nome: place.post_title,
-            indirizzo: place.indirizzo,
-            apertura: place.apertura,
-            id: place.identificativo,
-          };
-          document.querySelector("#place-cards-wrapper").innerHTML += `
-          <div class="cmp-info-radio radio-card">
-            <div class="card p-3 p-lg-4">
-              <div class="card-header mb-0 p-0">
-                <div class="form-check m-0">
-                    <input
-                    class="radio-input"
-                    name="beneficiaries"
-                    type="radio"
-                    id=${place?.ID}
-                    value='${JSON.stringify(reducedPlace)}'
-                    onclick="saveAnswerById('place', ${place?.ID}, ${() =>
-            setSelectedPlace()})"
-                    />
-                    <label for=${place?.ID}>
-                    <h3 class="big-title mb-0 pb-0">
-                        ${place?.post_title}
-                    </h3></label
-                    >
-                </div>
-              </div>
-              <div class="card-body p-0">
-                <div class="info-wrapper">
-                  <span class="info-wrapper__label">Indirizzo</span>
-                  <p class="info-wrapper__value">
-                  ${place?.indirizzo}
-                  </p>
-                </div>
-                <div class="info-wrapper">
-                    <span class="info-wrapper__label">Apertura</span>
-                    <p class="info-wrapper__value">
-                    ${place?.apertura}
-                    </p>
-                </div>
-              </div>
-            </div>
-          </div>
-          `;
-        }
-        borderCardRadio();
-      })
-      .catch((err) => {
-        console.log("err", err);
-      });
-
-    /* Get Servizi by Unità organizzativa - Step 3 */
-    fetch(`${window.wpRestApi}wp/v2/servizi/ufficio?${urlParam}`)
-      .then((response) => response.json())
-      .then((data) => {
-        document.querySelector("#motivo-appuntamento").innerHTML =
-          '<option selected="selected" value="">Seleziona opzione</option>';
-        for (const service of data) {
-          document.querySelector("#motivo-appuntamento").innerHTML += `
-          <option value="${service?.ID}">${service?.post_title}</option>
-          `;
-        }
-      })
-      .catch((err) => {
-        console.log("err", err);
-      });
-  } else {
-    document.querySelector("#place-cards-wrapper").innerHTML = "";
-  }
-});
-
-/* Step 2 */
-/* Get appointments calendar */
-const appointment = document.getElementById("appointment");
-appointment.addEventListener("change", () => {
-  answers.appointment = null;
-  checkMandatoryFields();
-
-  const now = new Date();
-  const selectedMonth = Number(appointment?.value);
-  const appointmentYear =
-    selectedMonth < now.getMonth() + 1
-      ? now.getFullYear() + 1
-      : now.getFullYear();
-
-  const urlParam = new URLSearchParams({
-    id: answers?.office?.id,
-    month: selectedMonth,
-    year: appointmentYear,
-  });
-
-  fetch(`${window.wpRestApi}wp/v2/appuntamenti/ufficio/?${urlParam}`)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("HTTP error " + response.status);
-      }
-      return response.json();
-    })
-    .then((data) => {
-      data = Array.isArray(data) ? data : data?.[appointment?.value] || [];
-      const currentTime = new Date();
-      data = data.filter((dates) => {
-        const slotStart = new Date(dates?.startDate);
-        return !Number.isNaN(slotStart.getTime()) && slotStart > currentTime;
-      });
-      document.querySelector("#radio-appointment").innerHTML =
-        '<legend class="visually-hidden">Seleziona un giorno e orario</legend>';
-
-      if (!data.length) {
-        document.querySelector("#radio-appointment").innerHTML += `
-        <p class="mt-2 mb-0">Nessun appuntamento disponibile per il mese selezionato.</p>
-        `;
-        return;
-      }
-
-      for (const dates of data) {
-        const { startDate, endDate } = dates;
-        const startDay = startDate.split("T")[0];
-        const startDayStr = new Date(startDay).toLocaleString([], {
-          weekday: "long",
-          day: "2-digit",
-          month: "long",
-          year: "numeric",
-        });
-        const id = startDate + "/" + endDate;
-        const value = encodeObject({ startDate, endDate });
-
-        document.querySelector("#radio-appointment").innerHTML += `
-        <div
-        class="radio-body border-bottom border-light"
-        >
-        <input name="radio" type="radio" id="${id}" onclick="saveAnswerByValue('appointment', '${value}', true)"/>
-        <label for="${id}" class="text-capitalize">${startDayStr} ore ${
-          startDate.split("T")[1]
-        }</label>
-        </div>
-        `;
-      }
-    })
-    .catch((err) => {
-      console.log("err", err);
+const appointment = document.getElementById('appointment');
+let psrBookingOfficeSeq=0,psrBookingSlotSeq=0;
+function psrBookingFetch(route,params){
+  const paths={sedi:'sedi/ufficio/',servizi:'servizi/ufficio/',appuntamenti:'appuntamenti/ufficio/'};
+  const base=window.psrBookingRoutes?.[route]||(window.wpRestApi?window.wpRestApi+'wp/v2/'+paths[route]:'');
+  if(!base)return Promise.reject(new Error('Indirizzo API non disponibile'));
+  const u=new URL(base,window.location.href);
+  for(const [k,v] of Object.entries(params))u.searchParams.set(k,String(v));
+  return fetch(u.href,{credentials:'same-origin',cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});
+}
+function psrBookingMessage(host,message,retry){
+  host.replaceChildren();
+  const p=document.createElement('p');p.className='mt-2 mb-0';p.setAttribute('role','status');p.textContent=message;host.appendChild(p);
+  if(retry){const b=document.createElement('button');b.type='button';b.className='btn btn-outline-primary btn-sm mt-2';b.textContent='Riprova';b.addEventListener('click',retry);host.appendChild(b);}
+}
+function psrBookingOfficeChanged(){
+  const seq=++psrBookingOfficeSeq;++psrBookingSlotSeq;
+  const id=officeSelect.value, name=officeSelect.options[officeSelect.selectedIndex]?.textContent?.trim()||'';
+  saveAnswerByValue('office',id?{id,name}:null);
+  const host=document.getElementById('place-cards-wrapper'),services=document.getElementById('motivo-appuntamento'),month=document.getElementById('appointment'),slots=document.getElementById('radio-appointment');
+  host.replaceChildren();services.replaceChildren(new Option('Seleziona opzione',''));services.disabled=true;month.value='';
+  document.getElementById('selected-place-card').replaceChildren();psrBookingMessage(slots,'Seleziona un mese per visualizzare gli appuntamenti disponibili.');
+  if(!id)return;
+  psrBookingMessage(host,'Caricamento delle sedi…');
+  psrBookingFetch('sedi',{id}).then(data=>{
+    if(seq!==psrBookingOfficeSeq)return;
+    if(!Array.isArray(data))throw new Error('Risposta sedi non valida');
+    const places=data.filter(p=>Number.isSafeInteger(Number(p.ID))&&Number(p.ID)>0);
+    if(!places.length){psrBookingMessage(host,'Nessuna sede disponibile per questo ufficio. Contatta il Comune.',psrBookingOfficeChanged);return;}
+    host.replaceChildren();const legend=document.createElement('legend');legend.className='visually-hidden';legend.textContent='Seleziona una sede';host.appendChild(legend);
+    for(const p of places){
+      const place={nome:String(p.post_title??''),indirizzo:String(p.indirizzo??''),apertura:String(p.apertura??''),id:p.identificativo,wp_id:Number(p.ID)};
+      // Treat the HTML returned by the historic API as text, preserving line breaks without executing markup.
+      const doc=new DOMParser().parseFromString(place.apertura,'text/html');
+      doc.querySelectorAll('script,style,template').forEach(n=>n.remove());
+      place.apertura=doc.body.textContent||'';
+      const card=document.createElement('div');card.className='cmp-info-radio radio-card';
+      card.innerHTML='<div class="card p-3 p-lg-4"><div class="card-header mb-0 p-0"><div class="form-check m-0"><input class="radio-input" name="beneficiaries" type="radio"><label><h3 class="big-title mb-0 pb-0"></h3></label></div></div><div class="card-body p-0"><div class="info-wrapper"><span class="info-wrapper__label">Indirizzo</span><p class="info-wrapper__value"></p></div><div class="info-wrapper"><span class="info-wrapper__label">Apertura</span><p class="info-wrapper__value"></p></div></div></div>';
+      const input=card.querySelector('input');input.id='booking-place-'+place.wp_id;input.value=JSON.stringify(place);card.querySelector('label').htmlFor=input.id;
+      card.querySelector('h3').textContent=place.nome;
+      const fields=card.querySelectorAll('.info-wrapper__value');fields[0].textContent=place.indirizzo;fields[1].textContent=place.apertura;
+      input.addEventListener('change',()=>{if(seq!==psrBookingOfficeSeq)return;answers.place=place;setSelectedPlace();checkMandatoryFields();});host.appendChild(card);
+    }
+    borderCardRadio();
+  }).catch(()=>{if(seq===psrBookingOfficeSeq)psrBookingMessage(host,'Impossibile caricare le sedi dell’ufficio. Riprova.',psrBookingOfficeChanged);});
+  psrBookingFetch('servizi',{id}).then(data=>{
+    if(seq!==psrBookingOfficeSeq)return;
+    if(!Array.isArray(data))throw new Error('Risposta servizi non valida');
+    for(const s of data){if(Number.isSafeInteger(Number(s.ID))&&Number(s.ID)>0)services.add(new Option(String(s.post_title??''),String(s.ID)));}
+    services.disabled=false;
+    if(services.options.length===1)services.options[0].textContent='Nessun servizio disponibile';
+  }).catch(()=>{if(seq===psrBookingOfficeSeq){services.options[0].textContent='Caricamento servizi non riuscito';services.disabled=false;}});
+}
+function psrBookingMonthChanged(){
+  const seq=++psrBookingSlotSeq,officeSeq=psrBookingOfficeSeq,host=document.getElementById('radio-appointment');
+  answers.appointment=null;checkMandatoryFields();
+  const selectedMonth=Number(appointment.value),id=answers.office?.id;
+  if(!id||selectedMonth<1||selectedMonth>12){psrBookingMessage(host,'Seleziona un mese per visualizzare gli appuntamenti disponibili.');return;}
+  const now=new Date(),year=selectedMonth<now.getMonth()+1?now.getFullYear()+1:now.getFullYear();
+  psrBookingMessage(host,'Caricamento degli orari…');
+  psrBookingFetch('appuntamenti',{id,month:selectedMonth,year}).then(data=>{
+    if(seq!==psrBookingSlotSeq||officeSeq!==psrBookingOfficeSeq)return;
+    const rows=Array.isArray(data)?data:data?.[selectedMonth];
+    if(!Array.isArray(rows))throw new Error('Risposta orari non valida');
+    const valid=rows.filter(s=>typeof s?.startDate==='string'&&typeof s?.endDate==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.startDate)&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s.endDate));
+    // The municipal server already filters past slots in its configured timezone.
+    if(!valid.length){psrBookingMessage(host,'Nessun appuntamento disponibile per il mese selezionato.');return;}
+    host.replaceChildren();const legend=document.createElement('legend');legend.className='visually-hidden';legend.textContent='Seleziona un giorno e orario';host.appendChild(legend);
+    valid.forEach((s,i)=>{const div=document.createElement('div');div.className='radio-body border-bottom border-light';
+      const input=document.createElement('input');input.type='radio';input.name='radio';input.id='booking-slot-'+i;
+      const label=document.createElement('label');label.htmlFor=input.id;label.className='text-capitalize';label.textContent=new Date(s.startDate.split('T')[0]+'T12:00:00').toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'})+' ore '+s.startDate.split('T')[1];
+      input.addEventListener('change',()=>{if(seq!==psrBookingSlotSeq)return;saveAnswerByValue('appointment',{startDate:s.startDate,endDate:s.endDate});});div.append(input,label);host.appendChild(div);
     });
-});
+  }).catch(()=>{if(seq===psrBookingSlotSeq&&officeSeq===psrBookingOfficeSeq)psrBookingMessage(host,'Impossibile caricare gli orari. Riprova.',psrBookingMonthChanged);});
+}
+
+officeSelect.addEventListener('change',psrBookingOfficeChanged);appointment.addEventListener('change',psrBookingMonthChanged);
 
 /* Get selected office */
 const setSelectedPlace = () => {
