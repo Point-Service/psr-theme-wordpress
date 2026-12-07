@@ -9,3 +9,5 @@
 #geocode-selector .selected {
   background-color: #0078A8;
 }
+
+.psr-gps-manual{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.psr-gps-manual input{width:140px;max-width:100%}.psr-gps-status{flex-basis:100%;margin:0;color:#3b4b5c}.cmb2-leaflet__container .leaflet-control-attribution{font-size:11px;max-width:100%;white-space:normal}

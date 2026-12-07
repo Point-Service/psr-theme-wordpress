@@ -16,12 +16,12 @@ class CMB2_Field_Leaflet {
     /**
      * @var string Version
      */
-    const VERSION = '0.1.3';
+    const VERSION = '0.1.4-psr';
 
     /**
      * @var string tilelayer
      */
-    const INITIAL_TILELAYER = 'http://{s}.tile.osm.org/{z}/{x}/{y}.png';
+    const INITIAL_TILELAYER = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     /**
      * @var string searchbox position
@@ -101,8 +101,8 @@ class CMB2_Field_Leaflet {
      * Enqueue scripts and styles
      */
     public function enqueue_scripts() {
-        wp_enqueue_script( 'cmb2-leaflet-core', '//cdnjs.cloudflare.com/ajax/libs/leaflet/1.0.2/leaflet.js', [ 'jquery' ], self::VERSION );
-        wp_enqueue_style( 'cmb2-leaflet-core', '//cdnjs.cloudflare.com/ajax/libs/leaflet/1.0.2/leaflet.css', [], self::VERSION );
+        wp_enqueue_script( 'cmb2-leaflet-core', get_template_directory_uri() . '/assets/js/components/leaflet/leaflet.js', [ 'jquery' ], self::VERSION );
+        wp_enqueue_style( 'cmb2-leaflet-core', get_template_directory_uri() . '/assets/js/components/leaflet/leaflet.css', [], self::VERSION );
         wp_enqueue_script( 'cmb2-leaflet-geocoder',  get_template_directory_uri(). '/inc/lib/CMB2-field-Leaflet-Geocoder/assets/js/geocoder.js', [ 'cmb2-leaflet-core' ], self::VERSION );
         wp_enqueue_script( 'cmb2-leaflet-main', get_template_directory_uri(). '/inc/lib/CMB2-field-Leaflet-Geocoder/assets/js/main.js', [ 'cmb2-leaflet-geocoder' ], self::VERSION );
         wp_enqueue_style( 'cmb2-leaflet-geocoder', get_template_directory_uri(). '/inc/lib/CMB2-field-Leaflet-Geocoder/assets/css/geocoder.css', [ 'cmb2-leaflet-core' ], self::VERSION );
@@ -115,8 +115,15 @@ class CMB2_Field_Leaflet {
      * @return bool
      */
     protected function localize_script( $args ) {
+        $args = is_array($args) ? $args : array();
+        // Normalize legacy OSM defaults only; do not silently switch providers.
+        if (isset($args['tilelayer']) && is_string($args['tilelayer']) &&
+            preg_match('~^https?://(?:\{s\}\.)?tile\.(?:osm|openstreetmap)\.org/\{z\}/\{x\}/\{y\}\.png$~i', $args['tilelayer'])) {
+            $args['tilelayer'] = self::INITIAL_TILELAYER;
+        }
         return wp_localize_script( 'cmb2-leaflet-geocoder', 'CMB2LM', wp_parse_args( $args, [
             'tilelayer'           => self::INITIAL_TILELAYER,
+            'attribution'         => '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             'searchbox_position'  => self::SEARCHBOX_POSITION,
             'search'              => __( 'Search...', 'cmb2-leaflet-map' ),
             'not_found'           => __( 'Not found', 'cmb2-leaflet-map' ),
