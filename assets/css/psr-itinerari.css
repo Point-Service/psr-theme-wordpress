@@ -20,3 +20,31 @@
 .pit-guide-finish{text-align:center;background:#e9f5ed;border-radius:12px;padding:26px;margin:16px 0}.pit-guide-finish>span{display:block;font-size:2rem;color:#006650;font-weight:bold}
 .pit-guide-link{display:inline-block;margin:8px 0;color:#006650;font-weight:600}
 @media(max-width:600px){.pit-guide-actions>*{width:100%;text-align:center}.pit-guide-nav{width:100%}.pit-guide-footer{justify-content:flex-start}.pit-guide-intro .pit-guide-start{width:100%}}
+
+/* Home e catalogo: stesse schede, layout responsive, nessun JS aggiuntivo. */
+.pit-home-section{background:#f1f6f3;padding:clamp(28px,5vw,56px) 0}
+.psr-itin.pit-home{max-width:1180px}
+.psr-itin .pit-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.psr-itin .pit-kicker{display:block;color:#006650;font-size:.82rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.psr-itin .pit-section-head h2{color:#183d32;font-size:clamp(1.65rem,3vw,2.25rem);margin:.35rem 0}
+.psr-itin .pit-section-head p{color:#42594f;margin:0;max-width:640px}
+.psr-itin .pit-all{min-height:44px;display:inline-flex;align-items:center;gap:10px}
+.psr-itin .pit-catalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:0}
+.psr-itin.pit-archive .pit-catalog{margin:24px 0}
+.psr-itin .pit-tour-card{display:flex;flex-direction:column;min-width:0;box-shadow:0 4px 16px #173a2c0c}
+.psr-itin .pit-tour-image{position:relative;background:#e1eee6;aspect-ratio:16/9;overflow:hidden}
+.psr-itin .pit-tour-image img,.psr-itin .pit-tour-image .pit-placeholder{height:100%;width:100%;object-fit:cover;color:#267158}
+.psr-itin .pit-tour-feature{position:absolute;top:12px;left:12px;background:#fff;color:#005743;font-weight:700;font-size:.78rem;padding:5px 10px;border-radius:20px;box-shadow:0 2px 6px #0002}
+.psr-itin .pit-tour-card .pit-card-body{display:flex;flex:1;flex-direction:column;padding:18px;gap:9px}
+.psr-itin .pit-tour-title{font-size:clamp(1.15rem,2vw,1.4rem);line-height:1.28;margin:0;overflow-wrap:anywhere}
+.psr-itin .pit-tour-title a{color:#173e34;text-decoration:none}
+.psr-itin .pit-tour-description{color:#42594f;font-size:.95rem;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.psr-itin .pit-tour-metrics{display:flex;flex-wrap:wrap;gap:6px;list-style:none;padding:0;margin:6px 0;font-size:.79rem;line-height:1.4}
+.psr-itin .pit-tour-metrics li{background:#edf5f0;color:#315d4d;padding:4px 8px;border-radius:6px}
+.psr-itin .pit-tour-warning{font-size:.85rem;color:#8a3d08;margin:0}
+.psr-itin .pit-tour-action{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #dce4e1;padding-top:12px;min-height:44px;margin-top:auto;color:#005743;font-weight:700}
+.psr-itin .pit-tour-action:focus-visible,.psr-itin .pit-all:focus-visible,.psr-itin .pit-tour-title a:focus-visible{outline:3px solid #005743;outline-offset:3px}
+@media(min-width:992px){.psr-itin .pit-tour-card{transition:box-shadow .2s ease}.psr-itin .pit-tour-card:hover{box-shadow:0 8px 26px #173a2c18}}
+@media(max-width:900px){.psr-itin .pit-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){.psr-itin .pit-catalog{grid-template-columns:minmax(0,1fr)}.psr-itin .pit-all{width:100%;justify-content:center}.psr-itin .pit-tour-image{aspect-ratio:16/8}}
+@media(prefers-reduced-motion:reduce){.psr-itin .pit-tour-card{transition:none}}

@@ -298,4 +298,5 @@ add_action('wp_enqueue_scripts',static function(){if(psr_itin_enabled()&&(is_sin
 add_action('admin_enqueue_scripts',static function(){if(isset($_GET['page'])&&$_GET['page']==='psr-itin-wizard'){psr_itin_assets(true);}});
 require_once get_template_directory().'/inc/psr-itinerari-api-security.php';
 require_once get_template_directory().'/inc/psr-itinerari-admin.php';
+require_once get_template_directory().'/inc/psr-itinerari-home.php';
 

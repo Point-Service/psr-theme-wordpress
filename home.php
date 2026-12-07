@@ -102,6 +102,11 @@ get_header();
         <?php if (function_exists('psr_home_tools_section')) { psr_home_tools_section('links'); } ?>
         <?php get_template_part("template-parts/home/ricerca"); ?>
 
+        <?php if (function_exists('psr_itin_home_enabled')) {
+            if (function_exists('psr_home_tools_section')) { psr_home_tools_section('itineraries'); }
+            if (psr_itin_home_enabled()) { get_template_part('template-parts/home/itinerari'); }
+        } ?>
+
          <?php 
             if (function_exists('psr_home_tools_section')) { psr_home_tools_section('map'); }
             $show_map = dci_get_option( "ck_show_map", "homepage" );

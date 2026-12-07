@@ -354,6 +354,30 @@ for ($i = 1; $i <= $num_argomenti; $i++) {
     ));
 
 
+
+    // Sezione itinerari: subito sotto la configurazione della mappa.
+    $home_options->add_field(array(
+        'id' => $prefix . 'itinerari_home_title',
+        'name' => __('Sezione Itinerari turistici', 'design_comuni_italia'),
+        'desc' => __('Anteprima degli itinerari pubblicati tra Link utili e la mappa. Il modulo deve essere attivo. Gli itinerari in evidenza hanno priorità. Non occorre creare una pagina manualmente.', 'design_comuni_italia'),
+        'type' => 'title',
+    ));
+    $home_options->add_field(array(
+        'id' => $prefix . 'ck_show_itinerari',
+        'name' => __('Mostra itinerari nella Home Page', 'design_comuni_italia'),
+        'desc' => __('Mostra le schede e il collegamento a tutti gli itinerari. Se non ci sono itinerari pubblici validi, la sezione resta nascosta.', 'design_comuni_italia'),
+        'type' => 'radio_inline',
+        'default' => 'false',
+        'options' => array('true' => __('Sì', 'design_comuni_italia'), 'false' => __('No', 'design_comuni_italia')),
+    ));
+    $home_options->add_field(array(
+        'id' => $prefix . 'numero_itinerari_home',
+        'name' => __('Numero massimo di itinerari', 'design_comuni_italia'),
+        'desc' => __('Mostra 3 o 6 schede. Su smartphone la sezione si adatta automaticamente.', 'design_comuni_italia'),
+        'type' => 'radio_inline',
+        'default' => '3',
+        'options' => array('3' => '3', '6' => '6'),
+    ));
 }
 
 

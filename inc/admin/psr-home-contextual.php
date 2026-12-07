@@ -305,6 +305,7 @@ function psr_home_tools_section($section) {
         'quick' => array('Accesso rapido', '', 'accesso_rapido', 'quickboxes_repeat', 'Aggiungi / gestisci box'),
         'gallery' => array('Galleria', '', 'Galleria', '', 'Configura galleria'),
         'links' => array('Link utili', '', 'link_utili', 'link_repeat', 'Aggiungi / gestisci link'),
+        'itineraries' => array('Itinerari turistici', 'itinerario', 'homepage', 'ck_show_itinerari', 'Configura itinerari in Home'),
         'map' => array('Mappa', 'luogo', 'homepage', 'ck_show_map', 'Configura mappa'),
         'weather' => array('Meteo', '', 'dci_options', 'meteo_city', 'Configura meteo'),
         'assistance' => array('Assistenza e contatti', '', 'assistenza', 'numero_verde', 'Configura assistenza'),
