@@ -2,8 +2,9 @@
 defined('ABSPATH') || exit;
 get_header();$d=psr_itin_data(get_queried_object_id());if($d): ?>
 <main class="container py-4"><div class="psr-itin">
+<?php if(function_exists('psr_home_tools_section')){psr_home_tools_section('itineraries');} ?>
 <p><a href="<?php echo esc_url(get_post_type_archive_link('itinerario')); ?>">← Tutti gli itinerari turistici</a></p>
-<div class="pit-hero"><span><?php echo esc_html($d['categoria']['nome']??'Itinerario turistico'); ?></span><h1><?php echo esc_html($d['titolo']); ?></h1><p><?php echo esc_html($d['descrizione_breve']); ?></p></div>
+<div class="pit-hero"><span><?php echo esc_html($d['categoria']['nome']??'Itinerario turistico'); ?></span><h1><?php echo esc_html($d['titolo']); ?> <?php if(function_exists('psr_home_tools_edit_post')){psr_home_tools_edit_post((int)$d['id']);} ?></h1><p><?php echo esc_html($d['descrizione_breve']); ?></p></div>
 <?php if($d['immagine']): ?><img class="pit-cover" src="<?php echo esc_url($d['immagine']); ?>" alt=""><?php endif; ?>
 <?php get_template_part('template-parts/itinerario/guida',null,array('itinerario'=>$d)); ?>
 <section class="pit-panel"><h2>Informazioni sul percorso</h2><div class="pit-grid">

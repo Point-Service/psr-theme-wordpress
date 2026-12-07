@@ -132,3 +132,10 @@
     .psr-itin .pit-guide-sidebar .pit-guide-list:not([open])~.pit-guide-footer{margin-top:0}
 }
 @media print{.psr-itin .pit-guide-sidebar,.psr-itin .pit-guide-advance{position:static}}
+
+/* Modifica contestuale: riusa i comandi PSR, separati dal link pubblico. */
+.psr-itin .pit-tour-title-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.psr-itin .pit-tour-title-row .pit-tour-title{flex:1;min-width:0}
+.psr-itin .pit-tour-title-row .psr-home-item-actions{flex:none;padding:0;margin:0}
+.psr-itin .pit-hero h1 .psr-home-item-actions{vertical-align:middle}
+.psr-itin .pit-hero h1 .psr-home-item-actions a.psr-home-action{color:#164c80!important}

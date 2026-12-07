@@ -243,9 +243,10 @@ add_action('wp_enqueue_scripts', 'psr_home_tools_style', 100);
 
 /** Allowlist: solo tipologie pubbliche esplicitamente supportate. */
 function psr_home_tools_type($type) {
-    if (!in_array($type, array('notizia','evento','servizio','sito_tematico','galleria','luogo','documento_pubblico','progetto','page','unita_organizzativa','persona_pubblica'), true)) { return null; }
+    if (!in_array($type, array('notizia','evento','servizio','sito_tematico','galleria','luogo','documento_pubblico','progetto','page','unita_organizzativa','persona_pubblica','itinerario'), true)) { return null; }
     $object = get_post_type_object($type);
-    return $object && !empty($object->show_ui) && is_post_type_viewable($object) ? $object : null;
+    // Itinerari remains editable by authorized staff even when public pages are disabled.
+    return $object && !empty($object->show_ui) && (is_post_type_viewable($object) || $type === 'itinerario') ? $object : null;
 }
 function psr_home_tools_type_can($type, $operation) {
     $object = psr_home_tools_type($type);
@@ -321,6 +322,7 @@ function psr_home_tools_section($section) {
         && strlen((string) dci_get_option('servizi_maggioli_url', 'servizi')) >= 5) { $type = ''; }
     $new = $type && !in_array($section, array('units','people'), true) && psr_home_tools_can_create($type) ? add_query_arg('post_type', $type, admin_url('post-new.php')) : '';
     $manage = $type && psr_home_tools_type_can($type, 'edit_posts') ? add_query_arg('post_type', $type, admin_url('edit.php')) : '';
+    if ($type === 'itinerario' && $new && function_exists('psr_itin_wizard_url')) { $new = psr_itin_wizard_url(); }
     $config = $page ? psr_home_tools_option_url($page, $anchor) : '';
     $tax = $section === 'topics' ? get_taxonomy('argomenti') : null;
     $tax_url = $tax && !empty($tax->show_ui) && current_user_can($tax->cap->manage_terms)
@@ -368,7 +370,8 @@ function psr_home_tools_edit_post($post_id) {
         $card_type = $_POST['load_card_type'];
         if (!is_string($card_type) || !isset($types[$card_type]) || $types[$card_type] !== $post->post_type) { return; }
     }
-    $url = get_edit_post_link($post_id, 'raw');
+    $url = $post->post_type === 'itinerario' && function_exists('psr_itin_wizard_url')
+        ? psr_itin_wizard_url($post_id) : get_edit_post_link($post_id, 'raw');
     if (!$url) { return; }
     echo '<span class="psr-home-item-actions">';
     psr_home_tools_link($url, 'Modifica', 'pencil', true);
@@ -430,9 +433,9 @@ function psr_home_tools_internal_begin() {
     if (!psr_home_tools_session() || is_admin() || is_404() || is_preview()) { return; }
     $templates = array('novita','eventi','servizi','luoghi','vivere-il-comune','amministrazione','uffici','aree-amministrative','organi-governo','enti-e-fondazioni','politici','personale-amministrativo');
     $templates = array_map(static function($name) { return 'page-templates/' . $name . '.php'; }, $templates);
-    if (is_page_template($templates) || is_post_type_archive('notizia')
+    if (is_page_template($templates) || is_post_type_archive(array('notizia','itinerario'))
         || is_tax(array('tipi_notizia','categorie_servizio','tipi_evento'))
-        || is_singular(array('notizia','evento','servizio'))) { psr_home_tools_begin(); }
+        || is_singular(array('notizia','evento','servizio','itinerario'))) { psr_home_tools_begin(); }
 }
 add_action('template_redirect','psr_home_tools_internal_begin', 99);
 

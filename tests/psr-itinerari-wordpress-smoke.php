@@ -137,4 +137,8 @@ delete_post_meta($c,'_dci_luogo_cap');
 pit_assert(psr_luogo_google_maps_url($c)==='','Incomplete address must not produce QR');
 update_post_meta($c,'_dci_luogo_posizione_gps',array('lat'=>0,'lng'=>0));
 pit_assert(psr_itin_place($c)['lat']===null,'Null Island accepted as a civic location');
+pit_assert(function_exists('psr_home_tools_type') && psr_home_tools_type('itinerario')!==null,'Itinerary editorial type not registered');
+wp_set_current_user(0);
+ob_start();psr_home_tools_section('itineraries');psr_home_tools_edit_post($id);$guest_tools=ob_get_clean();
+pit_assert($guest_tools==='','Editorial itinerary controls exposed to guest');
 echo "PSR itineraries WordPress smoke passed\n";

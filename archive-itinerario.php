@@ -3,6 +3,7 @@ defined('ABSPATH') || exit;
 get_header(); ?>
 <main class="container py-4" id="main-container"><div class="psr-itin pit-archive">
 <div class="pit-hero"><span>Vivere il Comune</span><h1>Itinerari turistici</h1><p>Scopri il territorio, la sua storia e le sue bellezze. Consulta tutte le tappe prima di iniziare la visita.</p></div>
+<?php if(function_exists('psr_home_tools_section')){psr_home_tools_section('itineraries');} ?>
 <nav class="pit-category-links" aria-label="Categorie itinerari">
 <?php $current=isset($_GET['categoria'])&&is_string($_GET['categoria'])?sanitize_key($_GET['categoria']):'';$base=get_post_type_archive_link('itinerario');?>
 <a href="<?php echo esc_url($base); ?>" <?php if(!$current){echo 'aria-current="true"';} ?>>Tutti</a>

@@ -19,7 +19,10 @@ if ($distance_label!=='' && $d['distanza_metri']===null) { $distance_label.=' (l
     </div>
     <div class="pit-card-body">
         <span class="pit-kicker"><?php echo esc_html($d['categoria']['nome']??'Itinerario'); ?></span>
-        <<?php echo $heading; ?> class="pit-tour-title"><a href="<?php echo esc_url($d['url']); ?>"><?php echo esc_html($d['titolo']); ?></a></<?php echo $heading; ?>>
+        <div class="pit-tour-title-row">
+            <<?php echo $heading; ?> class="pit-tour-title"><a href="<?php echo esc_url($d['url']); ?>"><?php echo esc_html($d['titolo']); ?></a></<?php echo $heading; ?>>
+            <?php if(function_exists('psr_home_tools_edit_post')){psr_home_tools_edit_post((int)$d['id']);} ?>
+        </div>
         <?php if(!empty($d['descrizione_breve'])): ?><p class="pit-tour-description"><?php echo esc_html(wp_trim_words($d['descrizione_breve'],28,'…')); ?></p><?php endif; ?>
         <ul class="pit-tour-metrics" aria-label="Caratteristiche del percorso">
             <li><?php echo (int)$d['numero_tappe']; ?> tappe</li>
