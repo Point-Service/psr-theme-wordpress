@@ -26,6 +26,7 @@ function init(root){
  if(wide.addEventListener)wide.addEventListener('change',layout);else if(wide.addListener)wide.addListener(layout);
  function feedback(message){text(get('feedback'),message);}
  function focusCurrent(node){
+   if(!wide.matches){node.focus();return;}
    node.focus({preventScroll:true});
    const r=root.getBoundingClientRect();
    if(r.top<100||r.top>window.innerHeight-180)root.scrollIntoView({block:'start',behavior:'auto'});
