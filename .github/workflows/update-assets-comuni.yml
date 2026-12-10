@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '30 18 * * *'
   workflow_dispatch:
+    inputs:
+      propose_pr:
+        description: 'Crea una proposta PR (solo se consentito dalle impostazioni del repository)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -52,11 +57,23 @@ jobs:
           name: psr-assets-pr
           path: ${{ runner.temp }}/psr-assets-pr/
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 14
+      - name: Summarize read-only build
+        env:
+          ASSETS_CHANGED: ${{ steps.collect.outputs.changed }}
+        run: |
+          if [ "$ASSETS_CHANGED" = "true" ]; then
+            echo "### Assets aggiornati disponibili" >> "$GITHUB_STEP_SUMMARY"
+            echo "Scaricare l'artifact psr-assets-pr e verificare CSS/JS prima di qualsiasi proposta su master." >> "$GITHUB_STEP_SUMMARY"
+            echo "La compilazione pianificata non crea PR e non pubblica modifiche." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Nessuna modifica agli asset." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   propose:
     needs: build
-    if: needs.build.outputs.changed == 'true' && github.ref == 'refs/heads/master'
+    # The scheduled run is deliberately read-only. Repository policy is not bypassed.
+    if: github.event_name == 'workflow_dispatch' && inputs.propose_pr == true && needs.build.outputs.changed == 'true' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

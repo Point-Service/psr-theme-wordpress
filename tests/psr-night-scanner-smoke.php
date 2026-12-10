@@ -9,6 +9,37 @@ function psr_night_ci_assert($condition, $message) {
     fwrite(STDOUT, "PASS: {$message}\n");
 }
 
+// The dashboard must read progress without initiating a scan or changing schedules.
+$health_now = strtotime('2026-12-10T12:00:00Z');
+$recent = gmdate('c', $health_now-3600);
+$old = gmdate('c', $health_now-3*DAY_IN_SECONDS);
+$legacy = array('when'=>$recent,'finished_at'=>$recent,'complete'=>true,'in_progress'=>false,'unreadable'=>0,'checked'=>42);
+$health = psr_guard_scan_health($legacy,$health_now);
+psr_night_ci_assert($health['status']==='complete' && $health['last_complete']===$health_now-3600 && $health['checked']===42, 'Legacy completed report is visible without migration');
+psr_night_ci_assert(psr_guard_scan_health(array(),$health_now)['status']==='unknown','Missing report never counts as a completed scan');
+$running = array('when'=>$recent,'in_progress'=>true,'last_complete_at'=>$recent,'checked'=>12);
+psr_night_ci_assert(psr_guard_scan_health($running,$health_now)['status']==='running' && psr_guard_scan_last_complete($running)===$health_now-3600,'New scan retains previous complete time');
+$stale = array('when'=>$recent,'in_progress'=>true,'last_complete_at'=>$old);
+psr_night_ci_assert(psr_guard_scan_health($stale,$health_now)['status']==='stale','Old completed scan is flagged even if new scan has started');
+$stalled = array('when'=>$old,'in_progress'=>true,'last_complete_at'=>$recent);
+psr_night_ci_assert(psr_guard_scan_health($stalled,$health_now)['status']==='stalled','Stopped progress is flagged');
+$pending = array('when'=>$recent,'started_at'=>$old,'in_progress'=>true);
+psr_night_ci_assert(psr_guard_scan_health($pending,$health_now)['status']==='pending','Long first traversal does not claim complete coverage');
+$partial = array('when'=>$recent,'finished_at'=>$recent,'complete'=>false,'in_progress'=>false,'unreadable'=>2);
+psr_night_ci_assert(psr_guard_scan_health($partial,$health_now)['status']==='partial' && psr_guard_scan_last_complete($partial)===0,'Incomplete traversal cannot masquerade as success');
+psr_night_ci_assert(function_exists('psr_center_scan_panel'),'Security center has the read-only status panel');
+$before_report=get_option('psr_guard_last_report');
+$before_state=get_option('psr_guard_scan_state');
+$before_cron=wp_next_scheduled('psr_guard_scan');
+$previous_user=get_current_user_id();
+wp_set_current_user(1);
+ob_start(); psr_center_scan_panel(); $panel=ob_get_clean();
+wp_set_current_user(0);
+ob_start(); psr_center_scan_panel(); $denied=ob_get_clean();
+wp_set_current_user($previous_user);
+psr_night_ci_assert(strpos($panel,'Stato scansioni di sicurezza')!==false && $denied==='', 'Status panel is restricted to ID 1');
+psr_night_ci_assert(get_option('psr_guard_last_report')===$before_report && get_option('psr_guard_scan_state')===$before_state && wp_next_scheduled('psr_guard_scan')===$before_cron,'Rendering status never changes scan state or schedule');
+
 psr_night_ci_assert(function_exists('psr_guard_scan_batch'), 'Progressive scanner loaded');
 psr_night_ci_assert(function_exists('psr_guard_quick_scan'), 'Original quick scanner preserved');
 psr_night_ci_assert(has_action('init','psr_guard_quick_scan') !== false, 'Quick 5 minute scan hook retained');

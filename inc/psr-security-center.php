@@ -495,6 +495,41 @@ function psr_center_page($forced_tab = '') {
     }
     echo '<p class="psrc-muted psrc-small" style="margin:20px 0">I dati sono visibili solo all’ID 1 e riguardano gli eventi PSR successivi all’installazione. L’accesso al database non sostituisce la protezione Plesk/WAF né i report Wordfence.</p></div>';
 }
+/**
+ * Read-only scan status for ID 1. Never enumerate files or call the scanner here.
+ */
+function psr_center_scan_panel() {
+    if (!psr_center_is_owner()) { return; }
+    echo '<section class="psrc-card" style="margin-top:18px"><h2>Stato scansioni di sicurezza</h2>';
+    if (!function_exists('psr_guard_scan_health')) {
+        echo '<p class="psrc-muted">Monitoraggio scansioni non disponibile con il modulo installato. Verificare che il tema sia aggiornato.</p></section>';
+        return;
+    }
+    $s = psr_guard_scan_health(get_option('psr_guard_last_report', array()));
+    $labels = array(
+        'complete'=>'Ultima scansione completata',
+        'running'=>'Scansione in corso',
+        'partial'=>'Scansione parziale: percorsi non accessibili',
+        'stale'=>'Ultima scansione completa oltre 48 ore fa',
+        'stalled'=>'Scansione in corso senza aggiornamenti da oltre 2 ore',
+        'pending'=>'Primo ciclo completo non ancora documentato dopo 48 ore',
+        'unknown'=>'Nessuna scansione completa documentata',
+    );
+    $label = $labels[$s['status']] ?? $labels['unknown'];
+    echo '<p><span class="psrc-pill '.($s['status']==='complete'?'ok':'warning').'">'.esc_html($label).'</span></p>';
+    $date = static function ($value) { return $value ? wp_date('d/m/Y H:i', $value) : 'Non ancora disponibile'; };
+    echo '<table class="psrc-table"><tbody>';
+    echo '<tr><td>Ultimo ciclo completo</td><td>'.esc_html($date($s['last_complete'])).'</td></tr>';
+    echo '<tr><td>Ultimo avanzamento registrato</td><td>'.esc_html($date($s['last_activity'])).'</td></tr>';
+    echo '<tr><td>File controllati nel ciclo corrente o più recente</td><td>'.(int)$s['checked'].'</td></tr>';
+    echo '<tr><td>Elementi non analizzati</td><td>'.(int)$s['unreadable'].'</td></tr>';
+    echo '</tbody></table>';
+    if (defined('DISABLE_WP_CRON') && DISABLE_WP_CRON) {
+        echo '<p class="psrc-muted">WP-Cron automatico disabilitato: verificare che sia presente un cron esterno funzionante.</p>';
+    }
+    echo '<p class="psrc-muted psrc-small">Dati già registrati dallo scanner. Questa schermata non avvia scansioni e non modifica la frequenza dei controlli. Una scansione completata non garantisce l’assenza di minacce.</p></section>';
+}
+
 function psr_center_overview() {
     global $wpdb;
     list($events) = psr_center_tables();
@@ -520,6 +555,7 @@ function psr_center_overview() {
         'GeoIP accessi'=>function_exists('psr_geo_enabled') && psr_geo_enabled(),'Blacklist globale IP'=>function_exists('psr_geo_ip_blacklisted'),'Registro eventi'=>true,'Blocco siti per IP bannati'=>function_exists('psr_geo_site_ban_enabled') && psr_geo_site_ban_enabled(),'Protezione web shell'=>function_exists('psr_guard_new_shell_names'));
     foreach($checks as $name=>$on){echo '<tr><td>'.esc_html($name).'</td><td><span class="psrc-pill '.($on?'ok':'warning').'">'.($on?'Attivo':'Da verificare').'</span></td></tr>';}
     echo '</table><p class="psrc-muted psrc-small">L’indicatore verifica la presenza del modulo, non garantisce che il server sia completamente protetto.</p></section></div>';
+    psr_center_scan_panel();
     echo '<div class="psrc-card" style="margin-top:18px"><h2>Ultimi eventi</h2>';psr_center_event_table(10, '', '', 1);echo '<p><a class="psrc-btn secondary" href="'.esc_url(psr_center_url('events')).'">Apri il registro completo →</a> <a class="psrc-btn secondary" href="'.esc_url(psr_center_url('sessions')).'">Accessi riusciti e PC →</a></p></div>';
 }
 function psr_center_event_table($limit, $event_filter='', $ip_filter='', $page=1) {

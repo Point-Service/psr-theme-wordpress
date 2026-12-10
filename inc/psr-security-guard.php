@@ -692,6 +692,52 @@ function psr_guard_schedule_catchup($idle = false) {
     }
 }
 
+/**
+ * Read historical scan reports without triggering or scheduling scans.
+ * The old report format is supported; an unfinished report never counts as complete.
+ */
+function psr_guard_scan_last_complete($report) {
+    if (!is_array($report)) { return 0; }
+    $value = $report['last_complete_at'] ?? '';
+    if (!empty($report['complete']) && !empty($report['finished_at'])) {
+        $value = $report['finished_at'];
+    }
+    if (!is_string($value) || $value === '') { return 0; }
+    $timestamp = strtotime($value);
+    return $timestamp !== false && $timestamp > 0 ? $timestamp : 0;
+}
+
+/** Pure health calculation; only the security dashboard uses the result. */
+function psr_guard_scan_health($report, $now = null) {
+    $now = $now === null ? time() : (int)$now;
+    $report = is_array($report) ? $report : array();
+    $complete = psr_guard_scan_last_complete($report);
+    $activity = isset($report['when']) && is_string($report['when']) ? (int)strtotime($report['when']) : 0;
+    $started = isset($report['started_at']) && is_string($report['started_at']) ? (int)strtotime($report['started_at']) : 0;
+    if ($complete > $now + 300) { $complete = 0; }
+    if ($activity > $now + 300) { $activity = 0; }
+    $unreadable = max(0, (int)($report['unreadable'] ?? 0));
+    $running = !empty($report['in_progress']);
+    $status = 'unknown';
+    if ($activity > 0) {
+        if ($running && $now - $activity > 2 * HOUR_IN_SECONDS) {
+            $status = 'stalled';
+        } elseif ($complete > 0 && $now - $complete > 2 * DAY_IN_SECONDS) {
+            $status = 'stale';
+        } elseif (!$running && $unreadable > 0) {
+            $status = 'partial';
+        } elseif ($running && !$complete && $started > 0 && $now - $started > 2 * DAY_IN_SECONDS) {
+            $status = 'pending';
+        } elseif ($running) {
+            $status = 'running';
+        } elseif (!empty($report['complete']) && $complete > 0 && $unreadable === 0) {
+            $status = 'complete';
+        }
+    }
+    return array('status'=>$status, 'last_complete'=>$complete, 'last_activity'=>$activity,
+        'checked'=>max(0,(int)($report['checked'] ?? 0)), 'unreadable'=>$unreadable);
+}
+
 function psr_guard_run_progressive($day_catchup = false) {
     $day_catchup = (bool) $day_catchup;
     if ($day_catchup === psr_guard_night_window()) {
@@ -748,8 +794,14 @@ function psr_guard_run_progressive($day_catchup = false) {
             $finished_today = true;
         }
         update_option('psr_guard_scan_state', $state, false);
+        // Retain the last fully completed traversal even while a new one is in progress.
+        // No additional scan, cron event or separate database write.
+        $last_complete = $finished_today && !$state['unreadable']
+            ? (int)$state['finished_at']
+            : psr_guard_scan_last_complete(get_option('psr_guard_last_report', array()));
         $report = array(
             'when' => gmdate('c'),
+            'last_complete_at' => $last_complete ? gmdate('c', $last_complete) : '',
             'started_at' => gmdate('c', (int)$state['started_at']),
             'finished_at' => $finished_today ? gmdate('c', (int)$state['finished_at']) : '',
             'complete' => $finished_today && !$state['unreadable'],
