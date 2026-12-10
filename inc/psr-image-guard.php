@@ -32,7 +32,7 @@ function psr_image_guard_field_args($args) {
         }, $types)));
     }
     // Leave manual URL fields and their existing sanitizers exactly as they are.
-    if ($type === 'file_list' || (isset($args['options']['url']) && false === $args['options']['url'])) {
+    if (empty($args['repeatable']) && ($type === 'file_list' || (isset($args['options']['url']) && false === $args['options']['url']))) {
         if (!isset($args['sanitization_cb']) || $args['sanitization_cb'] === 'dci_sanitize_elemento_trasparenza_immagine') {
             $args['sanitization_cb'] = 'psr_image_guard_sanitize';
         }
@@ -56,7 +56,7 @@ function psr_image_guard_attachment($id, $url = null) {
             $head = file_get_contents($path, false, null, 0, 16384);
             if (!is_string($head)) { return false; }
             $head = preg_replace('/^\xEF\xBB\xBF/', '', $head);
-            if (!preg_match('/^\s*(?:<\?xml[^?]*\?>\s*)?(?:<!--.*?-->\s*)*<svg(?:\s|>)/is', $head)) { return false; }
+            if (!preg_match('/^\s*(?:<\?xml[^?]*\?>\s*)?(?:(?:<!--.*?-->|<!DOCTYPE\s+svg[^>]*>)\s*)*<svg(?:\s|>)/is', $head)) { return false; }
         } else {
             $actual = wp_get_image_mime($path);
             if (!is_string($actual) || strpos($actual, 'image/') !== 0) { return false; }
@@ -143,7 +143,8 @@ function psr_image_guard_sanitize($value, $args, $field) {
 // A PDF may have a WordPress preview thumbnail, but is not a featured image.
 function psr_image_guard_thumbnail($check, $object_id, $meta_key, $value) {
     if ($check !== null || $meta_key !== '_thumbnail_id') { return $check; }
-    if (!is_scalar($value) || (int) $value <= 0) { return $check; }
+    if (!is_scalar($value)) { return false; }
+    if ((int) $value <= 0) { return $check; }
     if (psr_image_guard_attachment($value)) { return $check; }
     if ((int) get_post_meta($object_id, '_thumbnail_id', true) === (int) $value) { return $check; }
     psr_image_guard_notice();

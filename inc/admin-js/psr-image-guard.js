@@ -26,12 +26,10 @@
     }
     function frameImage(frame) {
         var state = frame.state && frame.state();
-        var library = state && state.get && state.get('library');
-        var type = library && library.props && library.props.get('type');
         var options = frame.options || {};
         var stateId = state && (state.id || (state.get && state.get('id')));
         return frame.psrImageOnly === true || stateId === 'featured-image' ||
-            imagesOnly(type) || imagesOnly(options.library && options.library.type);
+            imagesOnly(options.library && options.library.type);
     }
     function guard(frame, force) {
         if (!frame) { return; }
@@ -53,7 +51,21 @@
             }
             return trigger.apply(this, arguments);
         };
-        frame.on('open', function () { if (frameImage(frame)) { active = frame; } });
+        function watchSelection() {
+            if (!frameImage(frame)) { return; }
+            var state = frame.state && frame.state();
+            var selection = state && state.get('selection');
+            if (!selection || !selection.on || selection.psrImageGuard) { return; }
+            selection.psrImageGuard = true;
+            selection.on('add', function (model) {
+                if (active !== frame || !frameImage(frame) || modelImage(model)) { return; }
+                // Do not change any field until a valid selection is confirmed.
+                selection.remove(model);
+                warn(model.toJSON());
+            });
+        }
+        frame.on('open', function () { active = frame; watchSelection(); });
+        frame.on('activate', watchSelection);
         frame.on('close', function () { if (active === frame) { active = null; } });
         frame.on('detach', function () { if (active === frame) { active = null; } });
     }
@@ -71,11 +83,9 @@
     $(document).on('cmb_media_modal_init', function (event, media) {
         var type = media && media.fieldData && media.fieldData.queryargs && media.fieldData.queryargs.type;
         if (!imagesOnly(type)) { return; }
-        // CMB2's event exposes its cached frames. Only mark matching image queries.
-        Object.keys(media.frames || {}).forEach(function (key) {
-            var frame = media.frames[key];
-            if (frameImage(frame)) { guard(frame, true); }
-        });
+        // CMB2 supplies the exact current frame ID; never mark other media frames.
+        var frame = media.frames && media.frames[media.mediaid];
+        if (frame) { guard(frame, true); }
     });
     function visibleImageFrame() {
         return active && frameImage(active) && document.querySelector('.media-modal') &&
