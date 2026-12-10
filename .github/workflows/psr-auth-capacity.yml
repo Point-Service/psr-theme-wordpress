@@ -1,5 +1,6 @@
 name: PSR - capacità login
 on:
+  workflow_call:
   push:
     branches: [master, "fix/psr-login-capacity-20261125", "fix/psr-login-block-messages-20261125", "fix/psr-otp-login-retry-20261126"]
     paths:

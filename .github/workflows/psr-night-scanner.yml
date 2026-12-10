@@ -1,5 +1,6 @@
 name: PSR - scansione progressiva notturna e regressioni
 on:
+  workflow_call:
   push:
     branches:
       - "fix/psr-night-scanner-progressive-20261110"
@@ -7,6 +8,7 @@ on:
       - master
     paths:
       - "inc/psr-security-guard.php"
+      - "inc/psr-security-center.php"
       - "tests/psr-night-scanner-smoke.php"
       - ".github/workflows/psr-night-scanner.yml"
   workflow_dispatch:

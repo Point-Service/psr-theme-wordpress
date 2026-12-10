@@ -1,5 +1,6 @@
 name: PSR - allegati segnalazioni
 on:
+  workflow_call:
   push:
     branches: [master, "feature/psr-report-photos-20261124", "feature/psr-report-pdf-20261124"]
     paths:

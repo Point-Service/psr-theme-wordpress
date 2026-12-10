@@ -1,5 +1,6 @@
 name: PSR Assets workflow - safe build verification
 on:
+  workflow_call:
   push:
     branches:
       - "fix/psr-assets-workflow-20261110"

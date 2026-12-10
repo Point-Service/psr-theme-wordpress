@@ -1,9 +1,12 @@
 name: PSR itinerari - syntax checks
 on:
+  workflow_call:
   push:
     branches: ['feature/psr-itinerari-turistici', 'feature/psr-itinerari-home', master]
     paths:
       - 'inc/admin/tipologie/tipologia_itinerario.php'
+      - 'inc/psr-consiglio-agenda-api.php'
+      - 'tests/psr-consiglio-agenda-wordpress-smoke.php'
       - 'inc/psr-itinerari*.php'
       - 'inc/psr-luogo-qrcode.php'
       - 'assets/js/psr-itinerari/**'
@@ -116,3 +119,6 @@ jobs:
 
       - name: Guided visit in mobile browser
         run: NODE_PATH=/tmp/psr-itin-browser/node_modules node tests/psr-itinerari-guide-smoke.cjs /tmp/psr-itin-guide.html
+
+      - name: Council agenda REST contract
+        run: php /tmp/wp-cli.phar eval-file tests/psr-consiglio-agenda-wordpress-smoke.php --path=/tmp/psr-itin-wp

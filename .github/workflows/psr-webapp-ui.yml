@@ -1,5 +1,6 @@
 name: PSR - WebApp UI and permissions
 on:
+  workflow_call:
   push:
     branches: [master]
     paths:

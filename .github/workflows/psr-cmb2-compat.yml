@@ -1,6 +1,7 @@
 name: PSR CMB2 2.13.5 compatibility checks
 
 on:
+  workflow_call:
   push:
     branches:
       - "fix/psr-cmb2-2.13.5-20261110"

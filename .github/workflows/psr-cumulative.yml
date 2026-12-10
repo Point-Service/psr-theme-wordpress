@@ -1,0 +1,42 @@
+name: PSR - collaudo cumulativo
+
+on:
+  push:
+    branches: [master, "fix/psr-consolidamento-20261210"]
+    paths:
+      - '.github/workflows/psr-cumulative.yml'
+      - '.github/workflows/update-assets-comuni.yml'
+      - 'inc/psr-security-center.php'
+      - 'inc/psr-security-guard.php'
+      - 'tests/psr-night-scanner-smoke.php'
+  schedule:
+    - cron: '15 4 * * 0'
+  workflow_dispatch:
+
+# All jobs are tests on disposable runners. No write permission or deployment.
+permissions:
+  contents: read
+
+jobs:
+  auth:
+    uses: ./.github/workflows/psr-auth-capacity.yml
+  cmb2:
+    uses: ./.github/workflows/psr-cmb2-compat.yml
+  images:
+    uses: ./.github/workflows/psr-image-guard.yml
+  itineraries-agenda:
+    uses: ./.github/workflows/psr-itinerari-check.yml
+  comments:
+    uses: ./.github/workflows/psr-native-comments-off-check.yml
+  scanner:
+    uses: ./.github/workflows/psr-night-scanner.yml
+  civic-forms:
+    uses: ./.github/workflows/psr-public-forms-booking.yml
+  attachments:
+    uses: ./.github/workflows/psr-report-photos.yml
+  transparency:
+    uses: ./.github/workflows/psr-trasparenza-publications.yml
+  webapp:
+    uses: ./.github/workflows/psr-webapp-ui.yml
+  assets-build:
+    uses: ./.github/workflows/psr-assets-workflow-check.yml

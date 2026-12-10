@@ -1,5 +1,6 @@
 name: PSR image field checks
 on:
+  workflow_call:
   push:
     branches:
       - master

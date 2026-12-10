@@ -1,6 +1,7 @@
 name: PSR - pubblicazioni Trasparenza (WordPress isolato)
 
 on:
+  workflow_call:
   push:
     branches: [master]
     paths:

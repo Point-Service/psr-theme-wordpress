@@ -1,6 +1,7 @@
 name: PSR - commenti nativi disattivati / regressioni segnalazioni
 
 on:
+  workflow_call:
   push:
     branches:
       - "fix/psr-native-comments-off-20261109"

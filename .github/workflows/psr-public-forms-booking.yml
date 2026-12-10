@@ -1,6 +1,7 @@
 name: PSR public forms and booking compatibility
 
 on:
+  workflow_call:
   push:
     branches:
       - "fix/psr-public-forms-booking-20261110"
