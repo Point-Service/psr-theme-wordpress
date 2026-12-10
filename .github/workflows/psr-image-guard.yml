@@ -11,6 +11,8 @@ on:
       - 'assets/js/psr-itinerari/wizard.js'
       - 'functions.php'
       - 'tests/psr-image-guard*'
+      - 'inc/funzionalita_trasversali.php'
+      - 'tests/psr-public-forms-booking-smoke.php'
       - '.github/workflows/psr-image-guard.yml'
   workflow_dispatch:
 jobs:
@@ -36,3 +38,47 @@ jobs:
         run: |
           php tests/psr-image-guard.php
           node tests/psr-image-guard.js
+
+  wordpress-integration:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: wordpress
+          MYSQL_USER: wp
+          MYSQL_PASSWORD: wp
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli,mbstring,curl,zip,gd
+          coverage: none
+      - name: Install disposable WordPress
+        run: |
+          set -eu
+          curl -fsSL https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar -o /tmp/wp-cli.phar
+          php /tmp/wp-cli.phar core download --path=/tmp/psr-image-wp --skip-content
+          php /tmp/wp-cli.phar config create --path=/tmp/psr-image-wp --dbname=wordpress --dbuser=wp --dbpass=wp --dbhost=127.0.0.1:3306
+          php /tmp/wp-cli.phar core install --path=/tmp/psr-image-wp --url=http://localhost --title=PSR-Image-Test --admin_user=ci_admin --admin_password=ci_dummy_password_only --admin_email=ci@example.invalid
+          ln -s "$GITHUB_WORKSPACE" /tmp/psr-image-wp/wp-content/themes/psr-theme-wordpress
+          php /tmp/wp-cli.phar theme activate psr-theme-wordpress --path=/tmp/psr-image-wp
+      - name: Real image and document fields
+        run: php /tmp/wp-cli.phar eval-file tests/psr-image-guard-wordpress.php --path=/tmp/psr-image-wp
+      - name: Real booking calendar and compatibility
+        run: php /tmp/wp-cli.phar eval-file tests/psr-public-forms-booking-smoke.php --path=/tmp/psr-image-wp
+      - name: Verify missing optional image module does not prevent theme loading
+        run: |
+          set -eu
+          mv inc/psr-image-guard.php inc/psr-image-guard.php.disabled
+          trap 'mv inc/psr-image-guard.php.disabled inc/psr-image-guard.php' EXIT
+          php /tmp/wp-cli.phar eval 'if (function_exists("psr_image_guard_attachment") || !function_exists("psr_itin_wizard") || !post_type_exists("notizia")) { throw new Exception("Unexpected missing-module behavior"); } echo "Optional module fallback OK\n";' --path=/tmp/psr-image-wp

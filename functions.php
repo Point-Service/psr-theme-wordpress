@@ -658,8 +658,10 @@ require get_template_directory() . '/inc/trasparenza-pubblicazioni.php';
  */
 require get_template_directory() . '/inc/filters.php';
 
-// PSR: protect image-specific media selectors.
-require_once get_template_directory() . '/inc/psr-image-guard.php';
+// PSR: a partially copied theme update must not block the public portal.
+$psr_image_guard_file = get_template_directory() . '/inc/psr-image-guard.php';
+if (is_readable($psr_image_guard_file)) { require_once $psr_image_guard_file; }
+unset($psr_image_guard_file);
 
 if ( ! function_exists( 'dci_setup' ) ) :
 	/**

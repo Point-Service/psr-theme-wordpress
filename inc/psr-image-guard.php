@@ -97,13 +97,15 @@ function psr_image_guard_sanitize($value, $args, $field) {
         $valid = array();
         foreach ($value as $id => $url) {
             $url = is_string($url) ? esc_url_raw(wp_unslash($url)) : '';
-            $canonical = is_int($id) && $url ? psr_image_guard_attachment($id, $url) : false;
+            // Never rewrite or re-scan unchanged gallery entries (including migrated URLs).
+            if (is_int($id) && is_array($old) && isset($old[$id]) && $url && $url === $old[$id]) {
+                $valid[$id] = $old[$id];
+                continue;
+            }
+            // A new library selection is identified by its attachment ID. Store only
+            // WordPress's canonical URL; never trust a different submitted URL.
+            $canonical = is_int($id) && $url ? psr_image_guard_attachment($id) : false;
             if (!$canonical) {
-                // Preserve unchanged legacy entries; reject new invalid entries.
-                if (is_array($old) && isset($old[$id]) && $url && $url === $old[$id]) {
-                    $valid[$id] = $old[$id];
-                    continue;
-                }
                 psr_image_guard_notice();
                 return is_array($old) ? $old : array();
             }
@@ -131,13 +133,20 @@ function psr_image_guard_sanitize($value, $args, $field) {
         }
         return is_string($old) ? $old : '';
     };
-    if ($value === null || $value === false || $value === '') { return $sanitizer->file(); }
+    if ($value === null || $value === false || $value === '') {
+        // Clearing the image must clear its supporting attachment ID too.
+        if ($group) { $group->data_to_save[$base][$group->index][$key] = 0; }
+        else { $field->data_to_save[$key] = 0; }
+        $sanitizer->value = '';
+        return $sanitizer->file();
+    }
     $url = is_string($value) ? esc_url_raw(wp_unslash($value)) : '';
     $id = is_scalar($submitted) ? absint($submitted) : 0;
+    // Keep an unchanged stored value and its ID, even after a domain migration.
+    if ($url && $url === $old && (!$submitted || $id === absint($old_id))) { return $restore(); }
     if (!$id && $url) { $id = attachment_url_to_postid($url); }
-    $canonical = $url ? psr_image_guard_attachment($id, $url) : false;
+    $canonical = $url ? psr_image_guard_attachment($id) : false;
     if (!$canonical) {
-        if ($url && $url === $old && (!$submitted || $id === absint($old_id))) { return $restore(); }
         psr_image_guard_notice();
         return $restore();
     }

@@ -961,8 +961,16 @@ function psr_booking_timezone() {
  */
 function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutable $now = null) {
     $office_id = dci_booking_public_office_id($request);
-    $month = absint($request->get_param('month'));
-    $year = absint($request->get_param('year'));
+    $month_raw = $request->get_param('month');
+    $year_raw = $request->get_param('year');
+    // Keep the existing default for an omitted/zero year, but reject malformed
+    // values before DateTime parsing or constructing cache keys.
+    if ($year_raw !== null && $year_raw !== '' &&
+        ((!is_int($year_raw) && !is_string($year_raw)) || !preg_match('/^[0-9]{1,4}$/D', (string) $year_raw))) {
+        return array();
+    }
+    $month = is_scalar($month_raw) ? absint($month_raw) : 0;
+    $year = $year_raw === null || $year_raw === '' ? 0 : (int) $year_raw;
     $timezone = psr_booking_timezone();
     $now = ($now ?? current_datetime())->setTimezone($timezone);
 
@@ -988,29 +996,22 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutab
         return array();
     }
     $is_current_month = $requested_month === $current_month;
-    $cache_key = 'dci_slots_rome_v3_' . $office_id . '_' . $year . '_' . $month;
-
-    if (!$is_current_month) {
-        $cached_slots = get_transient($cache_key);
-        if (is_array($cached_slots)) {
-            return $cached_slots;
-        }
-    }
 
     $orario_id = absint(dci_get_meta('orario_uo', '_dci_unita_organizzativa_', $office_id));
-    if ($orario_id <= 0) {
-        set_transient($cache_key, array(), 2 * MINUTE_IN_SECONDS);
-        return array();
-    }
+    if ($orario_id <= 0) { return array(); }
 
     $prefix = '_dci_orario_';
     $data_inizio_raw = get_post_meta($orario_id, $prefix . 'data_inizio', true);
     $data_fine_raw = get_post_meta($orario_id, $prefix . 'data_fine', true);
+    // Historical/custom metadata may be malformed. Return no slots rather than
+    // passing an array or a NUL-containing string to DateTime.
+    if (!is_string($data_inizio_raw) || !is_string($data_fine_raw) ||
+        strpos($data_inizio_raw, "\0") !== false || strpos($data_fine_raw, "\0") !== false) { return array(); }
 
     $data_inizio = DateTime::createFromFormat('!d-m-Y', $data_inizio_raw, $timezone) ?: null;
     $data_fine = DateTime::createFromFormat('!d-m-Y', $data_fine_raw, $timezone) ?: null;
-    if (!$data_inizio || !$data_fine) {
-        set_transient($cache_key, array(), 2 * MINUTE_IN_SECONDS);
+    if (!$data_inizio || !$data_fine || $data_fine < $data_inizio ||
+        $requested_month < $data_inizio->format('Y-m') || $requested_month > $data_fine->format('Y-m')) {
         return array();
     }
 
@@ -1019,6 +1020,22 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutab
         $year . '-' . $month . '-1 00:00:00',
         $timezone
     );
+    if (!$first_day) { return array(); }
+    // Snapshot the actual opening hours. A changed schedule, validity period,
+    // region or office association cannot reuse a stale future-month cache.
+    $weekly_hours = array();
+    foreach (array('lun','mar','mer','gio','ven','sab','dom') as $day) {
+        foreach (array('mattina','pomeriggio') as $part) {
+            $weekly_hours[$day][$part] = get_post_meta($orario_id, $prefix . $day . '_' . $part, true);
+        }
+    }
+    $version = hash('sha256', serialize(array($orario_id, $data_inizio_raw, $data_fine_raw, $weekly_hours, dci_is_regione_sicilia())));
+    $cache_key = 'dci_slots_rome_v4_' . $office_id . '_' . $year . '_' . $month . '_' . $version;
+    if (!$is_current_month) {
+        $cached_slots = get_transient($cache_key);
+        if (is_array($cached_slots)) { return $cached_slots; }
+    }
+
     $last_day = clone $first_day;
     $last_day->modify('last day of this month')->setTime(23, 59, 59);
 
@@ -1041,8 +1058,8 @@ function dci_get_appuntamenti_ufficio(WP_REST_Request $request, ?DateTimeImmutab
             $weekday = (int) $cursor->format('N');
             $day_prefix = $giorni_map[$weekday];
 
-            $mattina = get_post_meta($orario_id, $prefix . $day_prefix . '_mattina', true);
-            $pomeriggio = get_post_meta($orario_id, $prefix . $day_prefix . '_pomeriggio', true);
+            $mattina = $weekly_hours[$day_prefix]['mattina'];
+            $pomeriggio = $weekly_hours[$day_prefix]['pomeriggio'];
 
             $fasce = array_filter(array($mattina, $pomeriggio));
             foreach ($fasce as $fascia) {

@@ -69,6 +69,35 @@ try {
     psr_pf_assert(!psr_booking_slot_available(array('id'=>0), $slot), 'Missing office rejected');
     psr_pf_assert(!psr_booking_slot_available($valid_office, array('startDate'=>'oops','endDate'=>'oops')), 'Malformed dates rejected');
 
+    // Future-month caches must change immediately when an office schedule changes.
+    $future = (clone $now)->modify('first day of next month');
+    $request->set_param('year',(int)$future->format('Y'));
+    $request->set_param('month',(int)$future->format('n'));
+    $before = dci_get_appuntamenti_ufficio($request);
+    psr_pf_assert(count($before)>0,'Future calendar is populated');
+    foreach (array('lun','mar','mer','gio','ven','sab','dom') as $day) {
+        update_post_meta($hours, '_dci_orario_' . $day . '_mattina', '15:00-17:00');
+    }
+    $after = dci_get_appuntamenti_ufficio($request);
+    psr_pf_assert(count($after)>0 && $after!==$before && substr($after[0]['startDate'],11)==='15:00','Future calendar immediately reflects edited opening hours');
+    psr_pf_assert(!psr_booking_slot_available($valid_office,$before[0]),'Server rejects a slot removed from previously cached schedule');
+    delete_post_meta($office,'_dci_unita_organizzativa_orario_uo');
+    psr_pf_assert(dci_get_appuntamenti_ufficio($request)===array(),'Removing office schedule invalidates availability immediately');
+    update_post_meta($office,'_dci_unita_organizzativa_orario_uo',$hours);
+    $request->set_param('year',10000);
+    psr_pf_assert(dci_get_appuntamenti_ufficio($request)===array(),'Five-digit year safely rejected');
+    $request->set_param('year',array(2026));
+    psr_pf_assert(dci_get_appuntamenti_ufficio($request)===array(),'Array year safely rejected');
+    $request->set_param('year',9999);
+    psr_pf_assert(dci_get_appuntamenti_ufficio($request)===array(),'Dates beyond configured validity return no slots');
+    $request->set_param('year',(int)$future->format('Y'));
+    update_post_meta($hours,'_dci_orario_data_fine',array('invalid'));
+    psr_pf_assert(dci_get_appuntamenti_ufficio($request)===array(),'Malformed stored validity is handled without fatal error');
+    update_post_meta($hours,'_dci_orario_data_fine',$last_day->format('d-m-Y'));
+    foreach (array('lun','mar','mer','gio','ven','sab','dom') as $day) {
+        update_post_meta($hours, '_dci_orario_' . $day . '_mattina', '08:00-12:00');
+    }
+
     // The same municipal wall time must be enforced even when WordPress runs in UTC.
     $utc_site = static function () { return 'UTC'; };
     add_filter('pre_option_timezone_string', $utc_site);
