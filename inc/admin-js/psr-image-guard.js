@@ -14,15 +14,34 @@
         window.alert('File non compatibile' + (name ? ': ' + name : '') +
             '. In questo campo sono ammesse esclusivamente immagini. PDF, Word e altri documenti vanno inseriti nella sezione Allegati.');
     }
-    function modelImage(model) {
-        if (!model || typeof model.get !== 'function') { return false; }
-        var mime = model.get('mime');
-        return model.get('type') === 'image' && (!mime || mime.indexOf('image/') === 0);
+    // Three states: image, definitely not an image, or metadata not yet available.
+    // CMB2 preselects existing attachments before their asynchronous fetch completes.
+    // Unknown files are left to WordPress's native upload validation; never reject
+    // them on the basis of missing metadata or a fixed extension whitelist.
+    function mimeStatus(value) {
+        if (typeof value !== 'string') { return null; }
+        var mime = value.toLowerCase().split(';')[0].trim();
+        if (!mime || mime === 'application/octet-stream' || mime === 'binary/octet-stream' ||
+            mime === 'application/x-unknown' || mime === 'unknown/unknown') { return null; }
+        if (mime.indexOf('image/') === 0) { return true; }
+        // Some browsers identify Photoshop images using an application MIME.
+        if (/^application\/(?:vnd\.adobe\.photoshop|x-photoshop|photoshop|psd|x-psd)$/.test(mime)) { return null; }
+        return mime.indexOf('/') !== -1 ? false : null;
     }
-    function fileImage(file) {
-        if (!file) { return false; }
-        if (file.type && file.type !== 'application/octet-stream') { return file.type.indexOf('image/') === 0; }
-        return /\.(jpe?g|jpe|png|gif|webp|avif|svg|bmp|ico|tiff?|heic|heif)$/i.test(file.name || '');
+    function modelStatus(model) {
+        if (!model || typeof model.get !== 'function') { return null; }
+        if (model.get('uploading')) { return null; }
+        var mime = mimeStatus(model.get('mime'));
+        if (mime !== null) { return mime; }
+        var type = model.get('type');
+        if (type === 'image') { return true; }
+        // Only use definite non-image types; placeholders have no type yet.
+        if (/^(?:audio|video|text|application|document|pdf)$/.test(type || '') &&
+            (model.get('filename') || model.get('url'))) { return false; }
+        return null;
+    }
+    function fileStatus(file) {
+        return file ? mimeStatus(file.type) : null;
     }
     function frameImage(frame) {
         var state = frame.state && frame.state();
@@ -42,7 +61,7 @@
                 var state = this.state && this.state();
                 var selection = state && state.get('selection');
                 if (selection && selection.models) {
-                    var bad = selection.models.filter(function (m) { return !modelImage(m); });
+                    var bad = selection.models.filter(function (m) { return modelStatus(m) === false; });
                     if (bad.length) {
                         warn(bad[0].toJSON());
                         return this; // Never run the original select callbacks.
@@ -51,21 +70,9 @@
             }
             return trigger.apply(this, arguments);
         };
-        function watchSelection() {
-            if (!frameImage(frame)) { return; }
-            var state = frame.state && frame.state();
-            var selection = state && state.get('selection');
-            if (!selection || !selection.on || selection.psrImageGuard) { return; }
-            selection.psrImageGuard = true;
-            selection.on('add', function (model) {
-                if (active !== frame || !frameImage(frame) || modelImage(model)) { return; }
-                // Do not change any field until a valid selection is confirmed.
-                selection.remove(model);
-                warn(model.toJSON());
-            });
-        }
-        frame.on('open', function () { active = frame; watchSelection(); });
-        frame.on('activate', watchSelection);
+        // Do not validate on selection.add: CMB2 also uses it to preselect an
+        // existing attachment and WordPress uses it for in-progress uploads.
+        frame.on('open', function () { active = frame; });
         frame.on('close', function () { if (active === frame) { active = null; } });
         frame.on('detach', function () { if (active === frame) { active = null; } });
     }
@@ -95,7 +102,7 @@
     function rejectFiles(event, files) {
         if (!files || !files.length) { return false; }
         for (var i = 0; i < files.length; i++) {
-            if (!fileImage(files[i])) {
+            if (fileStatus(files[i]) === false) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 warn(files[i]);

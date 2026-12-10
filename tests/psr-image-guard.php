@@ -52,6 +52,9 @@ $mixed=array('id'=>'mixed','type'=>'file_list','query_args'=>array('type'=>array
 $gallery=array('id'=>'_dci_notizia_gallery','type'=>'file_list','query_args'=>array('type'=>'image'));
 $hidden=array('id'=>'_dci_trasparenza_immagine','type'=>'file','query_args'=>array('type'=>'image'),'options'=>array('url'=>false));
 check(psr_image_guard_field_args($manual)===$manual,'Manual URL and existing options unchanged');
+$svg_picker=array('id'=>'stemma_comune','type'=>'file','query_args'=>array('type'=>array('image/svg')),'options'=>array('url'=>true));
+$expanded=psr_image_guard_field_args($svg_picker);
+check($expanded['query_args']['type']==='image' && $expanded['options']===$svg_picker['options'],'All WordPress image types available in formerly SVG-only picker');
 check(psr_image_guard_field_args($document)===$document,'Document attachment field untouched');
 check(psr_image_guard_field_args($mixed)===$mixed,'Mixed media field untouched');
 check(psr_image_guard_field_args($gallery)['sanitization_cb']==='psr_image_guard_sanitize','Image gallery protected');

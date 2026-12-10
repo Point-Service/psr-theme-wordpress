@@ -25,12 +25,9 @@ function psr_image_guard_field_args($args) {
         $types = 'image';
     }
     if (!psr_image_guard_only_images($types)) { return $args; }
-    // Normalize legacy SVG MIME spelling without enabling new upload formats.
-    if (is_array($types)) {
-        $args['query_args']['type'] = array_values(array_unique(array_map(static function ($mime) {
-            return $mime === 'image/svg' ? 'image/svg+xml' : $mime;
-        }, $types)));
-    }
+    // All image-only pickers may use any image MIME WordPress already accepts.
+    // Do not change upload_mimes, SVG permissions or the manual URL input.
+    $args['query_args']['type'] = 'image';
     // Leave manual URL fields and their existing sanitizers exactly as they are.
     if (empty($args['repeatable']) && ($type === 'file_list' || (isset($args['options']['url']) && false === $args['options']['url']))) {
         if (!isset($args['sanitization_cb']) || $args['sanitization_cb'] === 'dci_sanitize_elemento_trasparenza_immagine') {
@@ -59,7 +56,20 @@ function psr_image_guard_attachment($id, $url = null) {
             if (!preg_match('/^\s*(?:<\?xml[^?]*\?>\s*)?(?:(?:<!--.*?-->|<!DOCTYPE\s+svg[^>]*>)\s*)*<svg(?:\s|>)/is', $head)) { return false; }
         } else {
             $actual = wp_get_image_mime($path);
-            if (!is_string($actual) || strpos($actual, 'image/') !== 0) { return false; }
+            if (!is_string($actual) || strpos($actual, 'image/') !== 0) {
+                // Older PHP image libraries do not recognize every valid image
+                // (e.g. HEIC, AVIF or PSD). Use fileinfo when available; reject
+                // positively identified documents, not an unknown decoder result.
+                $detected = function_exists('mime_content_type') ? @mime_content_type($path) : false;
+                if (is_string($detected) && strpos($detected, 'image/') !== 0
+                    && !in_array($detected, array('application/octet-stream', 'binary/octet-stream',
+                        'application/x-unknown', 'application/vnd.adobe.photoshop', 'application/x-photoshop'), true)) {
+                    return false;
+                }
+                // Independent signature check for PDF, even if fileinfo is absent.
+                $header = @file_get_contents($path, false, null, 0, 1024);
+                if (is_string($header) && strpos($header, '%PDF-') !== false) { return false; }
+            }
         }
     }
     return $canonical;
