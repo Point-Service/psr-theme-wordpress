@@ -1,0 +1,38 @@
+name: PSR image field checks
+on:
+  push:
+    branches:
+      - master
+      - fix/psr-image-fields-20261210
+    paths:
+      - 'inc/psr-image-guard.php'
+      - 'inc/admin-js/psr-image-guard.js'
+      - 'inc/psr-itinerari-admin.php'
+      - 'assets/js/psr-itinerari/wizard.js'
+      - 'functions.php'
+      - 'tests/psr-image-guard*'
+      - '.github/workflows/psr-image-guard.yml'
+  workflow_dispatch:
+jobs:
+  image-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax
+        run: |
+          php -l functions.php
+          php -l inc/psr-image-guard.php
+          php -l inc/psr-itinerari-admin.php
+          node --check inc/admin-js/psr-image-guard.js
+          node --check assets/js/psr-itinerari/wizard.js
+      - name: Image field regressions
+        run: |
+          php tests/psr-image-guard.php
+          node tests/psr-image-guard.js
