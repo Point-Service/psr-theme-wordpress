@@ -156,7 +156,7 @@ add_action('admin_post_psr_itin_save',static function(){
     $title=sanitize_text_field($get('titolo',640));$short=sanitize_textarea_field($get('descrizione_breve',2400));
     $category=absint($get('categoria'));$term=$category?get_term($category,'psr_itin_categoria'):null;
     if($publish&&(!$title||!$short||!$places||!$term||is_wp_error($term))){psr_itin_save_error('Per pubblicare, completa titolo, descrizione breve, categoria e almeno una tappa valida.');}
-    $cover=absint($get('cover'));if($cover&&(!wp_attachment_is_image($cover)||!current_user_can('read_post',$cover))){psr_itin_save_error('Copertina non valida.');}
+    $cover=absint($get('cover'));if($cover&&(!psr_image_guard_attachment($cover)||!current_user_can('read_post',$cover))){psr_itin_save_error('Copertina non valida: in questo campo sono ammesse esclusivamente immagini.');}
     $mode=psr_itin_enum($get('modalita'),psr_itin_modes(),'walking');
     $ring=$get('anello')==='1'&&count($places)>1;
     if(!$publish&&!psr_itin_points_match($raw,$places)){$path=array();}

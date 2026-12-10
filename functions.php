@@ -658,6 +658,9 @@ require get_template_directory() . '/inc/trasparenza-pubblicazioni.php';
  */
 require get_template_directory() . '/inc/filters.php';
 
+// PSR: protect image-specific media selectors.
+require_once get_template_directory() . '/inc/psr-image-guard.php';
+
 if ( ! function_exists( 'dci_setup' ) ) :
 	/**
 	 * Sets up theme defaults and registers support for various WordPress features.
